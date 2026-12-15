@@ -2,6 +2,7 @@ package dev.khmercraft.security.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.khmercraft.security.ServiceHttpSecurity;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
@@ -81,6 +82,29 @@ class PlatformSecurityAutoConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).doesNotHaveBean(PlatformSecurityAutoConfiguration.class);
+                });
+    }
+
+    @Test
+    void acceptsOneServiceRuleSet() {
+        servlet.withPropertyValues(COMPLETE_SETTINGS)
+                .withBean("rules", ServiceHttpSecurity.class, () -> routes -> routes.anyRequest().authenticated())
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(SecurityFilterChain.class);
+                });
+    }
+
+    /** Two rule sets would be ambiguous; silently ignoring one could fall back to permitAll. */
+    @Test
+    void refusesToStartWithTwoServiceRuleSets() {
+        servlet.withPropertyValues(COMPLETE_SETTINGS)
+                .withBean("rules", ServiceHttpSecurity.class, () -> routes -> routes.anyRequest().authenticated())
+                .withBean("moreRules", ServiceHttpSecurity.class, () -> routes -> routes.anyRequest().permitAll())
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure()).rootCause()
+                            .hasMessageContaining("At most one ServiceHttpSecurity bean");
                 });
     }
 }

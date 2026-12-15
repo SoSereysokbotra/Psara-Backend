@@ -59,7 +59,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 **Responsibility:** registration (buyer/seller), login with `expectedRole`, refresh rotation with reuse detection, logout, email verification, password reset/change, `/me`, profile, address book, wishlist, Google/Telegram OAuth, admin user status.
 
-**Registration split (Q-26):** `POST /auth/register-seller` creates the `SELLER` user and starts the session in auth-service, then emits `user.registered.v1` with a seller intent. `store-service` consumes it and creates the draft store from P3 onward. auth-service never writes store rows (A-5); in P1 the response carries the store intent, and `AUTH-12`'s store assertion is re-verified once store-service exists.
+**Registration split (Q-26):** `POST /auth/register-seller` creates the `SELLER` user and starts the session in auth-service, then emits `user.registered.v1` with a seller intent. `store-service` consumes it and creates the draft store from P3 onward. auth-service never writes store rows (A-5); in P1 the response carries the store intent (id assigned by auth-service, slug provisional, Q-58), and `AUTH-12`'s store assertion is re-verified once store-service exists.
 
 **Owns:** `users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_codes`, `oauth_accounts`, `user_addresses`, `wishlist_items`.
 

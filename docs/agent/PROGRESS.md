@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-09 — P0 closed, G0 MET; P1-T1…T3 complete (S026)
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-15 — P0 closed, G0 MET; P1 tasks and completion report done; G1 waits for CI (S051)
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
@@ -15,7 +15,7 @@
 | Last completed phase | P0 — Foundation and Platform (G0 MET, 2026-12-09) |
 | Current milestone | M1 Identity |
 | Next milestone gate | G1 |
-| Blocking issues | none (ISS-012 mitigated by ADR-0021/TD-011) |
+| Blocking issues | P1 closes when CI is green on `main` (nothing pushed yet); ISS-015 blocks the start of P3; ISS-012 mitigated by ADR-0021/TD-011 |
 
 ---
 
@@ -26,7 +26,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | Phase | Name | Status | % | Gate | Verification command | Last verified |
 |---|---|---|---:|---|---|---|
 | P0 | Foundation and platform | DONE | 100 | G0 | `docker compose up` + `./mvnw -q verify` | 2026-12-09 (S024): 169 tests, 0 failures/errors/skips; G0 runtime drills green — trace gateway->service->DB in Tempo, deliberate 500 fired `High5xxErrorRate` with runbook, one-command rollback 18.5 s, 429 burst with `Retry-After` |
-| P1 | Edge and identity (`auth-service`) | IN_PROGRESS | 15 | G1 | `./mvnw -q -pl services/auth-service -am verify` (`test` skips `*IT`; use `verify`) | 2026-12-09 (S026): 16 tests green |
+| P1 | Edge and identity (`auth-service`) | IN_PROGRESS | 99 | G1 | `./mvnw -q -pl services/auth-service -am verify` (`test` skips `*IT`; use `verify`) | 2026-12-15 (S051): full reactor `./mvnw verify` 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17; BUILD SUCCESS |
 | P2 | Catalog read path | NOT STARTED | 0 | G2 | `./mvnw -q -pl services/catalog-service -am test` | — |
 | P3 | Store read path | NOT STARTED | 0 | G2 | `./mvnw -q -pl services/store-service -am test` | — |
 | P4 | Cart | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/cart-service -am test` | — |
@@ -47,7 +47,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | Gate | Milestone | Status | Evidence location | Signed by / date |
 |---|---|---|---|---|
 | G0 | M0 Foundation | MET | `PHASE-P0.md` §6 | Buffy, 2026-12-09 (S024) |
-| G1 | M1 Identity | NOT MET | `PHASE-P1.md` §6 | — |
+| G1 | M1 Identity | NOT MET: only the CI run is missing (ADR-0023 moved the legacy checks) | `PHASE-P1.md` §6 | — |
 | G2 | M2 Read parity | NOT MET | `PHASE-P2.md` / `PHASE-P3.md` | — |
 | G3 | M3 Money safe | NOT MET | `PHASE-P5.md` / `PHASE-P6.md` | — |
 | G4 | M4 Seller complete | NOT MET | `PHASE-P9.md` §6 | — |
@@ -80,6 +80,25 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P1 | P1-T1 | Flyway migrations for the 7 auth tables + outbox | complete (S025): `V2__auth_schema.sql` applies §6.2 DDL on platform `V1`; `AuthSchemaIT` green |
 | P1 | P1-T2 | `User` entity, enums, BCrypt(12) encoder | complete (S025): `UserTest` + `AuthConfigurationTest` green |
 | P1 | P1-T3 | Buyer registration: validation, normalisation, `409 EMAIL_IN_USE`, code issue, `user.registered.v1` | complete (S026): `RegistrationIT` 7 tests green; `201 {message,email}`, no session |
+| P1 | P1-T4 | Email verification: hashed code lookup, 10 min, 5 attempts, session start | complete (S028): `EmailVerificationIT` 7 tests green; `200 {message,user,token,accessToken}` + both cookies, `400 INVALID_CODE`, `user.verified.v1` |
+| P1 | P1-T5 | Login: lockout counters, constant-time compare, `expectedRole`, cookies + body token alias | complete (S029): `LoginIT` 12 + `LoginLockoutTest` 3 green; `200 {message:"Signed in successfully",user,token,accessToken}` + cookies, AUTH-4 `423 ACCOUNT_LOCKED`, AUTH-5 `403 ACCOUNT_INACTIVE`, AUTH-6 `401 INVALID_CREDENTIALS` |
+| P1 | P1-T6 | Refresh rotation with reuse detection revoking the family | complete (S030): `RefreshIT` 7 green; `200 {message,user}` + rotated cookies (no body token), AUTH-7 rotation, AUTH-8 reuse revokes the `replaced_by` chain, all negatives `401 INVALID_REFRESH_TOKEN` |
+| P1 | P1-T7 | Logout: family revoke + `jti` denylist (Redis) | complete (S031): `LogoutIT` 8 + `AccessTokenDenylistTest` 3 + `LogoutServiceTest` 2 green; `200 {message}` + both cookies cleared, presented family revoked, `khmercraft:auth:denylist:jti:<jti>` with TTL = remaining lifetime; denylist enforcement lands in T11 |
+| P1 | P1-T8 | Forgot/reset password: hashed single-use token, `token_version` bump, revoke sessions | complete (S032): `PasswordResetIT` 9 green; forgot `200 {message}` identical for unknown emails with a 250 ms timing floor (AUTH-11; Q-44 keeps 200 over 202), 30-min single-use hashed token + `password-reset` email; reset bumps `token_version`, revokes every refresh token, spends other reset tokens, publishes `user.password.changed.v1`; `TOKEN_STALE` enforcement (AUTH-9) lands with T10/T11 |
+| P1 | P1-T9 | Change password: current-password check, reuse-of-last-3 rejection, other sessions revoked | complete (S033): `ChangePasswordIT` 9 green; `password_history` table added (owner decision, Q-47); `400 WRONG_PASSWORD` added to `ErrorCode`; caller keeps a fresh cookie session, all other sessions revoked; AUTH-9 `401 TOKEN_STALE` proven on this endpoint; BUG-006 fixed |
+| P1 | P1-T10 | `JwtService`: RS256 sign/verify, claims, pinned algorithm, `ver` check, JWKS endpoint | complete (S034): `GET /.well-known/jwks.json`; in-process RS256 decoder; platform `AccessTokenStatusCheck` hook + `AuthAccessTokenStatusCheck` enforce `ver` (`401 TOKEN_STALE`, AUTH-9) and the logout denylist on every authenticated auth route; `JwksIT` 3, `AccessTokenStatusIT` 6, `AuthJwtConfigurationTest` 2, `AuthAccessTokenStatusCheckTest` 4, platform-security +5 |
+| P1 | P1-T12 | `/auth/me`, `PATCH /api/auth/me`, address book CRUD + default handling | complete (S036): `V4__profile_and_address_book.sql` (users `locale`/`avatar_media_id`; addresses `label`/`deleted_at`); `GET /auth/me` + `PATCH /me` on all three auth prefixes returning `{user}` and publishing `user.profile.updated.v1`; `/api/addresses` + `/api/v1/addresses` CRUD, max 20 (`409 ADDRESS_LIMIT`), one default, default-first list, soft delete with default promotion, foreign/missing `404 ADDRESS_NOT_FOUND`; `ProfileIT` 6 + `AddressIT` 8 green; auth-service 111 tests, full reactor 292 green |
+| P1 | P1-T13 | Wishlist CRUD + idempotent merge | complete (S037): `GET /api/wishlist` (+ `/api/v1/wishlist`, `/api/v1/users/me/wishlist`), `POST` `{productId}` → `201 {added:true}`, `DELETE /{productId}` → `204`, `POST /merge` (≤200) → `200 {merged:number}`; conflict-safe insert makes add/merge idempotent, merge dedupes and counts new entries, remove is idempotent, lists are caller-scoped and newest first; Q-53 defers the §19.6 product summary to P2; `WishlistIT` 8 green; auth-service 119 tests, full reactor 300 green |
+| P1 | P1-T14 | Admin user list + status change with audit hook | complete (S038): `GET /api/admin/users` (+ `/api/v1/admin/users`) with search/role/status filters, 1-based paging (default 20, max 100) and `{users,total,page,limit,totalPages}`; `PATCH /api/admin/users/{userId}/status` suspends/reactivates, bumps `token_version`, revokes every refresh family and publishes `user.suspended.v1 {userId,reason,byUserId}`; repeat status is a no-op; unknown id `404 USER_NOT_FOUND`; ADMIN-only (anonymous `401`, BUYER `403`); `AdminUserIT` 6 green; auth-service 125 tests, full reactor 306 green; ADMIN-1 audit-row half deferred to P12 |
+| P1 | P1-T15 | OAuth Google (authorization code, signed state) and Telegram (OIDC/JWKS cache 1 h) | complete (S039): `GET /auth/google|/google/callback|/telegram|/telegram/callback` on all three prefixes; HMAC-signed expiring state with provider binding and safe `returnUrl`; `503 OAUTH_NOT_CONFIGURED` when a provider is off; Google code+userinfo with verified-email linking; Telegram code exchange or direct `id_token` verified against a 1 h JWKS cache (one refetch on failure), linked by `telegram_id`; new accounts are verified BUYERs with a random password hash + `user.registered.v1`; success redirects to `${WEB_URL}${returnUrl}` with both cookies, any failure to `/login?oauthError=<provider>`; suspended accounts refused; Q-55 records the open details; `OAuthIT` 13 + `OAuthNotConfiguredIT` 2 + `OAuthStateServiceTest` 6 green; auth-service 146 tests, full reactor 327 green |
+| P1 | P1-T11 | `SecurityFilterChain` per spec §8.2 + legacy-shaped `AuthenticationEntryPoint` | complete (S035): platform `ServiceHttpSecurity` hook (one bean per service; route rules + headers); auth-service `AuthHttpSecurity` permits the §8.2 public routes on all 3 prefixes + JWKS/actuator, `ADMIN` on `/api/admin/**`, `authenticated()` otherwise; CSP/frame/referrer headers; entry point = platform dual-envelope writer; BUG-007 fixed; `SecurityChainIT` 6, `ServiceRulesIntegrationTest` 5, `PlatformSecurityAutoConfigurationTest` +2; full reactor 278 green |
+| P1 | P1-T16 | Redis rate limits on public auth routes + `POST /auth/resend-code` | complete (S040): Redis fixed-window Lua limiter (`khmercraft:auth:rate:<group>:<ip>\|<sha256-16(normalised email)>`, only a truncated email hash stored) — login 5/15 min per IP+email, registration 10/h per IP, forgot/resend 5/15 min per IP+email, reset-password per IP; exceeded budget → `429 RATE_LIMITED` + `Retry-After` (SEC-2); guard runs after Bean Validation so malformed requests don't spend budget; client IP = first `X-Forwarded-For` entry, socket-peer fallback; BR-51 lockout wins over the login budget (`423 ACCOUNT_LOCKED` preserved, AUTH-4); Redis outage → warning + finite per-instance window, never unlimited (fail closed, Q-57); missing §20.1 `POST /auth/resend-code` implemented (BUG-008): uniform `200` message, fresh hashed 6-digit code replacing the previous one, `email.requested.v1` (`verify-email`) in the same transaction, no code/email for unknown or already-verified addresses (Q-56); no new dependency (hand-rolled limiter over the existing Redis starter; gateway keeps Bucket4j); test profile inflates budgets to 10000 so ITs sharing one loopback IP/container don't trip each other; `RateLimiterTest` 5 + `RateLimitIT` 4 + `ResendCodeIT` 4 green; auth-service 159 tests, full reactor 340 green |
+| P1 | P1-T17 | `notification-service` minimal: `email.requested.v1` consumer, Thymeleaf templates, `email_logs` | complete (S041): idempotent consumer on `notification.email-requested` (claim+send+log in one transaction, `(eventId, templateCode)`; unknown type skipped, unknown template/malformed = poison → retry ×5 → DLQ); DB-row templates rendered with Thymeleaf (`verify-email`, `password-reset` seeded per §21.7; `th:href` for the reset URL in the anchor attribute); `V2__notification_email.sql` (`email_templates` §21.7 verbatim widths + `body_text NOT NULL`, `email_logs` §6.2, no FK); SMTP via starter-mail (Mailpit in dev), inert sender with an observable log line when `SMTP_HOST` is unset; codes/tokens never logged (A-16); Q-39 answered (async emit + `201`, no sync `503`); inherited uncommitted code had a red baseline (2 IT errors + 1 checkstyle) — all fixed pre-commit, `V2` never applied to a shared DB; `EmailDeliveryServiceTest` 5 + `EmailRequestedConsumerIT` 8 green; notification-service 13 tests, full reactor 353 green |
+| P1 | P1-T18 | Token bridge: legacy stack validates the new RS256 public key; documented + tested | complete (S042): `TokenBridgeIT` 4 tests — a real login token verifies through `PlatformJwtDecoders.fromJwkSetUri` built only from the published `/.well-known/jwks.json` over HTTP (`CurrentUsers.fromJwt` id/role/ver, exact iss, aud, exp>iat); foreign key under same kid, unknown kid, and tampered `role: ADMIN` payload each rejected (`JwtException`); contract written in `SECURITY_ARCHITECTURE.md` §13 (fetch JWKS, pin RS256, kid selection, iss/aud/exp/nbf/sub/role/ver, refetch on unknown kid); legacy Express code is not in this repo so proof is independent-verifier level and the §6 gate box stays unticked (G1 NOT MET); bridge ≠ live ver/denylist (Q-50 still open), gateway pre-check (disabled by default) not proven by this IT; no production code changed; auth-service 163 tests green |
+| P1 | P1-T19 | Seed users (spec §22.3) dev-profile gated, idempotent | complete (S043): `SeedUsers` (`@Profile("dev")` `CommandLineRunner`) seeds the 4 §22.3 accounts verified+ACTIVE with BCrypt(12) hashes, UUIDv7 ids, idempotent by case-insensitive email; stores/products deferred to owning services (A-4/A-5); `SeedUsersIT` 3 + `SeedUsersGatingIT` 1 green; auth-service 167 tests green |
+| P1 | P1-T20 | OpenAPI export + contract fixtures | complete (S044): `contracts/openapi/auth-service.yaml` exported and drift-tested (`OpenApiContractIT` 2), 14 fixtures in `contracts/fixtures/auth/` (`AuthResponseContractIT` 7); wrong exported success statuses corrected, JWKS `use: sig`, API docs off by default; TD-012 logged |
+| P1 | P1-T21 | Seller registration `POST /auth/register-seller` (AUTH-12 role/session half) | complete (S045): `SellerRegistrationIT` 8, `StoreSlugTest` 2, fixture + contract re-export; `user.registered.v1` carries `sellerIntent`; Q-58; ISS-014 closed. Store row awaits P3 (ISS-015) |
+| P1 | P1-T22 | Gateway route to auth-service behind `GATEWAY_AUTH_ROUTE_ENABLED` | complete (S049): `AuthRouteIT` 23, `AuthRouteDisabledIT` 5; live drill through the route 49/49; Q-60; ISS-016 closed. Off by default |
 
 ---
 
@@ -100,6 +119,40 @@ Deviations: Q-01 Pact provider checks deferred to P6; Q-27…Q-32 defaults appli
 Contract diff: n/a — no product API yet
 Docs updated: PHASE-P0.md, PROGRESS.md, HANDOFF.md, SESSION_LOG.md, OBSERVABILITY_AND_SLO.md, INFRASTRUCTURE_AND_DEPLOYMENT.md, deploy-rollback.md, BUGS.md, LESSONS_LEARNED.md, MISTAKES.md
 Verification: docker compose up (infra + observability + reference) + ./mvnw -q verify -> all profiles healthy; 169 tests, 0 failures/errors/skips; G0 drills green
+Handoff written: yes
+```
+
+```text
+Phase: P1 — Edge and Identity (auth-service)
+Endpoints: 27 product endpoints + JWKS, 72 operations with their path prefixes —
+  POST /auth/register, /auth/register-seller, /auth/verify-email, /auth/resend-code, /auth/login, /auth/refresh, /auth/logout,
+       /auth/forgot-password, /auth/reset-password; PATCH /auth/change-password
+  GET /auth/google, /auth/google/callback, /auth/telegram, /auth/telegram/callback, /auth/me; PATCH /auth/me
+  GET, POST /api/addresses; PATCH, DELETE /api/addresses/{id}; POST /api/addresses/{id}/default
+  GET, POST /api/wishlist; DELETE /api/wishlist/{productId}; POST /api/wishlist/merge
+  GET /api/admin/users; PATCH /api/admin/users/{userId}/status; GET /.well-known/jwks.json
+BRs covered: BR-50 … BR-56
+Tests: 454 in the reactor (169 at the P0 close), green (`./mvnw verify`); gateway 52, auth-service 197, notification-service 17
+Test IDs green: AUTH-1, AUTH-2, AUTH-3, AUTH-4, AUTH-5, AUTH-6, AUTH-7, AUTH-8, AUTH-9, AUTH-10, AUTH-11 (200 instead of 202, Q-44),
+  AUTH-12 role and session half only
+Migrations: auth V2__auth_schema.sql, V3__password_history.sql, V4__profile_and_address_book.sql; notification V2__notification_email.sql
+Events published: user.registered.v1, user.verified.v1, user.password.changed.v1, user.suspended.v1, user.profile.updated.v1, email.requested.v1
+Events consumed: email.requested.v1 (notification-service)
+Deviations:
+  - AUTH-12 store row: deferred to P3 (Q-26); P3 has no task for it yet (ISS-015)
+  - legacy token check, login replay, login p95 baseline: not run, moved to the identity cutover (ADR-0023, TD-013)
+  - revoked tokens outside auth-service: accepted for up to 15 minutes (Q-50, TD-014)
+  - gateway route to auth-service: off by default (P1-T22)
+  - admin audit row: P12; a log line until then (Q-54)
+  - contract errors are prose only (TD-012, P2); second instance of a service blocked by DB connection limits (ISS-017)
+  - defaults applied where the spec is silent: Q-38 … Q-61, see open-questions.md
+Contract diff: first export of contracts/openapi/auth-service.yaml; contracts/asyncapi/khmercraft-events.yaml added
+Docs updated: PHASE-P1, PHASE-P13, PROGRESS, HANDOFF, SESSION_LOG, TRACEABILITY, TECH_DEBT, BUGS, ISSUES, open-questions, ADR-0023,
+  ADR-INDEX, QUALITY_GATES, ROADMAP, TEST_STRATEGY, API_CONTRACT_STRATEGY, SECURITY_ARCHITECTURE, EVENT_AND_SAGA_DESIGN,
+  INFRASTRUCTURE_AND_DEPLOYMENT, DATA_MODEL, SERVICE_CATALOG
+Verification: ./mvnw verify -> BUILD SUCCESS, 454 tests, 0 failures/errors/skips, 13:31 min (S051, local);
+  live drill through the gateway -> 49 of 49 (S049; the event contract and BUG-018/019 fixes came later and have automated tests only)
+Not yet verified: CI has not run on this work, because nothing has been pushed
 Handoff written: yes
 ```
 
@@ -126,11 +179,11 @@ Full register: [`ISSUES.md`](ISSUES.md).
 | Milestone gates met | 1 / 7 |
 | Acceptance ids green | 0 / ~130 |
 | Services implemented | 0 / 19 |
-| Migrations applied | 2 (platform `V1` + auth `V2`; S025) |
-| Events wired | 0 / ~40 |
-| Open Q-entries | 30 open (Q-01…Q-18, Q-23…Q-32, Q-34…Q-36); Q-33 and Q-37 answered |
+| Migrations applied | 4 (platform `V1`; auth `V2`, `V3`, `V4`; S036) |
+| Events wired | 6 published, 1 consumed / ~40 |
+| Open Q-entries | Q-01…Q-18, Q-23…Q-32, Q-34…Q-36, Q-38…Q-57 open; Q-33 and Q-37 answered |
 | Open bugs | 0 |
-| Technical debt items | 10 (TD-001…TD-010) |
+| Technical debt items | 13 open (TD-001…TD-014, TD-010 repaid) |
 
 ---
 

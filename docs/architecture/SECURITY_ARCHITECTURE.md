@@ -48,12 +48,12 @@
 - `iss`, `aud`, `exp`, `sub`, `role`, `ver` all validated; a failure is `401`.
 - `token_version` mismatch returns `401 TOKEN_STALE` on the next request (AUTH-9).
 - Refresh reuse (a token whose hash is already revoked/rotated) revokes **the entire family** (AUTH-8).
-- Logout revokes the presented refresh token family and denylists the access `jti` until expiry.
+- Logout revokes the presented refresh token family and denylists the access `jti` until expiry. Denylist contract (P1-T7): Redis key `khmercraft:auth:denylist:jti:<jti>`, value `1`, TTL = the token's remaining lifetime; only the id is stored, never the token. Any verifier that enforces the denylist reads this key. If Redis is unavailable at logout, the refresh family is still revoked and logout succeeds; the access token then lives at most its 15-minute TTL (Q-43).
 - Spring Security is stateless; there is no server session.
 
 **Cookie attributes:** `HttpOnly`, `Path=/`, `SameSite=Lax` (dev) / `Strict` (prod), `Secure` in production. Cookie names are part of the contract and never change (C-2, spec §7.2).
 
-**CSRF:** because state-changing requests are cookie-authenticated, `SameSite` plus a same-origin check are enforced; if cross-site clients are ever required, enable the double-submit token (`XSRF-TOKEN` → `X-XSRF-TOKEN`). Never "disable CSRF" as an undocumented default.
+**CSRF:** because state-changing requests are cookie-authenticated, `SameSite` plus an origin check (own origin or CORS allowlist) are enforced; if cross-site clients are ever required, enable the double-submit token (`XSRF-TOKEN` → `X-XSRF-TOKEN`). Never "disable CSRF" as an undocumented default.
 
 ---
 
@@ -83,11 +83,13 @@ Admins bypass ownership **only** where §20 says so, and every bypass writes an 
 ## 4. Credentials and account protection
 
 - **Hashing:** BCrypt cost 12 (Argon2id permitted with rehash-on-login; legacy BCrypt hashes migrate verbatim — never a forced reset).
-- **Policy:** 8–72 chars, lower + upper + digit, common-password rejection, reject reuse of the last 3 hashes.
+- **Policy:** 8–72 chars, lower + upper + digit, common-password rejection, reject reuse of the last 3 hashes. Implemented in P1-T9 (`PasswordReusePolicy`): change-password rejects the current password and the 3 previous ones (`password_history`, Q-47); reset records the outgoing hash but does not enforce the rule. Common-password rejection is not yet implemented (no list is specified).
 - **Enumeration resistance:** constant-time verification for unknown emails; `forgot-password` and `resend-code` always return success; `expectedRole` mismatch is reported as `401 INVALID_CREDENTIALS`, never as a role disclosure (AUTH-6).
 - **Lockout:** 5 consecutive failures → 15 minutes (`423 ACCOUNT_LOCKED`), counters in the database so they survive restarts.
 - **Suspension:** sets status, bumps `token_version`, revokes all refresh tokens, publishes `user.suspended.v1`; the next request from the user fails immediately (ADMIN-1).
-- **Password change/reset:** bump `token_version`, revoke other sessions, keep the current session alive where the flow allows.
+- **Password change/reset:** bump `token_version`, revoke other sessions, keep the current session alive where the flow allows. Change-password (P1-T9) revokes every refresh token and issues the caller a fresh session through the cookies (body stays `{message}`, Q-48); it also checks the caller's `ver` against `token_version` itself (`401 TOKEN_STALE`, AUTH-9) until T11 makes that check platform-wide.
+- **Reset tokens (P1-T8):** 48 random bytes base64url, stored as SHA-256 hex only, 30 minutes (`RESET_TOKEN_EXPIRES_IN_MINUTES`), single use under a row lock. A successful reset spends every other outstanding reset token of the user, revokes **all** refresh tokens across families, bumps `token_version` and starts no session (re-login). The raw token travels only inside the `email.requested.v1` payload (outbox → notification) and is never logged or returned — the legacy dev-only `resetToken` echo is not reproduced (Q-45).
+- **Forgot-password timing (AUTH-11):** both the known-email path (two inserts) and the unknown-email path are padded to a 250 ms floor after the transaction commits, so response time does not reveal whether an account exists. The body and status are identical (`200 {message}`, Q-44).
 
 ---
 
@@ -104,6 +106,8 @@ Admins bypass ownership **only** where §20 says so, and every bypass writes an 
 | Webhook | provider-defined | IP + signature |
 
 `429` with `Retry-After` and `code: RATE_LIMITED`. If Redis is unavailable, degrade to a **conservative** per-instance limit — never to unlimited (fail closed on security).
+
+**Implementation (P1-T16).** The gateway owns the shared global limit; auth-service enforces the credential groups above as defense in depth. Each request atomically increments a Redis fixed window (`INCR` + `PEXPIRE` in one Lua script) under `khmercraft:auth:rate:<group>:<client-ip>|<sha256-16(email)>` — only a truncated hash of the normalised email is stored. Login is 5 / 15 min per IP + email, registration 10 / hour per IP, password reset/resend 5 / 15 min per IP + email (`reset-password` carries only a token, so it is keyed by IP alone). The client IP is the first `X-Forwarded-For` entry with the socket peer as fallback. The gateway sets that header itself and drops a caller-supplied one (BUG-017, `ClientAddressIT`); a forged header can only weaken the caller's own per-service budget. The BR-51 lockout wins over the login budget: an already locked account answers `423 ACCOUNT_LOCKED` while the budget still stops further guessing once the lock expires. On a Redis outage the limiter logs a warning and uses a finite per-instance window with the same limits. Details and the open interpretations are Q-57; proven by `RateLimitIT` and `RateLimiterTest`.
 
 ---
 
@@ -168,7 +172,7 @@ Each row records actor (id + email), action, entity type/id, before/after JSON, 
 
 **Never exposed or logged:** `password_hash`, `token_version` internals, `failed_login_attempts`, `locked_until`, refresh/reset token values, card data, full account numbers, raw provider signatures, base64 media, full email bodies.
 
-**Redaction** is enforced at the log encoder, not by convention: keys matching `password|token|authorization|cookie|card|account_number|secret`, plus any value longer than 4 KB.
+**Redaction** is enforced at the log encoder, not by convention: keys matching `password|token|authorization|cookie|card|account_number|secret`, plus any value longer than 4 KB. Database errors are cleaned at the source: `platform-observability` sets the PostgreSQL driver's `logServerErrorDetail=false` by default, so a constraint violation names the constraint but not the row values (BUG-009). Set `spring.datasource.hikari.data-source-properties.logServerErrorDetail=true` for local debugging only.
 
 **Retention:** refresh tokens 30 days after expiry, email logs 90 days, audit logs 1 year, analytics PII minimised (no phone in aggregates).
 
@@ -200,7 +204,7 @@ Each row records actor (id + email), action, entity type/id, before/after JSON, 
 - [ ] Refresh rotation with reuse detection revokes the family (AUTH-7/8).
 - [ ] Suspension and password change invalidate access tokens immediately (AUTH-9, ADMIN-1).
 - [ ] Lockout and Redis rate limits verified under burst (AUTH-4, SEC-2).
-- [ ] Reset tokens single-use and expiring (AUTH-11); verification codes hashed, 10 min, 5 attempts (AUTH-10).
+- [ ] Reset tokens single-use and expiring (AUTH-11); verification codes hashed, 10 min, 5 attempts, single-use, refused for a suspended account (AUTH-10, BUG-010/011).
 - [ ] Cross-tenant access returns `404` on every service (SEC-4).
 - [ ] Admin routes protected by role and method security (ADMIN-6).
 - [ ] Webhook verified and idempotent; always `200` (PAY-3/4/5).
@@ -224,12 +228,17 @@ How §2 and §3 are realised for servlet services. Interpretations are marked wi
 | Verification | `PlatformJwtDecoders`: Nimbus decoder pinned to **RS256** (rejects `alg: none`, HS256 confusion and other RSA variants). Then `exp`/`nbf` with 60 s skew, exact `iss`, `aud` contains the audience, `sub` a UUID, `role` a non-blank string, `ver` a non-negative integer. JWKS fetch has 2 s connect / 3 s read timeouts. |
 | Token sources | `Authorization: Bearer` first, then the `khmercraft_access` cookie (Q-29). |
 | HTTP layer | Stateless, no session, no form/basic login. **Permissive:** every route is reachable anonymously, and an unverifiable token leaves the request anonymous instead of failing it (Q-27). |
+| Service route rules (P1-T11) | A service may declare **one** `ServiceHttpSecurity` bean: its `authorize(...)` supplies the route rules (ending in `anyRequest()`) and `headers(...)` adds response headers to the platform chain. Two such beans fail startup; none keeps `anyRequest().permitAll()`. The filter stays permissive either way, so a rule that needs a caller answers through the same `401`/`403` writers. auth-service uses it for spec §8.2: public auth routes on `/auth`, `/api/auth`, `/api/v1/auth`, JWKS and actuator health/info/prometheus permitted; `/api/admin/**` and `/api/v1/admin/**` need `ADMIN`; everything else `authenticated()`; CSP `default-src 'self'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` (Q-51). No CORS in the service: the gateway owns it. |
 | Route layer (§3.1) | `@RequireRole("SELLER", …)` on a method or type (method overrides type); `@PreAuthorize` also enabled. Anonymous → `401`, wrong role → `403`. |
 | Resource layer (§3.2) | `OwnershipGuard.requireOwner(ownerId, caller, <404 code>, <not-found message>)`; refuses non-404 codes. |
 | Caller | `CurrentUser(id, role, tokenVersion)` as a controller parameter (anonymous → `401`) or `CurrentUsers.current()`. |
 | Errors | `401 INVALID_CREDENTIALS` + `WWW-Authenticate: Bearer`, `403 FORBIDDEN` (Q-28), both through the ADR-0019 dual envelope. |
-| CSRF | Synchronizer token disabled by design; cookie-authenticated mutations require a same-origin `Origin` or `Referer` at the gateway, with SameSite cookie settings as defense in depth. The gateway check is covered by `GatewayRouteIT`; revalidate when cookie mutations ship in P1. |
-| Not yet (P1) | `ver` vs current `token_version` (`401 TOKEN_STALE`, AUTH-9), `jti` denylist on logout, enable/configure gateway JWT pre-check with the auth service. The P0 optional pre-check is RS256-pinned and tolerant: invalid tokens remain anonymous while legacy is upstream. |
+| CSRF | Synchronizer token disabled by design; cookie-authenticated mutations require an `Origin` or `Referer` at the gateway that is either the gateway's own origin or on the `CORS_ALLOWED_ORIGINS` allowlist (BUG-012), with SameSite cookie settings as defense in depth. A request that names neither answers `403`. Covered by `GatewayRouteIT`. The check runs when either session cookie is present (BUG-015). |
+| Live token status (P1-T10) | Optional `AccessTokenStatusCheck` beans run after signature/claims verification. `STALE` → request continues anonymously and a route that needs a caller answers `401 TOKEN_STALE` (request attribute read by `SecurityErrorResponseWriter`); `REVOKED` → treated like an unverifiable token (`401 INVALID_CREDENTIALS` where a caller is required). Public routes never fail because of a stale or revoked cookie (Q-27, Q-49). auth-service supplies `AuthAccessTokenStatusCheck`: denylisted `jti` → `REVOKED`; account gone or `ver` ≠ `users.token_version` → `STALE` (BR-53, AUTH-9). |
+| JWKS (P1-T10) | auth-service publishes `GET /.well-known/jwks.json` (public key only, `use: sig`, `alg: RS256`, `Cache-Control: public, max-age=300`) and verifies its own tokens in-process with the same key through `PlatformJwtDecoders.fromPublicKey`. Other services point `khmercraft.security.jwt.jwk-set-uri` at it. |
+| API docs exposure (P1-T20) | `/v3/api-docs` and Swagger UI are non-production only (spec §20.14) and **off by default** (`API_DOCS_ENABLED`, `SWAGGER_UI_ENABLED`). `/v3/api-docs/**` stays on the §8.2 permit list and answers `404` while off; `SecurityChainIT` pins the default. |
+| Token bridge (P1-T18) | A consumer outside auth-service (the legacy stack, the gateway, another service) validates an access token with **no shared secret and no auth-service database access**: fetch `GET /.well-known/jwks.json` (public RS256 key + `kid`, `Cache-Control: public, max-age=300`, never any private parameter), pin `RS256`, select the key by `kid`, and validate `iss`/`aud`/`exp`/`nbf` (60 s skew), `sub` (UUID), `role` and `ver` — exactly `PlatformJwtDecoders.fromJwkSetUri` (2 s connect / 3 s read timeouts). Proven by `TokenBridgeIT`: a token minted by a real login verifies through a decoder built only from the published JWKS document over HTTP, and a foreign key under the same `kid`, an unknown `kid`, and a tampered payload are all rejected. The legacy Express code is not in this repository, so this proof is at the independent-verifier contract level; it does not execute legacy code. The bridge proves signature + claims acceptance only — it is **not** live `ver`/denylist enforcement outside auth-service, which stays open as Q-50 (decide by G1; the 15-minute TTL bounds exposure). One key is active today; overlap publishing for rotation is future work — on an unknown `kid`, refetch honouring the cache. The gateway's reactive pre-check mirrors these validations but is disabled by default (`GATEWAY_JWT_PRECHECK_ENABLED=false`) and is **not** proven by `TokenBridgeIT`. |
+| Not yet (P1) | `ver` and denylist enforcement **outside auth-service**: other services cannot read `users.token_version` (A-5), so they need a shared source. Accepted by the owner for P1: a revoked token works there until it expires, at most 15 minutes (Q-50, TD-014); gateway JWT pre-check wiring to the auth JWKS. The P0 optional pre-check is RS256-pinned and tolerant: invalid tokens remain anonymous while legacy is upstream. (The consumer-side bridge contract itself is documented + tested, P1-T18.) |
 
 **Rule for service web advice:** a service's `@RestControllerAdvice` must not catch `AccessDeniedException` or `AuthenticationException` (for example via a catch-all `Exception` handler). If it does, `401`/`403` become `500`. Let them propagate to the security filter chain.
 

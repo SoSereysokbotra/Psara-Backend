@@ -145,6 +145,7 @@ Adding a decision: copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md), number it next in 
 | 0020 — Branch and commit discipline | [`ADR-0020-branch-and-commit-discipline.md`](ADR-0020-branch-and-commit-discipline.md) |
 | 0021 — Scoped, expiring waiver for unfixable container findings | [`ADR-0021-scoped-vulnerability-waiver.md`](ADR-0021-scoped-vulnerability-waiver.md) |
 | 0022 — Direct merge to `main` without a pull request | [`ADR-0022-direct-merge-to-main.md`](ADR-0022-direct-merge-to-main.md) |
+| 0023 — The legacy checks of G1 move to the identity cutover | [`ADR-0023-legacy-checks-at-identity-cutover.md`](ADR-0023-legacy-checks-at-identity-cutover.md) |
 
 ---
 

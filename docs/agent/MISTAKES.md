@@ -35,6 +35,7 @@ A mistake whose prevention rule is only "be careful" is not recorded — it will
 | MIS-011 | PROCESS | An unquoted Maven `-D` argument containing a dot in a property name was tokenized by PowerShell as separate lifecycle arguments. | Quote every Maven `-Dname=value` token when invoking `mvnw.cmd` from PowerShell. | Windows command examples in `SESSION_LOG.md` S006 |
 | MIS-013 | PROCESS | Treated a scaffolded observability stack as verified because its config parsed and its rules loaded, without checking that traces and metrics actually arrived. Two runtime defects (no OTLP listener, no Prometheus registry) sat behind green unit tests. | Before claiming a gate item, exercise the real path (scrape the endpoint, query the trace by id) and record the response, not the config. | `PHASE-P0.md` §6 G0 evidence; S024 |
 | MIS-012 | TEST | A shared integration-test app pulled in platform security auto-configuration without the required JWT settings, so its context failed before the test ran. | The shared test base must set valid test issuer/audience/JWKS properties and provide a test decoder using the platform's normal claim validators. | `TestJwtConfiguration`, `AbstractIntegrationTestIT` |
+| MIS-014 | PROCESS | Announced a passing build from a background task's exit code 0, but the command ended in `echo`, which always succeeds; the log said `BUILD FAILURE` (BUG-016). | Judge a build by Maven's own exit code or the `BUILD` line plus test counts, never by the status of a wrapping command. | S048 log: `MAVEN_EXIT` is recorded in the build log |
 
 ---
 

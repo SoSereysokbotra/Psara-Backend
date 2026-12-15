@@ -80,6 +80,10 @@ When platform security is on the test classpath, give the test context valid JWT
 An observability profile can be healthy while traces and metrics are silently dropped: Tempo needs an explicit OTLP `endpoint`, and Prometheus scraping needs `micrometer-registry-prometheus` on the classpath. Verify by querying a real trace id and scraping `/actuator/prometheus`, not by reading config.
 *Evidence:* P0 G0 drill; see `BUGS.md` BUG-004/BUG-005 and `MISTAKES.md` MIS-013.
 
+### LL-018 — "The OpenAPI drift test is green but the contract says 200 for a 201"
+A drift test compares the exported file with the document it was generated from, so it catches stale exports, never wrong ones. springdoc reports `200` for any handler returning `ResponseEntity`, whatever status the code sets. Declare non-200 successes with `@ApiResponse(..., useReturnTypeSchema = true)` and pin them against the spec in a separate test before committing an export.
+*Evidence:* P1-T20 — nine auth handlers exported `200` instead of `201`/`204`/`302`; now pinned by `OpenApiContractIT.successStatusesFollowTheSpec`.
+
 ---
 
 ## 3. Adding an entry

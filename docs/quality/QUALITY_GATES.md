@@ -99,7 +99,7 @@ Defined in [`../roadmap/ROADMAP.md`](../roadmap/ROADMAP.md) §6. Summary of the 
 | Gate | Decisive evidence |
 |---|---|
 | G0 Platform ready | one trace end-to-end, one alert fired, one rollback timed |
-| G1 Identity ready | AUTH-1…12 green, replay of 100% users, token bridge proven |
+| G1 Identity ready | AUTH-1…12 green, reuse detection proven, tokens verifiable from the published JWKS (legacy replay, legacy token check and latency baseline moved to the cutover, ADR-0023) |
 | G2 Read parity | shadow-diff < 0.1%, payload budget met, no base64 |
 | G3 Money safe | ORD-4 race, chaos compensation, 7 days zero settlement diff |
 | G4 Seller complete | full seller day in staging, PAYOUT/REV/PROMO/POS suites green |

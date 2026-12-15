@@ -1,0 +1,9 @@
+# Integration tests share one loopback client address and one Redis container, so the production
+# §8.6 budgets would be spent by unrelated tests. The dedicated RateLimitIT overrides these with
+# small values and clears its own keys; production defaults stay in application.yml.
+khmercraft:
+  security:
+    rate-limit:
+      login-limit: 10000
+      registration-limit: 10000
+      password-limit: 10000

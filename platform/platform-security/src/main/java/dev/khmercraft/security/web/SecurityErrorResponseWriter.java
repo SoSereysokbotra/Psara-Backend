@@ -22,6 +22,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 public final class SecurityErrorResponseWriter implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     static final String UNAUTHENTICATED_MESSAGE = "Authentication required";
+    static final String STALE_MESSAGE = "Session is no longer valid; please sign in again";
     static final String FORBIDDEN_MESSAGE = "You do not have permission to perform this action";
 
     private final ErrorResponseRenderer renderer;
@@ -32,12 +33,20 @@ public final class SecurityErrorResponseWriter implements AuthenticationEntryPoi
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
     }
 
-    /** No, expired or unverifiable token on a route that needs a caller. */
+    /**
+     * No, expired or unverifiable token on a route that needs a caller; {@code TOKEN_STALE} when the
+     * token was valid but judged stale by an {@code AccessTokenStatusCheck}.
+     */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException ex)
             throws IOException {
-        // API_CONTRACT_STRATEGY §4 lists INVALID_CREDENTIALS for "no/invalid token". See Q-28.
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        if (Boolean.TRUE.equals(request.getAttribute(PermissiveAccessTokenFilter.STALE_TOKEN_ATTRIBUTE))) {
+            // BR-53 / AUTH-9: a verified token minted before the last token_version bump.
+            write(request, response, ErrorCode.TOKEN_STALE, STALE_MESSAGE);
+            return;
+        }
+        // API_CONTRACT_STRATEGY §4 lists INVALID_CREDENTIALS for "no/invalid token". See Q-28.
         write(request, response, ErrorCode.INVALID_CREDENTIALS, UNAUTHENTICATED_MESSAGE);
     }
 

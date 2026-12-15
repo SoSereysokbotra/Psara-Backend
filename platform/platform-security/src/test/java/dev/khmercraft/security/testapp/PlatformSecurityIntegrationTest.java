@@ -162,6 +162,53 @@ class PlatformSecurityIntegrationTest {
                 .andExpect(jsonPath("$.instance").value("/api/v1/probe/me"));
     }
 
+    // --- AccessTokenStatusCheck (P1-T10) -----------------------------------------------------
+
+    private static String tokenWithVersion(int version) {
+        return rs256(SIGNING_KEY, claims("BUYER").claim("ver", version).build());
+    }
+
+    @Test
+    void staleTokenOnAuthenticatedRouteIsTokenStale() throws Exception {
+        mvc.perform(get("/api/probe/me").header("Authorization", bearer(tokenWithVersion(SecurityTestApplication.STALE_VERSION))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                .andExpect(jsonPath("$.error.code").value("TOKEN_STALE"));
+    }
+
+    @Test
+    void staleTokenOnV1RouteIsProblemDetailTokenStale() throws Exception {
+        mvc.perform(get("/api/v1/probe/me").cookie(new Cookie("khmercraft_access",
+                        tokenWithVersion(SecurityTestApplication.STALE_VERSION))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.code").value("TOKEN_STALE"));
+    }
+
+    @Test
+    void staleTokenOnPublicRouteContinuesAnonymously() throws Exception {
+        mvc.perform(get("/api/probe/public").header("Authorization", bearer(tokenWithVersion(SecurityTestApplication.STALE_VERSION))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.anonymous").value(true));
+    }
+
+    @Test
+    void revokedTokenIsTreatedAsUnverifiable() throws Exception {
+        mvc.perform(get("/api/probe/me").header("Authorization", bearer(tokenWithVersion(SecurityTestApplication.REVOKED_VERSION))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("INVALID_CREDENTIALS"));
+        mvc.perform(get("/api/probe/public").header("Authorization", bearer(tokenWithVersion(SecurityTestApplication.REVOKED_VERSION))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.anonymous").value(true));
+    }
+
+    @Test
+    void currentTokenPassesTheStatusCheck() throws Exception {
+        mvc.perform(get("/api/probe/me").header("Authorization", bearer(tokenWithVersion(5))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tokenVersion").value(5));
+    }
+
     @Test
     void expiredTokenOnAuthenticatedRouteIs401() throws Exception {
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);

@@ -19,22 +19,26 @@ Legend: `NOT STARTED` · `IN PROGRESS` · `DONE` · `WEB ONLY` (Angular, no back
 
 ## 2. Authentication — 14 features → P1
 
+The backend half of these rows is green since the P1 completion report. They stay `IN PROGRESS` until L5 is met: checked against the UI in staging and signed off by the product owner.
+
 | # | Feature | Owner | Phase | Acceptance | Status |
 |---:|---|---|---|---|---|
-| 1 | Buyer Registration | auth | P1 | AUTH-1, AUTH-2, AUTH-3 | NOT STARTED |
-| 2 | Buyer Login | auth | P1 | AUTH-4, AUTH-5, AUTH-6 | NOT STARTED |
-| 3 | Buyer Logout | auth | P1 | AUTH-7 (family revoke) | NOT STARTED |
-| 4 | Buyer Forgot Password | auth + notification | P1 | AUTH-11 | NOT STARTED |
-| 5 | Buyer Reset Password | auth | P1 | AUTH-9, AUTH-11 | NOT STARTED |
-| 6 | Seller Registration | auth → store | P1 (role/session) · P3 (store row) | AUTH-12 | NOT STARTED |
-| 7 | Seller Login | auth | P1 | AUTH-6 | NOT STARTED |
-| 8 | Seller Logout | auth | P1 | AUTH-7 | NOT STARTED |
-| 9 | Seller Forgot Password | auth + notification | P1 | AUTH-11 | NOT STARTED |
-| 10 | Seller Reset Password | auth | P1 | AUTH-9 | NOT STARTED |
-| 11 | Admin Login | auth | P1 | AUTH-6, ADMIN-6 | NOT STARTED |
-| 12 | Email Verification | auth + notification | P1 | AUTH-1, AUTH-10 | NOT STARTED |
-| 13 | Session and Token Management | auth | P1 | AUTH-7, AUTH-8, SEC-3 | NOT STARTED |
-| 14 | Role Based Access Control | gateway + all | P1 | SEC-4, ADMIN-6 | NOT STARTED |
+| 1 | Buyer Registration | auth | P1 | AUTH-1, AUTH-2, AUTH-3 | IN PROGRESS |
+| 2 | Buyer Login | auth | P1 | AUTH-4, AUTH-5, AUTH-6 | IN PROGRESS |
+| 3 | Buyer Logout | auth | P1 | AUTH-7 (family revoke) | IN PROGRESS |
+| 4 | Buyer Forgot Password | auth + notification | P1 | AUTH-11 | IN PROGRESS |
+| 5 | Buyer Reset Password | auth | P1 | AUTH-9, AUTH-11 | IN PROGRESS |
+| 6 | Seller Registration | auth → store | P1 (role/session) · P3 (store row) | AUTH-12 | PARTIAL: role/session half green (`SellerRegistrationIT` 8); store row awaits P3 (ISS-015) |
+| 7 | Seller Login | auth | P1 | AUTH-6 | IN PROGRESS |
+| 8 | Seller Logout | auth | P1 | AUTH-7 | IN PROGRESS |
+| 9 | Seller Forgot Password | auth + notification | P1 | AUTH-11 | IN PROGRESS |
+| 10 | Seller Reset Password | auth | P1 | AUTH-9 | IN PROGRESS |
+| 11 | Admin Login | auth | P1 | AUTH-6, ADMIN-6 | IN PROGRESS: backend green (`LoginIT`, `AdminUserIT`) |
+| 12 | Email Verification | auth + notification | P1 | AUTH-1, AUTH-10 | IN PROGRESS |
+| 13 | Session and Token Management | auth | P1 | AUTH-7, AUTH-8, SEC-3 | IN PROGRESS |
+| 14 | Role Based Access Control | gateway + all | P1 | SEC-4, ADMIN-6 | IN PROGRESS: auth-service green (`SecurityChainIT`, `AdminUserIT`, `AddressIT`); each later service adds its own |
+
+OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature row; it lands under P1-T15 and is proven by `OAuthIT`, `OAuthNotConfiguredIT` and `OAuthStateServiceTest`. Row 12's resend half (`POST /auth/resend-code`) was missing until P1-T16 (BUG-008) and is now proven by `ResendCodeIT`; verification keeps `EmailVerificationIT`. Row 12's notification half is now consumed: `notification-service` renders/sends/logs `verify-email` and `password-reset` (`EmailRequestedConsumerIT`, P1-T17/S041); rows 4/9 stay `IN PROGRESS` until the phase closes.
 
 ---
 
@@ -51,7 +55,7 @@ Legend: `NOT STARTED` · `IN PROGRESS` · `DONE` · `WEB ONLY` (Angular, no back
 | 21 | Store Directory | store | P3 | STORE-1, STORE-2 | NOT STARTED |
 | 22 | Store Detail Page | store + catalog | P3 | STORE-2 | NOT STARTED |
 | 23 | Product Detail Page | catalog (+ review, store) | P2 | CAT-8, CAT-9 | NOT STARTED |
-| 24 | Wishlist Management | auth | P1 | — (ownership 404 test) | NOT STARTED |
+| 24 | Wishlist Management | auth | P1 | — (per-user isolation test; Q-53 for the product summary) | PARTIAL: `WishlistIT` 8 green; §19.6 product summary awaits P2 |
 | 25 | Add to Cart | cart + catalog | P4 | CART-2, CART-5 | NOT STARTED |
 | 26 | Cart Management | cart | P4 | CART-4, CART-8 | NOT STARTED |
 | 27 | Cart Summary Calculation | cart | P4 | CART-1, CART-2, CART-3, CART-7 | NOT STARTED |
@@ -63,9 +67,9 @@ Legend: `NOT STARTED` · `IN PROGRESS` · `DONE` · `WEB ONLY` (Angular, no back
 | 33 | Buyer Order Detail | order | P5 | ORD-11 | NOT STARTED |
 | 34 | Order Cancellation | order | P5 | ORD-8, ORD-9, ORD-10 | NOT STARTED |
 | 35 | Submit Product Review | review | P8 | REV-1, REV-2, REV-3, REV-4, REV-5, REV-6, REV-7 | NOT STARTED |
-| 36 | Buyer Profile Management | auth (+ media) | P1 | — (unknown-field + ownership tests) | NOT STARTED |
-| 37 | Buyer Address Book | auth | P1 | — (max 20, one default, 404) | NOT STARTED |
-| 38 | Buyer Change Password | auth | P1 | AUTH-9 | NOT STARTED |
+| 36 | Buyer Profile Management | auth (+ media) | P1 | — (unknown-field + ownership tests) | IN PROGRESS: backend green (`ProfileIT` 6) |
+| 37 | Buyer Address Book | auth | P1 | — (max 20, one default, 404) | IN PROGRESS: backend green (`AddressIT` 8) |
+| 38 | Buyer Change Password | auth | P1 | AUTH-9 | IN PROGRESS |
 
 ---
 
@@ -101,7 +105,7 @@ Legend: `NOT STARTED` · `IN PROGRESS` · `DONE` · `WEB ONLY` (Angular, no back
 | # | Feature | Owner | Phase | Acceptance | Status |
 |---:|---|---|---|---|---|
 | 59 | Admin Dashboard Overview | admin + analytics | P12 | ANA-5 | NOT STARTED |
-| 60 | User Management | auth | P1 | ADMIN-1 | NOT STARTED |
+| 60 | User Management | auth | P1 | ADMIN-1 (audit-row half deferred to P12) | PARTIAL: `AdminUserIT` 6 green; `admin_audit_log` lands in P12 |
 | 61 | Seller Management | store + analytics | P12 | ADMIN-2 | NOT STARTED |
 | 62 | Seller Approval | store | P7 | ADMIN-2, ADMIN-3 | NOT STARTED |
 | 63 | Admin Product Management | catalog | P7 | ADMIN-4 | NOT STARTED |
@@ -126,9 +130,9 @@ Legend: `NOT STARTED` · `IN PROGRESS` · `DONE` · `WEB ONLY` (Angular, no back
 | 75 | Image Upload Service | media | P7 | upload matrix (MIME, size, dimensions) | NOT STARTED |
 | 76 | Payment Gateway Integration | payment | P6 | PAY-1, PAY-3, PAY-4, PAY-5, PAY-6 | NOT STARTED |
 | 77 | Input Validation and Error Handling | gateway + all | P0 (framework) · every phase (use) | SEC-1, ADR-0019 fixtures | NOT STARTED |
-| 78 | API Documentation with Swagger | all + gateway | P0 | — (non-production only) | NOT STARTED |
+| 78 | API Documentation with Swagger | all + gateway | P0 | — (non-production only) | PARTIAL: auth-service exports `contracts/openapi/auth-service.yaml` (`OpenApiContractIT`); other services and gateway aggregation pending |
 | 79 | Logging and Monitoring | all | P0 (baseline) · every phase | redaction test, G0 trace | NOT STARTED |
-| 80 | Security Hardening | gateway + all | P0 · P1 | SEC-1, SEC-2, SEC-3, SEC-4 | NOT STARTED |
+| 80 | Security Hardening | gateway + all | P0 · P1 | SEC-1, SEC-2, SEC-3, SEC-4 | PARTIAL: gateway global limit (P0) + auth-service credential limits with `Retry-After` (`RateLimitIT` 4, `RateLimiterTest` 5, S040); remaining hardening items land with their services |
 | 81 | Multi Language Support | web + catalog + store | P2 · P3 | — (`Accept-Language`) | NOT STARTED |
 
 ---

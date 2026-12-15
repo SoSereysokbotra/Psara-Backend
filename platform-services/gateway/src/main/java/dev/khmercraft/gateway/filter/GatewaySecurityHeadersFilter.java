@@ -9,6 +9,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
@@ -16,6 +18,15 @@ import reactor.core.publisher.Mono;
 public class GatewaySecurityHeadersFilter implements GlobalFilter, Ordered {
 
     private static final Set<String> USER_HEADERS = Set.of("X-User-Id", "X-User-Role", "X-Token-Version");
+
+    /** Either cookie authenticates a mutation: the refresh cookie alone can refresh or log out. */
+    private static final Set<String> SESSION_COOKIES = Set.of("khmercraft_access", "khmercraft_refresh");
+
+    private final CorsConfigurationSource corsConfigurationSource;
+
+    public GatewaySecurityHeadersFilter(CorsConfigurationSource corsConfigurationSource) {
+        this.corsConfigurationSource = corsConfigurationSource;
+    }
 
     @Override
     public int getOrder() {
@@ -28,7 +39,7 @@ public class GatewaySecurityHeadersFilter implements GlobalFilter, Ordered {
                 .headers(headers -> USER_HEADERS.forEach(headers::remove))
                 .build();
 
-        if (isCookieMutation(request) && !sameOrigin(request)) {
+        if (isCookieMutation(request) && !fromTrustedOrigin(exchange, request)) {
             exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
             return exchange.getResponse().setComplete();
         }
@@ -40,10 +51,11 @@ public class GatewaySecurityHeadersFilter implements GlobalFilter, Ordered {
         if (method == null || method == HttpMethod.GET || method == HttpMethod.HEAD || method == HttpMethod.OPTIONS) {
             return false;
         }
-        return request.getCookies().containsKey("khmercraft_access");
+        return SESSION_COOKIES.stream().anyMatch(request.getCookies()::containsKey);
     }
 
-    private boolean sameOrigin(ServerHttpRequest request) {
+    /** CSRF check: the gateway's own origin, or one on the CORS allowlist ({@code CORS_ALLOWED_ORIGINS}). */
+    private boolean fromTrustedOrigin(ServerWebExchange exchange, ServerHttpRequest request) {
         String supplied = request.getHeaders().getOrigin();
         if (supplied == null) {
             String referer = request.getHeaders().getFirst("Referer");
@@ -54,15 +66,27 @@ public class GatewaySecurityHeadersFilter implements GlobalFilter, Ordered {
         }
         try {
             URI origin = URI.create(supplied);
-            URI requestUri = request.getURI();
-            return origin.getScheme() != null
-                    && origin.getHost() != null
-                    && origin.getScheme().equalsIgnoreCase(requestUri.getScheme())
-                    && origin.getHost().equalsIgnoreCase(requestUri.getHost())
-                    && effectivePort(origin) == effectivePort(requestUri);
+            if (origin.getScheme() == null || origin.getHost() == null) {
+                return false;
+            }
+            return sameOrigin(origin, request.getURI()) || onCorsAllowlist(exchange, origin);
         } catch (IllegalArgumentException ignored) {
             return false;
         }
+    }
+
+    private boolean sameOrigin(URI origin, URI requestUri) {
+        return origin.getScheme().equalsIgnoreCase(requestUri.getScheme())
+                && origin.getHost().equalsIgnoreCase(requestUri.getHost())
+                && effectivePort(origin) == effectivePort(requestUri);
+    }
+
+    private boolean onCorsAllowlist(ServerWebExchange exchange, URI origin) {
+        CorsConfiguration cors = corsConfigurationSource.getCorsConfiguration(exchange);
+        // Rebuilt from the parsed parts: a Referer also carries a path, which is never compared.
+        String value = origin.getScheme() + "://" + origin.getHost()
+                + (origin.getPort() >= 0 ? ":" + origin.getPort() : "");
+        return cors != null && cors.checkOrigin(value) != null;
     }
 
     private int effectivePort(URI uri) {

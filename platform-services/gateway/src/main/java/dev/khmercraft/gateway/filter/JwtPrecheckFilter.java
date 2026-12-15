@@ -39,9 +39,12 @@ public class JwtPrecheckFilter implements GlobalFilter, Ordered {
         if (token == null) {
             return chain.filter(exchange);
         }
+        // Error handling covers the token only. Continuing the chain after an upstream failure would
+        // answer 200 for a call that failed, because the exchange is already marked routed (BUG-018).
         return decoder.decode(token)
-                .flatMap(jwt -> chain.filter(withTrustedHeaders(exchange, jwt)))
-                .onErrorResume(invalid -> chain.filter(exchange));
+                .map(jwt -> withTrustedHeaders(exchange, jwt))
+                .onErrorReturn(exchange)
+                .flatMap(chain::filter);
     }
 
     private String accessToken(HttpHeaders headers, ServerWebExchange exchange) {

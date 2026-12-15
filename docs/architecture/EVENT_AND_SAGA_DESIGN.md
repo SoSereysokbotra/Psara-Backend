@@ -24,7 +24,7 @@ Getting this wrong produces the two failure modes that have cost real marketplac
 | Naming | `domain.entity.verb.v1`, past tense, facts not commands |
 | Payload | ids plus the minimal facts needed to react — never a full aggregate snapshot |
 | Ordering | guaranteed per partition key (`orderId`, `storeId`, `payoutId`) only; never globally |
-| Contracts | JSON Schema in `contracts/asyncapi/`; validated by producers in tests and consumers at receive |
+| Contracts | JSON Schema for every event in one AsyncAPI document, `contracts/asyncapi/khmercraft-events.yaml`; producers and consumers are checked against it in tests (§13) |
 | Breaking change | new `.vN` suffix; both versions run during overlap; the old one is retired by ADR |
 
 The broker is an implementation detail behind the `platform-messaging` adapter: swapping to Kafka touches only that adapter (D1).
@@ -101,6 +101,8 @@ Full payload keys: spec §19.8. Summary by producer:
 | any | `email.requested` |
 
 *(all `.v1`)*
+
+**Seller intent (Q-26, Q-58).** `user.registered.v1` published by `POST /auth/register-seller` carries an additional `sellerIntent {storeId, slug, storeName, category, description}`; buyer registrations omit it. store-service must create the store with that `storeId` and may suffix `slug`. Upgrading an existing buyer publishes the event a second time for the same `userId` with role `SELLER`, so consumers upsert on `userId`.
 
 **Consumption matrix (minimum required)**
 
@@ -289,7 +291,25 @@ These are slow and inherently flaky; run them nightly and on any change to saga 
 | Ack / retry / DLQ | Platform `rabbitListenerContainerFactory`: container acks only after the listener returns, i.e. after commit (Q-32). 5 attempts, backoff 0.5→4 s; malformed messages skip retry. Then republished to `kc.dlx` → `dlq.<queue>` with `x-exception-type`, `x-original-queue`, `x-failed-at` (exception type only, A-16). The queue's own DLX args are the fallback |
 | Topology | `kc.events` and `kc.dlx` declared by the platform; `EventTopology.consumerQueue("<service>.<purpose>", keys…)` declares queue + `dlq.<queue>` + bindings |
 | Tracing | `traceparent` captured at append from Micrometer Tracing when present (`platform-observability`), else omitted |
-| Metrics | `OutboxBacklogMetrics` binds `OutboxRelay.pendingCount()` to `outbox_unpublished_total{service}` for Micrometer; alert definition remains in P0-T15. AsyncAPI envelope schema and producer schema tests remain TD-010 |
+| Metrics | `OutboxBacklogMetrics` binds `OutboxRelay.pendingCount()` to `outbox_unpublished_total{service}` for Micrometer; alert definition remains in P0-T15. The contract checks are in §13 |
+
+---
+
+## 13. Event contract tests
+
+`contracts/asyncapi/khmercraft-events.yaml` holds the envelope, one payload schema per event, examples, and which service sends or receives each event (`x-service`). `EventContract` in `platform-test` reads it.
+
+| Side | What the test proves |
+|---|---|
+| Producer | Run every flow that publishes, read the messages back from RabbitMQ, and expect no `violations(...)`. `typesNamedIn(src/main/java)` must equal `typesSentBy("<service>")`, so a new event type fails the build until it is documented. Example: `EventContractIT` in auth-service |
+| Consumer | Handle every documented example of each event it receives. Example: `EmailRequestedConsumerIT.everyDocumentedExampleIsDelivered` |
+| Document | `EventContractTest`: every event has an example that matches its schema; wrong events are rejected. CI also runs the AsyncAPI validator (`scripts/ci/verify-contracts.sh`) |
+
+The published schemas are open: consumers ignore unknown fields, so adding an optional field is not a breaking change. The producer check is stricter and rejects a field the document does not list, so the field and its documentation land together.
+
+**To add an event:** add the payload schema, the message with an example, and the `send`/`receive` entries; then extend the producer and consumer tests. An optional value that the producer writes as `null` must be typed `[string, 'null']`.
+
+**Not covered:** CI does not compare the document with its previous version, so a breaking edit made to the code and the document together is caught only in review. Events of phases P2–P12 are added when their producer is built (A-4).
 
 ---
 

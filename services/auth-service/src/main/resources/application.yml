@@ -30,6 +30,14 @@ spring:
     schemas: auth
     default-schema: auth
     create-schemas: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # The denylist is security state: no password default, a missing value fails startup (A-17).
+      password: ${REDIS_PASSWORD}
+      connect-timeout: 2s
+      timeout: 2s
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -37,6 +45,20 @@ spring:
     password: ${RABBITMQ_PASSWORD}
     publisher-confirm-type: correlated
     publisher-returns: true
+
+# Contract surface (spec §20.14): the document and Swagger UI are non-production only, so both are
+# off unless an environment opts in. The route stays permitted (§8.2) and answers 404 while off. The
+# contract itself is contracts/openapi/auth-service.yaml, exported by OpenApiContractIT.
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  # Every operation speaks JSON in both directions; the exported contract must say so rather
+  # than Spring MVC's default "*/*".
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
 
 management:
   endpoints:
@@ -66,3 +88,37 @@ khmercraft:
       issuer: ${JWT_ISSUER}
       audience: ${JWT_AUDIENCE}
       jwk-set-uri: ${JWT_JWK_SET_URI}
+      # Appendix B: JWT_SECRET is the PEM-encoded PKCS#8 RSA private key; missing values fail startup (A-17).
+      private-key: ${JWT_SECRET}
+      access-ttl: ${JWT_EXPIRES_IN_SECONDS:900}s
+      refresh-ttl: ${REFRESH_TOKEN_EXPIRES_IN_DAYS:7}d
+    # BR-55 / Appendix B RESET_TOKEN_EXPIRES_IN_MINUTES: reset links are valid 30 minutes.
+    reset-token-ttl: ${RESET_TOKEN_EXPIRES_IN_MINUTES:30}m
+    login:
+      # BR-51: five consecutive failures lock the account for fifteen minutes; both configurable.
+      max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:5}
+      lock-duration: ${LOGIN_LOCK_DURATION:15m}
+    # §8.6/SECURITY_ARCHITECTURE §5 per-service defense in depth; the gateway enforces the shared
+    # global budget. A 429 carries Retry-After and RATE_LIMITED; the lockout (BR-51) is separate.
+    rate-limit:
+      login-limit: 5
+      login-window: 15m
+      registration-limit: 10
+      registration-window: 1h
+      password-limit: 5
+      password-window: 15m
+  # Optional OAuth sign-in (spec §8.4, Appendix B). Missing credentials switch the feature off and
+  # make the start endpoints answer 503 OAUTH_NOT_CONFIGURED; they do not fail startup.
+  oauth:
+    state-ttl: ${OAUTH_STATE_TTL:10m}
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+      redirect-uri: ${GOOGLE_OAUTH_REDIRECT_URI:}
+    telegram:
+      client-id: ${TELEGRAM_CLIENT_ID:}
+      client-secret: ${TELEGRAM_CLIENT_SECRET:}
+      redirect-uri: ${TELEGRAM_OAUTH_REDIRECT_URI:}
+  web:
+    # Appendix B WEB_URL: the Angular origin that emailed links (password reset) point at.
+    base-url: ${WEB_URL:http://localhost:4200}

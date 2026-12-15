@@ -1,74 +1,66 @@
-# Handoff
+# HANDOFF — KhmerCraft (rewritten each session, AGENTS.md §7)
 
-> **Status:** LIVE — rewritten 2026-12-09 (S026). P0 DONE / G0 MET. P1 in progress: T1–T3 complete.
+> **Session:** S051 (S045–S050 the same day) · 2026-12-15 · Agent: Claude Code · Branch: `feat/p1-auth-service` (local only, nothing pushed)
 
 ## 1. Phase state
 
-| Field | Value |
-|---|---|
-| Current phase | `P1 — Edge and identity (auth-service)` |
-| Phase status | `IN_PROGRESS` (15%; P0 is `DONE` with G0 `MET`) |
-| Last completed task | P1-T3 — buyer registration: §19.5 validation, normalisation, `409 EMAIL_IN_USE`, hashed code issue, `user.registered.v1`/`email.requested.v1` outbox, verified green (S026) |
-| Next exact action | P1-T4: verification. Add `EmailVerificationCodeRepository` lookup by user + unexpired code, `AuthVerificationService.verifyEmail(...)` for `POST /auth/verify-email` (§20.1 body `{email,code}`, `400 INVALID_CODE`), mark `User.markEmailVerified()`, bump attempts (max 5), append `user.verified.v1`, and start the session for AUTH-1. Re-read §19.6 auth-success shape and BR-54 first. |
+- **Current phase:** P1 — Edge and identity (`auth-service`), **IN_PROGRESS: 22/22 tasks and the completion report done; G1 waits for a green CI run**.
+- **Last completed task:** BUG-019 fixed, owner decisions recorded (ADR-0023, Q-50), P1 completion report written.
+- **Next exact action:** when the owner asks, squash-merge into `main`, push (ADR-0022) and check CI. If it is green, tick the last box in `PHASE-P1.md` §6, set P1 `DONE` and G1 `MET` in `PROGRESS.md`, and set P2 `READY`. Do not start P2 before that.
 
-## 2. Verification status
+## 2. Verification status (exact commands, real results — S051)
 
-| Command | Actual result |
-|---|---|
-| `./mvnw -q -pl services/auth-service -am verify` | exit 0; surefire `AuthConfigurationTest` 1, `UserTest` 4; failsafe `AuthSchemaIT` 4, `RegistrationIT` 7 — 16 tests, 0 failures/errors/skips; JaCoCo gate passed |
-| `git diff --check` | exit 0 before the S026 edits |
-| Full `./mvnw -q verify` | NOT RUN in S026 — only auth-service changed; last full run was green at 169 tests (S024) |
-| Docker | Compose stack healthy; ITs use Testcontainers (Postgres 17.12, RabbitMQ 4, Redis 7.4) |
+- `./mvnw verify` (full reactor, 13:31 min) -> **BUILD SUCCESS**, 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17. CI has not run on this branch.
+- `npx @asyncapi/cli@6.2.2 validate contracts/asyncapi/khmercraft-events.yaml` -> valid, 0 errors, 0 warnings, 1 note (AsyncAPI 3.1.0 exists).
+- `npx @redocly/cli@2.87.0 lint contracts/openapi/auth-service.yaml` -> valid, 86 warnings (S045; contract unchanged since) (72 `operation-4xx-response`, TD-012; 12 `operation-2xx-response`, the OAuth routes that only redirect).
+- G1 drills on live services from packaged jars, through the real auth route (S049, not repeated in S050): 49 of 49 checks passed. Four G1 boxes ticked in `PHASE-P1.md` §6.
 
-## 3. Files touched
+## 3. Files touched (S045–S051)
 
-| Path | Purpose |
-|---|---|
-| `services/auth-service/src/main/java/dev/khmercraft/auth/api/RegisterRequest.java` | §19.5 validation for the register body; strict unknown-field rejection |
-| `.../api/NormalizedEmailDeserializer.java` | BR-50 trim + lower-case before validation |
-| `.../api/RegistrationController.java` | `POST /auth/register` on `/auth`, `/api/auth`, `/api/v1/auth`; `201 {message,email}` |
-| `.../api/AuthExceptionHandler.java` | Platform dual-envelope advice; validation/JSON errors → `422 VALIDATION_ERROR` |
-| `.../service/RegistrationService.java` | Transaction: user + code + both outbox events; duplicate → `409 EMAIL_IN_USE` |
-| `.../domain/VerificationCodes.java` | BR-54 code generation, SHA-256 hash, 10-minute TTL |
-| `.../domain/EmailVerificationCode.java`, `.../repo/EmailVerificationCodeRepository.java` | persisted hashed code |
-| `.../domain/User.java` | phone-aware `newAccount` overload (no other behaviour added) |
-| `services/auth-service/src/main/resources/application.yml` | `spring.jackson.deserialization.fail-on-unknown-properties: true` |
-| `services/auth-service/src/test/java/dev/khmercraft/auth/RegistrationIT.java` | 7 registration ITs (AUTH-1/AUTH-2, validation, normalisation, prefix) |
-| `docs/phases/PHASE-P1.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/SESSION_LOG.md` | T3 evidence and S026 registers |
-| `docs/decisions/open-questions.md` | Q-38 (registration locale), Q-39 (async email vs 503) |
+- S051: `GatewayErrorHandler`, `ErrorCode`, `UpstreamFailureIT`, gateway POM (BUG-019); `RegistrationIT` (AUTH-3); ADR-0023 and the gate documents; `USER_FLOWS.md` committed separately.
+
+- S050: `JwtPrecheckFilter`, `JwtPrecheckFilterTest`, `UpstreamFailureIT` (BUG-018); `contracts/asyncapi/khmercraft-events.yaml`, `EventContract` + test in `platform-test`, `EventContractIT`, `EmailRequestedConsumerIT`, `ReferenceServiceIT`, root and `platform-test` POMs (TD-010).
+
+- S049, all in the gateway: `ClientAddressResolver`, `ClientAddressHeadersFilter`, `GlobalRateLimitFilter`, `GatewayProperties` (BUG-017); `GatewaySecurityHeadersFilter` (BUG-015); `GatewayConfiguration`, `AuthRouteProperties` (P1-T22); tests `ClientAddressIT`, `TrustedProxyClientAddressIT`, `AuthRouteIT`, `AuthRouteDisabledIT`, `GatewayTestSupport`.
+
+- S048: `EmailVerificationService`, `EmailVerificationCode`, `EmailVerificationIT` (BUG-010/011); `GatewaySecurityHeadersFilter`, `GatewayRouteIT` (BUG-012); `SmtpMailSender`, `InertMailSender`, `MailSendFailedException`, `MailSenderLoggingTest` (BUG-013); three platform-service POMs + `PackagedJarIT` (BUG-014); `OAuthStateServiceTest`, `OAuthIT` (BUG-016).
+- Earlier the same day:
+
+- `platform-observability`: `DatabaseErrorDetailPolicy` + `META-INF/spring.factories` + test (BUG-009); leak assertion in `SellerRegistrationIT`.
+- `.../auth/service/SellerRegistrationService.java` (new) — create or upgrade, seller intent, session.
+- `.../auth/service/AccountCreator.java` (new) — account creation shared with `RegistrationService.java`.
+- `.../auth/api/RegistrationController.java`, `RegisterSellerRequest`, `RegisterSellerResponse`, `TrimmedStringDeserializer` — endpoint and bodies.
+- `.../auth/domain/StoreSlug.java` (new), `User.java` (`upgradeToSeller`).
+- Tests: `SellerRegistrationIT`, `StoreSlugTest` new; `AuthResponseContractIT`, `OpenApiContractIT` extended.
+- `contracts/openapi/auth-service.yaml`, `contracts/fixtures/auth/register-seller-response.json`.
+- Docs: `open-questions.md`, `EVENT_AND_SAGA_DESIGN.md`, `SERVICE_CATALOG.md`, `API_CONTRACT_STRATEGY.md`, `PHASE-P1.md`, and the `docs/agent/` registers.
 
 ## 4. Open decisions
 
-| ID | Default applied |
-|---|---|
-| Q-38 | New registrations publish `locale: "en"`; `users` has no locale column until T12. |
-| Q-39 | Registration always appends `email.requested.v1` and returns `201`; `503 EMAIL_NOT_CONFIGURED` is deferred to T17 because delivery is asynchronous. |
-| Q-26 | `register-seller` store half stays deferred to P3. |
+- **Q-58 (confirm before P3):** auth-service assigns the store id and a provisional slug; store-service must honour the id and may change the slug. Other seller-registration defaults are listed there.
+- **Q-59 (before deploying behind a proxy):** `TRUST_PROXY=true` supports exactly one proxy. **Q-60 (P13):** auth paths pass through the gateway without a rewrite.
+- **Q-50 (decide again before the first protected endpoint outside auth-service):** for P1 the owner accepted that other services honour a revoked token until it expires, at most 15 minutes (TD-014).
+- **Identity cutover (ADR-0023, TD-013):** the three legacy checks must pass before `GATEWAY_AUTH_ROUTE_ENABLED` is turned on for real users. The user migration has no task yet. G2 also compares against the legacy app, so P2 can be built without it but not closed.
+- Unchanged, recorded in `open-questions.md`: Q-26, Q-44…Q-46, Q-48, Q-53, Q-55…Q-57.
 
 ## 5. Known broken / partial
 
-- P1-T4…T20 are not implemented. There is **no login, refresh, JWT, JWKS, logout, reset, profile, address, wishlist, admin, OAuth, rate-limit, notification or token-bridge code** yet.
-- Registration issues the code and appends `email.requested.v1`, but **no consumer exists until P1-T17**, so no mail is sent in the running stack; the code is only visible in the DB/outbox.
-- OpenAPI export for auth is deferred to P1-T20 (the `contracts/openapi` directory is still empty by design).
-- Nothing is failing: all tests currently present are green.
+- No open bugs.
+- The auth route is off by default; do not turn it on in a shared environment before the legacy app accepts auth-service tokens and users are migrated. ISS-017: a second instance of a service cannot connect to the database.
+- **ISS-015:** a registered seller has an account but no store until P3 builds the consumer, and P3 has no task for it yet.
+- TD-012: contract errors are prose only.
+- Gateway JWT pre-check is disabled by default; its tests use a stub decoder (the S047–S049 drills ran with it on and real tokens). Single signing key, no rotation overlap. `notification-service` is not in the dev compose file.
 
 ## 6. Do not touch
 
-| Path / scope | Reason |
-|---|---|
-| `spring-boot-microservices-migration.md`, `AGENTS.md`, `ENGINEERING_STANDARDS.md` | normative |
-| `deploy/ci/trivy-waivers.txt` | only ADR-0021 CVE ids |
-| `docs/phases/PHASE-P2.md` onward, `services/*` other than `auth-service` | later phases |
-| `main` / remote | only merge or push when the owner asks (ADR-0022) |
+- `.kilo/` — untracked folder that no session of this agent created; leave it out of commits.
+- Normative files: `spring-boot-microservices-migration.md` §19–§23, `ENGINEERING_STANDARDS.md`, applied Flyway migrations (forward-only).
+- `main`/remote: no push or merge without the owner's explicit ask (ADR-0022).
 
 ## 7. Environment notes
 
-| Item | Value |
-|---|---|
-| Workspace | `D:\Java + Microservice` |
-| Branch | `feat/p0-t17-g0-evidence`; commits `e0d0f14` (P0 G0 evidence), `7471013` (P1-T1/T2) and the S026 P1-T3 commit |
-| Base | `main` at `8a4a9d6` locally; last merged main commit `cb38a99` CI 48239920479 green |
-| Java | JDK 24 at `C:\Program Files\Java\jdk-24` (`JAVA_HOME`); project release 21 |
-| Maven | `./mvnw` under bash (Git Bash) |
-| Docker | Running; local compose stack healthy; test ITs use Testcontainers |
-| Git remote | origin https://github.com/SoSereysokbotra/java-microservice.git |
+- JDK: Temurin 21 — `JAVA_HOME=/c/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot` (export before `mvnw` in Git Bash).
+- Docker Desktop must be running before any `verify` (Testcontainers Postgres/RabbitMQ/Redis).
+- The full reactor takes about 13 minutes: run it in the background with a log file.
+- Re-export the contract after an API change: `OPENAPI_CONTRACT_EXPORT=true ./mvnw -pl services/auth-service -am verify -Dit.test=OpenApiContractIT -Dtest=NoSuchUnitTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false -Djacoco.skip=true`, then review the diff.
+- Seed accounts (spec §22.3, local fixtures only) exist only under the `dev` profile.

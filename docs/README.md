@@ -15,7 +15,7 @@
 | **A platform / DevOps agent** | [`architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md`](architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md) → [`architecture/OBSERVABILITY_AND_SLO.md`](architecture/OBSERVABILITY_AND_SLO.md) → [`ops/RUNBOOK_INDEX.md`](ops/RUNBOOK_INDEX.md) → spec §13, §14 |
 | **A security reviewer** | [`architecture/SECURITY_ARCHITECTURE.md`](architecture/SECURITY_ARCHITECTURE.md) → [`quality/TEST_STRATEGY.md`](quality/TEST_STRATEGY.md) §security tests → spec §8, §12.8 |
 | **An implementer of money paths** (order, payment, payout) | [`architecture/EVENT_AND_SAGA_DESIGN.md`](architecture/EVENT_AND_SAGA_DESIGN.md) → [`phases/PHASE-P5.md`](phases/PHASE-P5.md), [`PHASE-P6.md`](phases/PHASE-P6.md), [`PHASE-P9.md`](phases/PHASE-P9.md) → spec §19.3 BR-01…BR-28, §19.7 |
-| **A project owner / stakeholder** | [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) → [`agent/PROGRESS.md`](agent/PROGRESS.md) → spec §9, §16 |
+| **A project owner / stakeholder** | [`architecture/USER_FLOWS.md`](architecture/USER_FLOWS.md) → [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) → [`agent/PROGRESS.md`](agent/PROGRESS.md) → spec §9, §16 |
 | **Debugging a regression** | [`agent/BUGS.md`](agent/BUGS.md) → [`agent/MISTAKES.md`](agent/MISTAKES.md) → [`agent/LESSONS_LEARNED.md`](agent/LESSONS_LEARNED.md) |
 
 ---
@@ -42,6 +42,7 @@
 | [`architecture/SECURITY_ARCHITECTURE.md`](architecture/SECURITY_ARCHITECTURE.md) | Trust boundaries, tokens, RBAC, tenancy, rate limits, secrets, webhooks, audit, threat model |
 | [`architecture/OBSERVABILITY_AND_SLO.md`](architecture/OBSERVABILITY_AND_SLO.md) | SLOs, metrics, logs, traces, dashboards, alert rules, runbook linkage |
 | [`architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md`](architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md) | Environments, images, compose topology, CI/CD, migrations in the pipeline, rollback, scaling, cost |
+| [`architecture/USER_FLOWS.md`](architecture/USER_FLOWS.md) | How the product behaves end to end: buyer, seller, admin journeys; checkout, payment, payout and POS flows; state machines; event flow (descriptive, Mermaid) |
 
 ### 2.3 Decisions
 
@@ -122,7 +123,7 @@
 ├── spring-boot-microservices-migration.md
 └── docs/
     ├── README.md                      # this file
-    ├── architecture/                   # 8 documents
+    ├── architecture/                   # 9 documents
     ├── decisions/                      # ADR index (holds ADR-0001…0016 inline), 3 standalone ADRs, template, open questions
     ├── roadmap/ROADMAP.md
     ├── phases/PHASE-P0..P13.md         # 14 phase specifications

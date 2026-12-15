@@ -1,6 +1,5 @@
 package dev.khmercraft.gateway.filter;
 
-import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,9 +18,11 @@ public class GlobalRateLimitFilter implements GlobalFilter, Ordered {
 
     private static final String RATE_LIMIT_BODY = "{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}}";
     private final Bucket4jRateLimiter rateLimiter;
+    private final ClientAddressResolver clientAddressResolver;
 
-    public GlobalRateLimitFilter(Bucket4jRateLimiter rateLimiter) {
+    public GlobalRateLimitFilter(Bucket4jRateLimiter rateLimiter, ClientAddressResolver clientAddressResolver) {
         this.rateLimiter = rateLimiter;
+        this.clientAddressResolver = clientAddressResolver;
     }
 
     @Override
@@ -45,10 +46,7 @@ public class GlobalRateLimitFilter implements GlobalFilter, Ordered {
     }
 
     private String clientKey(ServerWebExchange exchange) {
-        InetAddress address = exchange.getRequest().getRemoteAddress() == null
-                ? null
-                : exchange.getRequest().getRemoteAddress().getAddress();
-        String ip = address == null ? "unknown" : address.getHostAddress();
+        String ip = clientAddressResolver.resolve(exchange.getRequest());
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(ip.getBytes(StandardCharsets.UTF_8)));

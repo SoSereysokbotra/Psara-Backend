@@ -15,18 +15,34 @@ import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 @Configuration
-@EnableConfigurationProperties({GatewayProperties.class, LegacyUpstreamProperties.class})
+@EnableConfigurationProperties({GatewayProperties.class, LegacyUpstreamProperties.class, AuthRouteProperties.class})
 public class GatewayConfiguration {
 
+    /**
+     * Everything auth-service owns (spec §20.15, §20.13, §20.16). Paths are passed on unchanged: the
+     * service serves each prefix itself, and the prefix selects the error format (ADR-0019).
+     * TODO(decision): pass through instead of the §7.1 rewrite. See Q-60 in docs/decisions/open-questions.md.
+     */
+    private static final String[] AUTH_SERVICE_PATHS = {
+        "/auth/**", "/api/auth/**", "/api/v1/auth/**",
+        "/api/addresses/**", "/api/v1/addresses/**",
+        "/api/wishlist/**", "/api/v1/wishlist/**", "/api/v1/users/me/wishlist/**",
+        "/api/admin/users/**", "/api/v1/admin/users/**"
+    };
+
     @Bean
-    RouteLocator legacyRoute(
+    RouteLocator gatewayRoutes(
             RouteLocatorBuilder builder,
             LegacyUpstreamProperties upstream,
+            AuthRouteProperties auth,
             @Value("${khmercraft.gateway.reference-uri:http://localhost:8081}") String referenceUri) {
-        return builder.routes()
-                .route("reference-service", route -> route.path("/reference/**").uri(referenceUri))
-                .route("legacy-default", route -> route.path("/**").uri(upstream.getUri()))
-                .build();
+        RouteLocatorBuilder.Builder routes = builder.routes()
+                .route("reference-service", route -> route.path("/reference/**").uri(referenceUri));
+        if (auth.enabled()) {
+            routes.route("auth-service", route -> route.path(AUTH_SERVICE_PATHS).uri(auth.uri()));
+        }
+        // Last: the catch-all must not shadow a service route.
+        return routes.route("legacy-default", route -> route.path("/**").uri(upstream.getUri())).build();
     }
 
     @Bean

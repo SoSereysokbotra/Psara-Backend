@@ -2,7 +2,9 @@ package dev.khmercraft.security.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.khmercraft.common.api.error.ErrorResponseRenderer;
+import dev.khmercraft.security.AccessTokenStatusCheck;
 import dev.khmercraft.security.RequireRole;
+import dev.khmercraft.security.ServiceHttpSecurity;
 import dev.khmercraft.security.jwt.PlatformJwtAuthenticationConverter;
 import dev.khmercraft.security.jwt.PlatformJwtDecoders;
 import dev.khmercraft.security.jwt.PlatformJwtProperties;
@@ -82,11 +84,24 @@ public class PlatformSecurityAutoConfiguration {
 
     @Bean
     public SecurityFilterChain platformSecurityFilterChain(
-            HttpSecurity http, JwtDecoder jwtDecoder, SecurityErrorResponseWriter errorWriter) throws Exception {
+            HttpSecurity http,
+            JwtDecoder jwtDecoder,
+            SecurityErrorResponseWriter errorWriter,
+            ObjectProvider<AccessTokenStatusCheck> statusChecks,
+            ObjectProvider<ServiceHttpSecurity> serviceRules) throws Exception {
+        List<ServiceHttpSecurity> declaredRules = serviceRules.orderedStream().toList();
+        if (declaredRules.size() > 1) {
+            // Never pick one silently: an ignored rule set would fall back to permitAll.
+            throw new IllegalStateException("At most one ServiceHttpSecurity bean may be declared, found "
+                    + declaredRules.size());
+        }
+        ServiceHttpSecurity rules = declaredRules.isEmpty() ? null : declaredRules.get(0);
         JwtAuthenticationProvider jwtProvider = new JwtAuthenticationProvider(jwtDecoder);
         jwtProvider.setJwtAuthenticationConverter(new PlatformJwtAuthenticationConverter());
-        PermissiveAccessTokenFilter tokenFilter =
-                new PermissiveAccessTokenFilter(new ProviderManager(jwtProvider), new AccessTokenResolver());
+        PermissiveAccessTokenFilter tokenFilter = new PermissiveAccessTokenFilter(
+                new ProviderManager(jwtProvider),
+                new AccessTokenResolver(),
+                statusChecks.orderedStream().toList());
 
         http
                 // Stateless bearer/cookie API: no server session, no saved requests, no login pages.
@@ -103,7 +118,20 @@ public class PlatformSecurityAutoConfiguration {
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(errorWriter)
                         .accessDeniedHandler(errorWriter))
-                .authorizeHttpRequests(requests -> requests.anyRequest().permitAll());
+                .headers(headers -> {
+                    if (rules != null) {
+                        rules.headers(headers);
+                    }
+                })
+                .authorizeHttpRequests(requests -> {
+                    if (rules != null) {
+                        // The service owns the route table (and ends it with anyRequest()); see ServiceHttpSecurity.
+                        rules.authorize(requests);
+                    } else {
+                        // P0 default: route-level rules live on the endpoints (CurrentUser / @RequireRole).
+                        requests.anyRequest().permitAll();
+                    }
+                });
         return http.build();
     }
 

@@ -1,0 +1,12 @@
+{
+  "message": "Session refreshed",
+  "user": {
+    "id": "0193a4b5-1c2d-7e3f-8a9b-0c1d2e3f4a5b",
+    "name": "Sokha Chan",
+    "email": "sokha@example.com",
+    "phone": "+85512345678",
+    "role": "BUYER",
+    "status": "ACTIVE",
+    "emailVerified": true
+  }
+}

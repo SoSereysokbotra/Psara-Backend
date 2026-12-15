@@ -33,5 +33,7 @@ public abstract class AbstractIntegrationTest {
         properties.add("khmercraft.security.jwt.issuer", () -> dev.khmercraft.test.security.TestJwtFactory.ISSUER);
         properties.add("khmercraft.security.jwt.audience", () -> dev.khmercraft.test.security.TestJwtFactory.AUDIENCE);
         properties.add("khmercraft.security.jwt.jwk-set-uri", () -> "http://localhost:1/test-jwks");
+        // auth-service signs with the same fixture key its test decoder verifies against.
+        properties.add("khmercraft.security.jwt.private-key", dev.khmercraft.test.security.TestJwtFactory::privateKeyPem);
     }
 }

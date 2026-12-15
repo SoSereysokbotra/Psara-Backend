@@ -803,3 +803,687 @@
 - P1-T3 complete and ticked; P1 at 15%. T3 implementation, tests and registers are committed together in the P1-T3 commit.
 - New open questions: Q-38 (registration locale default `en`, revisit with T12), Q-39 (async email vs `503 EMAIL_NOT_CONFIGURED`, revisit with T17).
 - Next exact action: P1-T4 email verification and the session start (AUTH-1).
+
+## S027 - 2026-12-09 - merge phase-0 branch to main, branch phase 1 - Buffy
+
+**Documents read:** `AGENTS.md` (§7, §11 branch/merge discipline, ADR-0022), `docs/agent/HANDOFF.md`, `docs/agent/PROGRESS.md`, `docs/agent/SESSION_LOG.md` (tail), `docs/decisions/ADR-INDEX.md` context for ADR-0022.
+**Claim:** on owner request, squash-merge `feat/p0-t17-g0-evidence` into `main`, push `main`, and start phase 1 on its own branch so no further phase-1 code lands on a phase-0 branch.
+
+**Pre-merge verification**
+- `git fetch origin --prune`: `origin/main` still `8a4a9d6`; branch was 3 ahead / 0 behind.
+- `./mvnw -q verify` (full reactor) -> exit 0, including auth-service surefire/failsafe and the JaCoCo gate.
+
+**Merge**
+- `git merge --squash feat/p0-t17-g0-evidence` on `main`, committed as `66308a8` `P1/auth-service: land auth registration and G0 evidence on main (P0-T17, P1-T1-T3)` (45 files, +1517/-84).
+- `git diff --stat 333dd71 main` -> empty, so the pushed tree is byte-identical to the verified commit.
+- `git push origin main` -> `8a4a9d6..66308a8  main -> main`.
+- New branch `feat/p1-auth-service` created from `66308a8`; all later phase-1 work happens there.
+
+**Not done**
+- CI run for `66308a8` not checked: `gh` reports no authentication and no `GH_TOKEN`, so the run must be checked in the GitHub UI.
+- The old branch `feat/p0-t17-g0-evidence` is left in place (fully contained in `66308a8`); it can be deleted once the owner confirms.
+
+**State on exit**
+- P1 status unchanged (15%, T3 done). Branch `feat/p1-auth-service` at `66308a8`, working tree clean apart from this register update.
+- Next exact action: P1-T4 email verification plus session start (AUTH-1), to be committed on `feat/p1-auth-service`.
+
+## S028 - 2026-12-09 - implement email verification and session start - Buffy
+
+**Documents read:** `AGENTS.md` (§3, §5, §7, §10), `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/SESSION_LOG.md` (tail), `docs/agent/ISSUES.md`, `docs/phases/PHASE-P1.md`, `docs/decisions/open-questions.md`, spec §8.1, §19.3 (BR-50, BR-54), §19.5, §19.6, §19.8, §20.1, §22.2 (AUTH-1, AUTH-10), Appendix B, `docs/architecture/SECURITY_ARCHITECTURE.md` context.
+**Claim:** P1-T4 — email verification with the hashed 6-digit code, 10-minute TTL, 5 attempts, the session start, and `user.verified.v1`.
+
+**Ordering note**
+- The phase list puts `JwtService` at T10 and cookies at T5, but §19.6 requires verify-email to return `{message,user,token,accessToken}` plus both cookies. The normative contract wins (AGENTS §2, §10): T4 implements the minimal signing/session core (`JwtService`, `SessionService`, `SessionCookies`, `RefreshToken`). T10 keeps JWKS publication and verification hardening; T6 keeps rotation and reuse detection. Recorded in the PHASE-P1 evidence.
+
+**Work done**
+- `POST /auth/verify-email` (also `/api/auth`, `/api/v1/auth`): `200 {message,user,token,accessToken}` + `khmercraft_access`/`khmercraft_refresh` httpOnly cookies (`Lax` dev, `Strict`+`Secure` prod).
+- Latest code read with `PESSIMISTIC_WRITE`; unknown email, missing code, expired code, exhausted code and wrong code all answer `400 INVALID_CODE` (no enumeration). Wrong code increments `attempts` and the transaction commits that counter (`noRollbackFor = PlatformException`), so five failures burn the code (AUTH-10).
+- Success marks `email_verified`, appends `user.verified.v1` (`userId, email`) through the outbox in the same transaction, and starts the session.
+- Access token: RS256, `sub/role/ver/iss/aud/iat/exp/jti`, key id = public JWK thumbprint; `JWT_SECRET` is the PEM PKCS#8 private key (Appendix B) and a missing value fails startup (A-17).
+- Refresh token: 48 random bytes base64url, SHA-256 hex in `refresh_tokens`, 7 days, user agent/IP recorded.
+- ITs sign with the platform-test fixture key: `TestJwtFactory.privateKeyPem()` is injected by `AbstractIntegrationTest`, and the test decoder verifies the same key end-to-end.
+
+**Verification**
+- First `verify` failed to compile `TestJwtFactory.privateKeyPem()` (`toRSAPrivateKey` throws `JOSEException`); caught and rewrapped, then re-ran.
+- `./mvnw -q -pl services/auth-service -am verify` -> exit 0. Surefire: `AuthConfigurationTest` 1, `UserTest` 4. Failsafe: `AuthSchemaIT` 4, `RegistrationIT` 7, `EmailVerificationIT` 7. Total 23, 0 failures/errors/skips; JaCoCo thresholds met.
+- Not run: full `./mvnw -q verify` (auth-service and platform-test changed; run it before merging the branch).
+
+**State on exit**
+- P1-T4 ticked; P1 at 20%. New open question Q-40 (verify-email message text not specified; default `"Email verified successfully"`, `TODO(decision)` in `EmailVerificationController`).
+- Next exact action: P1-T5 login (BR-51 lockout, constant-time compare with dummy hash, `expectedRole`, `403 ACCOUNT_INACTIVE`/`EMAIL_NOT_VERIFIED`, `423 ACCOUNT_LOCKED`).
+
+**Addendum (S028, after the log entry):** full `./mvnw -q verify` (whole reactor, `platform-test` included) -> exit 0. The "not run" note above is superseded.
+
+## S029 - 2026-12-09 - implement login with lockout - Buffy
+
+**Documents read:** `AGENTS.md` (§3, §4, §5, §7, §8, §10), `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/SESSION_LOG.md` (tail), `docs/phases/PHASE-P1.md`, `docs/decisions/open-questions.md`, spec §8.1, §19.3 (BR-51, BR-52, BR-53), §19.5, §19.6, §20.1, §22.2 (AUTH-4/5/6), `docs/architecture/SECURITY_ARCHITECTURE.md` §4, `docs/architecture/API_CONTRACT_STRATEGY.md` §4.
+**Claim:** P1-T5 — login with DB-backed lockout counters, constant-time compare, `expectedRole`, cookies and body token alias.
+
+**Work done**
+- `POST /auth/login` (also `/api/auth`, `/api/v1/auth`) returns the pinned §19.6 body `200 {message:"Signed in successfully",user,token,accessToken}` and both httpOnly cookies, reusing `SessionService`/`JwtService`/`SessionCookies`.
+- BR-51 lives on `users.failed_login_attempts` / `locked_until` behind `LoginLockout` and `LoginLockoutProperties`: 5 failures lock 15 minutes (both env-configurable), the fifth failure is `401`, the next attempt even with the correct password is `423 ACCOUNT_LOCKED`. The counter resets when the lock engages so failures during the lock cannot extend it; an expired lock starts a fresh budget; success clears both.
+- Unknown emails run one BCrypt comparison against a dummy hash so timing does not reveal account existence (SECURITY_ARCHITECTURE §4). The login row is read with `PESSIMISTIC_WRITE` so concurrent failures cannot lose an increment.
+- `expectedRole` is validated to `BUYER|SELLER|ADMIN` (`422 VALIDATION_ERROR` otherwise); a mismatch is `401 INVALID_CREDENTIALS` (AUTH-6). Suspended is `403 ACCOUNT_INACTIVE` (AUTH-5); unverified is `403 EMAIL_NOT_VERIFIED`.
+- Check order follows §19.6's login flow: password → lock → role → status → verified → reset counters → session. Failure writes commit through `noRollbackFor = PlatformException`.
+
+**Verification**
+- First `verify` failed two `LoginLockoutTest` cases: locking reset the counter after `lockUntil`, which cleared the lock. Fixed by resetting the counter before setting `lockedUntil`; re-ran.
+- `./mvnw -q -pl services/auth-service -am verify` -> exit 0. Surefire: `AuthConfigurationTest` 1, `UserTest` 4, `LoginLockoutTest` 3. Failsafe: `AuthSchemaIT` 4, `RegistrationIT` 7, `EmailVerificationIT` 7, `LoginIT` 12. Total 38, 0 failures/errors/skips; JaCoCo thresholds met.
+- `./mvnw -q verify` -> exit 0 (whole reactor, `platform-test` included).
+
+**State on exit**
+- P1-T5 ticked; P1 at 25%. No new open questions: §19.6 pins the login message and the check order is documented in the phase evidence.
+- Branch `feat/p1-auth-service`; nothing pushed.
+- Next exact action: P1-T6 refresh rotation with reuse detection revoking the family (AUTH-7, AUTH-8).
+
+## S030 - 2026-12-09 - implement refresh rotation with reuse detection - Buffy
+
+**Documents read:** `AGENTS.md` (§3, §4, §5, §7, §8, §10), `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/SESSION_LOG.md` (tail), `docs/phases/PHASE-P1.md`, `docs/decisions/open-questions.md`, spec §6.2 (`refresh_tokens` DDL), §8.1, §19.6, §20.1, §22.2 (AUTH-7, AUTH-8), `docs/architecture/SECURITY_ARCHITECTURE.md`, `docs/architecture/API_CONTRACT_STRATEGY.md`.
+**Claim:** P1-T6 — refresh token rotation with reuse detection revoking the family.
+
+**Work done**
+- `POST /auth/refresh` (also `/api/auth`, `/api/v1/auth`) reads the `khmercraft_refresh` cookie and returns `200 {message,user}` (§20.1) with both cookies rotated; no token is echoed in the body.
+- `RefreshToken` now maps the existing §6.2 columns `revoked_at`/`replaced_by` and exposes `rotateTo`/`revoke`/`isRevoked`/`isExpired`. No migration was needed.
+- `SessionService.rotate` issues a new access token and a new 48-byte refresh row inside the caller's transaction, then marks the presented row revoked and linked to the replacement. The single-successor `replaced_by` chain is the token family.
+- `RefreshService` loads the presented hash under `PESSIMISTIC_WRITE` (so concurrent refreshes cannot both rotate), rejects missing/unknown/expired/revoked tokens and non-`ACTIVE` accounts with `401 INVALID_REFRESH_TOKEN`, and on reuse walks the chain forward under lock revoking every descendant (AUTH-7, AUTH-8). Revocations commit through `noRollbackFor = PlatformException`.
+- Family direction was initially implemented backwards (querying rows whose `replaced_by` equals the reused id); the debug run showed the successor exists but the query returned none. Fixed by following `replaced_by` forward and loading each successor by id.
+
+**Verification**
+- `./mvnw -q -pl services/auth-service -am verify` -> exit 0. Surefire: `AuthConfigurationTest` 1, `UserTest` 4, `LoginLockoutTest` 3. Failsafe: `AuthSchemaIT` 4, `RegistrationIT` 7, `EmailVerificationIT` 7, `LoginIT` 12, `RefreshIT` 7. Total 45, 0 failures/errors/skips; JaCoCo thresholds met.
+- Full `./mvnw -q verify` not re-run; the change is confined to `auth-service` and its module build compiles the platform modules.
+
+**Decisions / deviations**
+- Q-41 opened: §20.1 fixes `{message,user}` but not the refresh message text; default `"Session refreshed"` (TODO(decision) in `RefreshController`). Revisit at T20 parity fixtures.
+- A refresh token for a suspended/deleted account is `401 INVALID_REFRESH_TOKEN`; suspension will also revoke all refresh rows in T14.
+
+**Registers updated**
+- `PHASE-P1.md` (T6 ticked + S030 evidence), `PROGRESS.md` (30%, 45 tests, T6 row), `HANDOFF.md` (rewritten), `open-questions.md` (Q-41), `SESSION_LOG.md` (this entry).
+
+**Left undone / next exact action**
+- P1-T7 logout: revoke the presented refresh token idempotently, add the access-token `jti` to the Redis denylist, clear both cookies; add `LogoutIT`.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 30% · branch `feat/p1-auth-service`; nothing pushed · handoff: written
+
+## S031 - 2026-12-10 - implement logout with family revoke and jti denylist - Claude (Opus 5.5)
+
+**Documents read:** `AGENTS.md` (§3, §4, §5, §7, §8, §10, §11), `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/SESSION_LOG.md` (tail), `docs/phases/PHASE-P1.md`, `docs/decisions/open-questions.md`, `docs/agent/TRACEABILITY.md`, spec §8.1, §9 rows 3/8/13, §19.6, §20.1 (logout rows), §22.2 (AUTH-7…AUTH-12), `docs/architecture/SECURITY_ARCHITECTURE.md` §2/§13.
+**Claim:** P1-T7 — logout: family revoke + `jti` denylist (Redis).
+
+**Work done**
+- `POST /auth/logout` (also `/api/auth`, `/api/v1/auth`): public, idempotent, always `200 {message}` with both cookies cleared (`Max-Age=0`, same attributes as set).
+- `RefreshTokenFamily` extracted from `RefreshService`: `revokeFrom` (revoke + walk `replaced_by` forward under lock) is now shared by T6 reuse detection and logout; `revokePresented` is logout's own transaction.
+- `AccessTokenDenylist`: Redis key `khmercraft:auth:denylist:jti:<jti>`, value `1`, TTL = the token's remaining lifetime; only the id is stored. Writing only — enforcement is T11/gateway.
+- `LogoutService`: revocation commits first, Redis write after; a Redis outage is logged (exception class only) and logout still succeeds (Q-43).
+- `spring-boot-starter-data-redis` added; `REDIS_PASSWORD` required (no default, A-17).
+
+**Verification**
+- Baseline before edits: first run failed because Docker Desktop was stopped (Testcontainers "Could not find a valid Docker environment" in `platform-messaging` ITs); started Docker Desktop, re-ran `./mvnw -q -pl services/auth-service -am verify` -> exit 0, 45 tests.
+- After change: `./mvnw -q -pl services/auth-service -am verify` -> exit 0. Surefire `AuthConfigurationTest` 1, `UserTest` 4, `LoginLockoutTest` 3, `AccessTokenDenylistTest` 3, `LogoutServiceTest` 2; failsafe `AuthSchemaIT` 4, `RegistrationIT` 7, `EmailVerificationIT` 7, `LoginIT` 12, `RefreshIT` 7, `LogoutIT` 8. Total 58, 0 failures/errors/skips; JaCoCo met.
+- Full reactor `./mvnw -q verify` -> exit 0; 227 tests across all modules, 0 failures/errors/skips.
+- Build log scanned: no JWT (`eyJ`) strings logged.
+
+**Decisions / deviations**
+- Q-42 opened: logout message text not pinned; default `"Logged out successfully"`.
+- Q-43 opened: Redis unavailable at logout; default succeed + warn (refresh family already revoked).
+- Correction: the S030 handoff cited AUTH-9 for logout; AUTH-9 is the password-changed `TOKEN_STALE` test (T8/T9). Logout has no numbered §22.2 id; it is traced through §9 rows 3/8 (`TRACEABILITY.md` lists AUTH-7).
+
+**Registers updated**
+- `PHASE-P1.md` (T7 ticked + S031 evidence), `PROGRESS.md` (35%, 58 tests, T7 row), `TRACEABILITY.md` (auth rows 1, 2, 3, 7, 8, 12, 13 -> `IN PROGRESS`; earlier sessions had left them `NOT STARTED`), `SECURITY_ARCHITECTURE.md` (§2 denylist contract, §13 enforcement still pending), `open-questions.md` (Q-42, Q-43), `HANDOFF.md` (rewritten), `SESSION_LOG.md` (this entry).
+
+**Left undone / next exact action**
+- P1-T8 forgot/reset password (AUTH-9, AUTH-11).
+- Denylist enforcement belongs to T11 (auth-service `SecurityFilterChain`) and the gateway pre-check.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 35% · branch `feat/p1-auth-service`; T7 committed locally, nothing pushed · handoff: written
+
+## S032 - 2026-12-10 - implement forgot/reset password - Claude (Opus 5.5)
+
+**Documents read:** `AGENTS.md` (§3, §5, §7, §8, §10), `docs/agent/HANDOFF.md` (S031), `docs/phases/PHASE-P1.md`, `docs/decisions/open-questions.md`, spec §6.2 (`password_reset_tokens`), §8.1, §8.5, §9 rows 4/5/9/10/38, §19.3 (BR-50, BR-53, BR-55), §19.5, §19.8 (`user.password.changed.v1`, `email.requested.v1`), §20.1 forgot/reset rows, §22.2 (AUTH-9, AUTH-11), Appendix A (`email.requested.v1`), Appendix B (`RESET_TOKEN_EXPIRES_IN_MINUTES`, `WEB_URL`), `docs/architecture/SECURITY_ARCHITECTURE.md` §4, `docs/architecture/EVENT_AND_SAGA_DESIGN.md` (catalog already lists `user.password.changed`).
+**Claim:** P1-T8 — forgot/reset password.
+
+**Work done**
+- `POST /auth/forgot-password` and `POST /auth/reset-password` on `/auth`, `/api/auth`, `/api/v1/auth` (`PasswordResetController`, `ForgotPasswordRequest`, `ResetPasswordRequest`).
+- `PasswordResetToken` entity on the existing §6.2 table; `PasswordResetTokenRepository` (lock by hash, spend all outstanding); `RefreshTokenRepository.revokeAllForUser`; `User.changePassword` (hash + `token_version` bump).
+- `PasswordResetService`: forgot issues token + `email.requested.v1` (`password-reset`) only for known accounts, inside a `TransactionTemplate`, then pads to a 250 ms floor (AUTH-11); reset spends the token, changes the password, spends other reset tokens, revokes every refresh token and appends `user.password.changed.v1`.
+- Settings bound under the Appendix B names `khmercraft.security.reset-token-ttl` and `khmercraft.web.base-url` (a first draft used an invented prefix; replaced before the build).
+- `LogoutResponse` renamed to a shared `MessageResponse` (logout, forgot, reset).
+
+**Verification**
+- `./mvnw -q -pl services/auth-service -am verify` -> exit 0. Surefire 13 (`AuthConfigurationTest` 1, `UserTest` 4, `LoginLockoutTest` 3, `AccessTokenDenylistTest` 3, `LogoutServiceTest` 2); failsafe 54 (`AuthSchemaIT` 4, `RegistrationIT` 7, `EmailVerificationIT` 7, `LoginIT` 12, `RefreshIT` 7, `LogoutIT` 8, `PasswordResetIT` 9). Total 67, 0 failures/errors/skips.
+- Full reactor `./mvnw -q verify` -> exit 0; 236 tests, 0 failures/errors/skips.
+- Build log scanned: no reset links or JWTs logged.
+
+**Decisions / deviations**
+- Q-44: forgot-password returns `200 {message}` (§20.1, legacy) rather than AUTH-11/§9 `202`; the conflict is recorded for the spec owner.
+- Q-45: dev-only `resetToken` echo not reproduced (A-16).
+- Q-46: message texts, reset link shape, template variables.
+- AUTH-9 is only partly proven (version bump + revocation); `401 TOKEN_STALE` needs the `ver` check in T10/T11.
+
+**Registers updated**
+- `PHASE-P1.md` (T8 ticked + S032 evidence), `PROGRESS.md` (40%, 67 tests, T8 row), `TRACEABILITY.md` (rows 4, 5, 9, 10 -> `IN PROGRESS`), `SECURITY_ARCHITECTURE.md` §4 (reset tokens, timing floor), `open-questions.md` (Q-44…Q-46), `HANDOFF.md`, `SESSION_LOG.md`.
+
+**Left undone / next exact action**
+- P1-T9 change password — blocked on a decision first: "reject reuse of the last 3 hashes" (§9 row 38, SECURITY_ARCHITECTURE §4) has no storage in the §6.2 DDL.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 40% · branch `feat/p1-auth-service`; T8 committed locally, nothing pushed · handoff: written
+
+## S033 - 2026-12-10 - implement change password with password history - Claude (Opus 5.5)
+
+**Documents read:** `AGENTS.md` (§3, §5, §8, §10), `docs/agent/HANDOFF.md` (S032), `docs/phases/PHASE-P1.md`, spec §5 route table (`/auth/change-password` BUYER, SELLER), §8.1, §8.5, §9 row 38, §19.5 change-password row, §20.1 change-password row, §22.2 AUTH-9, `docs/architecture/SECURITY_ARCHITECTURE.md` §4/§13, `docs/architecture/DATA_MODEL.md`, `docs/architecture/API_CONTRACT_STRATEGY.md` error table, `docs/agent/BUGS.md`.
+**Claim:** P1-T9 — change password.
+
+**Owner decision:** the §9 row 38 reuse rule has no storage in §6.2. The owner approved adding a `password_history` table (2026-12-10), recorded as Q-47.
+
+**Work done**
+- `V3__password_history.sql`, `PasswordHistoryEntry`, `PasswordHistoryRepository` (top 3, trim), `PasswordReusePolicy` (current + 3 previous rejected; `rememberOutgoing`).
+- `ChangePasswordService` / `ChangePasswordController` / `ChangePasswordRequest`: `PATCH /auth/change-password` on three prefixes, `@RequireRole({"BUYER","SELLER"})`; `ver` check (`401 TOKEN_STALE`), `400 WRONG_PASSWORD`, `422` for same-as-current, reuse and validation; revokes every refresh token, starts a fresh cookie session for the caller, spends reset tokens, appends `user.password.changed.v1`.
+- `UserRepository.findForUpdateById`; `PasswordResetService` now records the outgoing hash.
+- `platform-common`: `ErrorCode.WRONG_PASSWORD(400)` (§20.1), with `ErrorEnvelopeTest` / `ErrorCodeTest` rows.
+- BUG-006 fixed: `AuthExceptionHandler` caught Spring Security exceptions in its catch-all, so an anonymous call was `500`; they are now re-thrown to the filter chain.
+
+**Verification**
+- First module run: 1 failure (`ChangePasswordIT.anonymousCallersAreUnauthorizedAndAdminsForbidden`: expected 401, got 500) → BUG-006 → fixed.
+- `./mvnw -q -pl services/auth-service -am verify` -> exit 0. Surefire 13; failsafe 63 (`AuthSchemaIT` 4, `ChangePasswordIT` 9, `EmailVerificationIT` 7, `LoginIT` 12, `LogoutIT` 8, `PasswordResetIT` 9, `RefreshIT` 7, `RegistrationIT` 7). Total 76, 0 failures/errors/skips.
+- Full reactor `./mvnw -q verify` -> exit 0; 245 tests, 0 failures/errors/skips. Build log has no JWTs or reset links.
+
+**Decisions / deviations**
+- Q-47: table decided by owner; interpretation "current + 3 previous" (stricter reading); reset records but does not enforce.
+- Q-48: message text; the caller's continued session is delivered through cookies only (body stays `{message}`).
+- Common-password rejection (SECURITY_ARCHITECTURE §4 policy) is not implemented — no list is specified; noted in §4.
+
+**Registers updated**
+- `PHASE-P1.md` (T9 + S033 evidence), `PROGRESS.md` (45%, 76 tests), `TRACEABILITY.md` (row 38), `DATA_MODEL.md` (`password_history`), `SECURITY_ARCHITECTURE.md` §4, `API_CONTRACT_STRATEGY.md` (`WRONG_PASSWORD`), `BUGS.md` (BUG-006), `open-questions.md` (Q-47, Q-48), `HANDOFF.md`, `SESSION_LOG.md`.
+
+**Left undone / next exact action**
+- P1-T10: JWKS endpoint + verification hardening (`ver` check), then T11 platform-wide `ver` + denylist enforcement.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 45% · branch `feat/p1-auth-service`; T9 committed locally, nothing pushed · handoff: written
+
+## S034 - 2026-12-10 - JWKS endpoint and per-request token status checks - Claude (Opus 5.5)
+
+**Documents read:** `AGENTS.md` (§3, §8, §10, §11), `docs/agent/HANDOFF.md` (S033), `docs/phases/PHASE-P1.md`, spec §8.1, §8.2, §12 resource-server config (`/.well-known/jwks.json`), §22.2 AUTH-9, `docs/architecture/SECURITY_ARCHITECTURE.md` §2/§13, platform-security sources (`PlatformSecurityAutoConfiguration`, `PermissiveAccessTokenFilter`, `SecurityErrorResponseWriter`).
+**Claim:** P1-T10 — JwtService verify side, `ver` check, JWKS endpoint.
+
+**Work done**
+- auth-service: `JwksController` (`GET /.well-known/jwks.json`, public key only, cacheable 5 min); `AuthJwtConfiguration` (in-process RS256 decoder from the signing key via `PlatformJwtDecoders.fromPublicKey`); `AuthAccessTokenStatusCheck` (denylisted `jti` → REVOKED, missing account / `ver` mismatch → STALE; Redis outage skips only the denylist); `UserRepository.findTokenVersionById`.
+- platform-security (planned P1 extension listed in SECURITY_ARCHITECTURE §13 "Not yet (P1)"): `AccessTokenStatusCheck` SPI; `PermissiveAccessTokenFilter` consults the checks after verification and was restructured so the filter chain runs exactly once; `SecurityErrorResponseWriter` answers `401 TOKEN_STALE` for a stale token; auto-config passes every check bean. Old constructor kept.
+- Logout denylist (P1-T7) and AUTH-9 are now enforced on every authenticated auth-service route.
+
+**Verification**
+- `./mvnw -q -pl platform/platform-security -am test` -> exit 0; `PlatformSecurityIntegrationTest` 23 (+5), 69 total in the module.
+- `./mvnw -q -pl services/auth-service -am verify` -> exit 0; auth-service 91 tests (surefire 19: incl. `AuthJwtConfigurationTest` 2, `AuthAccessTokenStatusCheckTest` 4; failsafe 72: incl. `JwksIT` 3, `AccessTokenStatusIT` 6), 0 failures/errors/skips.
+- Full reactor `./mvnw -q verify` -> exit 0; 265 tests, 0 failures/errors/skips; no JWTs or reset links in the log.
+
+**Decisions / deviations**
+- Q-49: STALE vs REVOKED behaviour and Redis-down-on-read default.
+- Q-50 opened: how non-auth services enforce `ver`/denylist (A-5 forbids reading auth's table). Nothing outside auth-service enforces them yet.
+
+**Registers updated**
+- `PHASE-P1.md` (T10 + S034 evidence), `PROGRESS.md` (50%, 91 tests), `SECURITY_ARCHITECTURE.md` §13, `open-questions.md` (Q-49, Q-50), `HANDOFF.md`, `SESSION_LOG.md`.
+
+**Left undone / next exact action**
+- P1-T11: §8.2 route rules, security headers, legacy entry point.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 50% · branch `feat/p1-auth-service`; T10 committed locally, nothing pushed · handoff: written
+
+## S035 - 2026-12-11 - §8.2 route rules and security headers for auth-service - Claude (Opus 5.5)
+
+**Documents read:** `AGENTS.md` (§3, §8, §10), `docs/agent/HANDOFF.md` (S034), `docs/phases/PHASE-P1.md`, spec §8.2 (SecurityFilterChain block), §5 route table, §20.1, `docs/architecture/SECURITY_ARCHITECTURE.md` §3, §9, §13, `docs/decisions/open-questions.md` (Q-27, Q-28), `docs/agent/BUGS.md`.
+**Claim:** P1-T11 — `SecurityFilterChain` per spec §8.2 + legacy-shaped entry point.
+
+**Work done**
+- platform-security: `ServiceHttpSecurity` hook. `PlatformSecurityAutoConfiguration` applies the single bean's `authorize(...)` and `headers(...)` to the platform chain; two beans fail startup; none keeps `permitAll`. The permissive filter and the dual-envelope writers are unchanged.
+- auth-service: `AuthHttpSecurity` (§8.2 permit list on `/auth`, `/api/auth`, `/api/v1/auth` + `register-seller`, JWKS, actuator health/info/prometheus, `/v3/api-docs/**`, `/error`; `ADMIN` on `/api/admin/**`, `/api/v1/admin/**`; `authenticated()` otherwise; CSP `default-src 'self'`, frame DENY, `no-referrer`).
+- BUG-007: `AuthExceptionHandler` re-throws Spring MVC routing exceptions so they keep `404`/`405`/`406`/`415` instead of `500`.
+
+**Verification**
+- `./mvnw -q -pl platform/platform-security -am test` -> exit 0; `PlatformSecurityAutoConfigurationTest` 7 (+2), `ServiceRulesIntegrationTest` 5 (new), `PlatformSecurityIntegrationTest` 23.
+- `./mvnw -q -pl services/auth-service -am verify` -> exit 0; auth-service 97 tests (surefire 19, failsafe 78 incl. `SecurityChainIT` 6).
+- Full reactor `./mvnw -q verify` -> exit 0; 278 tests, 0 failures/errors/skips; no JWTs or reset links in the log.
+
+**Decisions / deviations**
+- Q-51: additions to the §8.2 permit list (aliases, `register-seller`, JWKS, actuator, `/error`); CORS stays at the gateway; headers in the service and at the edge.
+
+**Registers updated**
+- `PHASE-P1.md` (T11 + S035 evidence), `PROGRESS.md` (55%, 97 tests), `SECURITY_ARCHITECTURE.md` §13, `open-questions.md` (Q-51), `BUGS.md` (BUG-007), `HANDOFF.md`, `SESSION_LOG.md`.
+
+**Left undone / next exact action**
+- P1-T12: `GET /auth/me`, `PATCH /api/auth/me`, address book CRUD + default handling.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 55% · branch `feat/p1-auth-service`; T11 committed locally, nothing pushed · handoff: written
+
+## S036 — 2026-12-11 — P1-T12 — Buffy (DeepSeek V4.1 Flash)
+
+**Documents read:** `AGENTS.md`, `docs/README.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/EXECUTION_RULES.md`, `docs/phases/PHASE-P1.md`, spec §9 rows 13/36/37, §19.5, §19.6, §6.2 (`users`, `user_addresses`), §20.1, §20.16, §19.8 (`user.profile.updated.v1`), `docs/architecture/DATA_MODEL.md`, `docs/decisions/open-questions.md`.
+**Scope claimed:** P1-T12 — `GET /auth/me`, `PATCH /api/auth/me`, address book CRUD + default handling.
+**Baseline before work:** `./mvnw -q -pl services/auth-service -am verify` → exit 0 (97 auth-service tests, matching S035).
+
+**Work done**
+- `V4__profile_and_address_book.sql`: `users.locale` (`NOT NULL DEFAULT 'en'`), `users.avatar_media_id`, `user_addresses.label`, `user_addresses.deleted_at`, active-row index.
+- `User` gained locale/avatar and profile mutators; new `UserAddress` aggregate with soft delete; `UserAddressRepository` with owner-scoped active reads and bulk default clear/mark.
+- `ProfileService` + `ProfileController`: `GET /auth/me` (safe projection incl. locale/avatar) and `PATCH /me` on `/auth`, `/api/auth`, `/api/v1/auth`; optional fields, token-version re-check, `user.profile.updated.v1 {userId,changed[]}` through the outbox.
+- `AddressService` + `AddressController`: `GET|POST /api/addresses`, `PATCH|DELETE /api/addresses/{id}`, `POST /api/addresses/{id}/default` on `/api/addresses` and `/api/v1/addresses`; max 20, one default, default-first list, soft delete with promotion, foreign/missing `404 ADDRESS_NOT_FOUND`.
+- `ErrorCode.ADDRESS_NOT_FOUND`; `AuthExceptionHandler` maps malformed path/query values to `422`; `ErrorEnvelopeTest` status map updated.
+
+**Verification**
+- `./mvnw -q -pl services/auth-service -am verify -Dit.test=ProfileIT,AddressIT -Dfailsafe.failIfNoSpecifiedTests=false` → exit 0; `ProfileIT` 6, `AddressIT` 8, 0 failures.
+- `./mvnw -q -pl services/auth-service -am verify` → exit 0; auth-service 111 tests (surefire 19, failsafe 92), 0 failures/errors/skips.
+- `./mvnw -q verify` → exit 0; 292 tests, 0 failures/errors/skips.
+
+**Decisions / deviations**
+- Q-52: schema additions required by §20.16/§9 row 37; `label` required by the API; deleting the default promotes the oldest remaining address; `ADDRESS_NOT_FOUND` is the `404` code. No spec text contradicted; the DDL sketches were incomplete.
+
+**Registers updated**
+- `PHASE-P1.md` (T12 ticked + S036 evidence), `PROGRESS.md` (60%, 111/292 tests), `DATA_MODEL.md` (V4 additions), `open-questions.md` (Q-52), `HANDOFF.md`, `SESSION_LOG.md`.
+
+**Left undone / next exact action**
+- P1-T13: wishlist routes and idempotent merge; decide the product-summary source while catalog-service is absent.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 60% · branch `feat/p1-auth-service`; T12 committed locally, nothing pushed · handoff: written
+
+## S037 — 2026-12-11 — P1-T13 — Buffy (DeepSeek V4.1 Flash)
+
+**Documents read:** `AGENTS.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/phases/PHASE-P1.md`, spec §9 row 24, §19.6 (product list item), §20.15 (gateway routing), §20.16 (wishlist rows), §6.2 (`wishlist_items`), `docs/architecture/API_CONTRACT_STRATEGY.md`, `docs/decisions/open-questions.md` (Q-02, Q-13), `docs/agent/TRACEABILITY.md`.
+**Scope claimed:** P1-T13 — wishlist CRUD + idempotent merge.
+**Baseline before work:** S036 recorded `./mvnw -q -pl services/auth-service -am verify` exit 0 (111 auth-service tests) and `./mvnw -q verify` exit 0 (292 tests). No separate baseline command was re-run before editing in this session; the first command after the edits was the targeted `WishlistIT` run.
+
+**Work done**
+- `WishlistItem` entity over the existing §6.2 `wishlist_items` table (no migration needed); `WishlistItemRepository` with caller-scoped newest-first reads, scalar product-id lookup and a native `insert ... on conflict (user_id, product_id) do nothing` so add/merge stay idempotent under concurrency (A-8, Q-13).
+- `WishlistService`: list, idempotent add, idempotent remove, additive merge that dedupes the request, counts only newly created entries, accepts an empty list and rejects more than 200 ids with `422 VALIDATION_ERROR`.
+- `WishlistController`: `GET /api/wishlist` (also `/api/v1/wishlist`, `/api/v1/users/me/wishlist`), `POST /api/wishlist` → `201 {added:true}`, `DELETE /api/wishlist/{productId}` → `204`, `POST /api/wishlist/merge` → `200 {merged:number}`; write aliases on `/api/v1/wishlist`. Routes are `authenticated()` by T11; no new `ErrorCode`.
+- `WishlistIT` 8 tests: add + projection, add idempotency, remove idempotency, merge additive/dedup/idempotent/empty, 201-id cap, malformed bodies/ids/unknown field, per-user isolation, anonymous + all aliases.
+
+**Verification**
+- `./mvnw -q -pl services/auth-service -am verify -Dit.test=WishlistIT -Dfailsafe.failIfNoSpecifiedTests=false` → exit 0; `WishlistIT` 8, 0 failures/errors.
+- `./mvnw -pl services/auth-service -am verify` → exit 0; auth-service 119 tests (surefire 19, failsafe 100), 0 failures/errors/skips.
+- `./mvnw -q verify` → exit 0; 300 tests, 0 failures/errors/skips.
+
+**Decisions / deviations**
+- Q-53: catalog-service does not exist in P1, so GET returns the identity-owned `{items:[{productId,addedAt}]}` and merge cannot skip unknown/archived products yet; both close at P2. No wishlist event (§19.8 defines none). List order is newest first (not specified).
+
+**Registers updated**
+- `PHASE-P1.md` (T13 ticked + S037 evidence), `PROGRESS.md` (65%, 119/300 tests, T13 row), `open-questions.md` (Q-53), `TRACEABILITY.md` (feature 24 partial), `HANDOFF.md`, `SESSION_LOG.md`. `DATA_MODEL.md` unchanged: no schema change.
+
+**Left undone / next exact action**
+- P1-T14: `GET /api/admin/users` (search/pagination) and `PATCH /api/admin/users/{id}/status` (suspend/reactivate, bump `token_version`, `user.suspended.v1`).
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 65% · branch `feat/p1-auth-service`; T13 committed locally, nothing pushed · handoff: written
+
+## S038 — 2026-12-11 — P1-T14 — Buffy (DeepSeek V4.1 Flash)
+
+**Documents read:** `AGENTS.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/phases/PHASE-P1.md`, spec §9 row 60, §19.2 (roles/status), §19.6 (user projection, pagination keys), §19.8 (`user.suspended.v1`), §20.13 (admin users), §22.2 (ADMIN-1), `docs/architecture/SECURITY_ARCHITECTURE.md` §8.1, `docs/architecture/API_CONTRACT_STRATEGY.md`, `docs/decisions/open-questions.md` (Q-50), `docs/agent/TRACEABILITY.md`.
+**Scope claimed:** P1-T14 — admin user list + status change with audit hook.
+**Baseline before work:** S037 recorded `./mvnw -q -pl services/auth-service -am verify` exit 0 (119 auth-service tests) and `./mvnw -q verify` exit 0 (300 tests). No separate baseline command was re-run before editing; the first command after the edits was the targeted `AdminUserIT` run.
+
+**Work done**
+- `AdminUserService`: `GET /api/admin/users` with case-insensitive name/email search (LIKE metacharacters escaped), strict role/status filters, 1-based paging (default 20, max 100, newest first) and `{users,total,page,limit,totalPages}`; `PATCH /api/admin/users/{userId}/status` suspends/reactivates, bumps `token_version`, revokes every refresh family and appends `user.suspended.v1 {userId,reason,byUserId}` on suspension.
+- `AdminUserController` on `/api/admin` and `/api/v1/admin`; `AdminUserStatusRequest`, `AdminUserListResponse`; `User.changeStatus`; `UserRepository` now also implements `JpaSpecificationExecutor`.
+- `ErrorCode.USER_NOT_FOUND(404)`; `ErrorEnvelopeTest` status map and `API_CONTRACT_STRATEGY.md` 404 list updated.
+- `AdminUserIT` 6 tests: search/paging/filters/alias/projection, suspension side effects + event, reactivation, repeat no-op, authz, `404`/validation.
+
+**Verification**
+- `./mvnw -q -pl services/auth-service -am verify -Dit.test=AdminUserIT -Dfailsafe.failIfNoSpecifiedTests=false` → exit 0; `AdminUserIT` 6, `ErrorEnvelopeTest` 10, 0 failures.
+- `./mvnw -pl services/auth-service -am verify` → exit 0; auth-service 125 tests (surefire 19, failsafe 106), 0 failures/errors/skips.
+- `./mvnw -q verify` → exit 0; 306 tests, 0 failures/errors/skips. (The first attempt hit the 10-minute tool limit mid-run; the background rerun completed with exit 0.)
+
+**Decisions / deviations**
+- Q-54: no reactivation event exists in §19.8, so only suspension publishes; list envelope/ordering/paging defaults and the `404` code are recorded defaults.
+- ADMIN-1's audit-row half is deferred to P12 because `admin_audit_log` belongs to admin-service; T14 writes the event plus an audit-shaped log line (actor, target, status; no reason text, A-16).
+
+**Registers updated**
+- `PHASE-P1.md` (T14 ticked + S038 evidence), `PROGRESS.md` (70%, 125/306 tests, T14 row), `open-questions.md` (Q-54), `TRACEABILITY.md` (feature 60 partial), `API_CONTRACT_STRATEGY.md` (`USER_NOT_FOUND`), `HANDOFF.md`, `SESSION_LOG.md`. `DATA_MODEL.md` unchanged: no schema change.
+
+**Left undone / next exact action**
+- P1-T15: OAuth Google (authorization code, signed expiring state, safe `returnUrl`) and Telegram (OIDC/JWKS cache 1 h); routes are already permitted by T11.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 70% · branch `feat/p1-auth-service`; T14 committed locally, nothing pushed · handoff: written
+
+## S039 — 2026-12-11 — P1-T15 — Buffy (DeepSeek V4.1 Flash)
+
+**Documents read:** `AGENTS.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/phases/PHASE-P1.md`, spec §8.4, §8.5, §9 row 14, §19.8 (`user.registered.v1`), §20.1 (OAuth rows), §6.2 (`oauth_accounts`), `docs/architecture/SECURITY_ARCHITECTURE.md` §5, `docs/agent/SESSION_LOG.md` (S037/S038 conventions), `docs/decisions/open-questions.md` (Q-26…Q-54).
+**Scope claimed:** P1-T15 — Google OAuth (authorization code, signed state) and Telegram OIDC (JWKS cache 1 h).
+**Baseline before work:** S038 recorded `./mvnw -q -pl services/auth-service -am verify` exit 0 (125 auth-service tests) and `./mvnw -q verify` exit 0 (306 tests).
+
+**Work done**
+- `OAuthProperties` binds `khmercraft.oauth` (Google/Telegram credentials optional, provider endpoints defaulted, 10 min state TTL); absent credentials switch the provider off with `503 OAUTH_NOT_CONFIGURED` instead of failing startup.
+- `OAuthStateService`: HMAC-SHA256 state over provider + `returnUrl` + expiry + nonce, keyed from the JWT signing key; tamper/expiry/provider mismatch rejected; `returnUrl` limited to a single-slash relative path (`//host`, backslashes, control characters → `/`).
+- `OAuthService`: Google authorization URL + code exchange + userinfo with a verified email; account linking through `oauth_accounts(provider,subject)` then verified email, otherwise a new verified BUYER with a random password hash, `user.registered.v1` in the same transaction and the normal cookie session. Telegram authorization URL + code exchange (or direct `id_token`) verified by `TelegramIdTokenVerifier` (RS256, exact iss, aud, exp, 1 h JWKS cache with one refetch on failure); linked by `users.telegram_id` then email; a missing email for a new account fails rather than inventing one.
+- `OAuthController`: `GET /auth/google|/google/callback|/telegram|/telegram/callback` on all three prefixes; success `302 ${WEB_URL}${returnUrl}` with both cookies, any failure `302 /login?oauthError=<provider>` without cookies.
+- `OAuthAccount` + repository over the existing `oauth_accounts` table (no migration); `User.linkTelegramId`; `UserRepository.findByTelegramId`; `User` constructor sets `createdAt`/`updatedAt` because the assigned-UUIDv7 save path merges and could insert a null `created_at`.
+- `RestClientOAuthHttpClient` is the only provider HTTP boundary, kept behind `OAuthHttpClient` so the full flow is testable without real credentials.
+- Tests: `OAuthIT` 13, `OAuthNotConfiguredIT` 2, `OAuthStateServiceTest` 6. `SecurityChainIT` now uses a no-follow client for the redirecting public GETs, since TestRestTemplate followed the 302 to the web app.
+
+**Verification**
+- `./mvnw -pl services/auth-service -am verify -Djacoco.skip=true -Dtest=OAuthStateServiceTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=OAuthIT,OAuthNotConfiguredIT,SecurityChainIT -Dfailsafe.failIfNoSpecifiedTests=false` → exit 0; 21 tests, 0 failures/errors.
+- `./mvnw -pl services/auth-service -am verify` → exit 0; auth-service 146 tests (surefire 25, failsafe 121), 0 failures/errors/skips; all JaCoCo checks met.
+- `./mvnw -q verify` → exit 0; 327 tests (surefire 174, failsafe 153), 0 failures/errors/skips.
+
+**Decisions / deviations**
+- Q-55: `OAUTH_NOT_CONFIGURED` is used for both providers (§20.1 beats §8.4's two names); Telegram accepts code exchange or direct `id_token`; a new Telegram account without an email claim fails; Google/Telegram auto-link a verified email; no OAuth event beyond `user.registered.v1`.
+- No schema change: `oauth_accounts` shipped in `V2`.
+
+**Registers updated**
+- `PHASE-P1.md` (T15 ticked + S039 evidence), `PROGRESS.md` (75%, 146/327 tests, T15 row), `open-questions.md` (Q-55), `TRACEABILITY.md` (OAuth note in the auth section), `HANDOFF.md`, `SESSION_LOG.md`. `DATA_MODEL.md` unchanged: no schema change.
+
+**Left undone / next exact action**
+- P1-T16: Redis rate limits for login (IP+email, 5/15 min), register (IP), reset and resend (IP+email), `429` + `Retry-After`; keep lockout (BR-51) separate.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 75% · branch `feat/p1-auth-service`; T15 committed locally, nothing pushed · handoff: written
+
+## S040 — 2026-12-11 — P1-T16 — Buffy (DeepSeek V4.1 Flash)
+
+**Documents read:** `AGENTS.md`, `ENGINEERING_STANDARDS.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/phases/PHASE-P1.md`, `docs/architecture/SECURITY_ARCHITECTURE.md` §5–§6, `docs/architecture/SERVICE_CATALOG.md`, `docs/decisions/open-questions.md` (Q-25), spec §8.6, §9 row 12, §22.2 SEC-2.
+**Scope claimed:** P1-T16 — Redis rate limits on the public auth routes; `429` + `Retry-After`; lockout (BR-51) kept separate.
+**Baseline before work:** S039 recorded auth-service 146 tests / full reactor 327 tests green.
+
+**Work done**
+- `RateLimitProperties` binds `khmercraft.security.rate-limit.*` with the §8.6 defaults (login 5/15 min, registration 10/h, password 5/15 min), values validated positive.
+- `RateLimiter`: one Lua script does `INCR` + `PEXPIRE` atomically under `khmercraft:auth:rate:<group>:<client-ip>|<sha256-16(normalised email)>` — only a truncated hash of the email is stored. `Group` enum LOGIN/REGISTRATION/PASSWORD. On Redis outage: warning log + finite per-instance fixed window with the same limits, never unlimited (fail closed).
+- Wiring: login (IP+email), registration (IP), forgot/resend (IP+email), reset-password (IP alone — body has only a token). The guard runs in the service after Bean Validation, so malformed requests do not spend budget. Client IP = first `X-Forwarded-For` entry via `ClientIpResolver`, socket-peer fallback. BR-51 lockout wins over the login budget (already-locked account still answers `423 ACCOUNT_LOCKED`, preserving AUTH-4).
+- `429 RATE_LIMITED` + `Retry-After` in `AuthExceptionHandler` (`RateLimitedException` carries the seconds). No Bucket4j dependency added: auth-service already had the Redis starter, and a single Lua script covers the fixed window.
+- BUG-008: implemented the missing §20.1 `POST /auth/resend-code` — uniform `200` "If the account needs verification, a new code has been sent" (Q-56 TODO(decision)); fresh hashed 6-digit code replaces the previous one (verification reads the newest row); `email.requested.v1` (`verify-email`) appended in the same transaction; no code/email for unknown or already-verified addresses; no cooldown (legacy parity, §9 row 12) because the §8.6 limit bounds abuse.
+- Compile fix along the way: the nested record accessor `Decision.allowed()` had to be public; renamed to `Decision.permit()`.
+- Tests: `RateLimiterTest` 5, `RateLimitIT` 4, `ResendCodeIT` 4. Test-profile budgets inflated to 10000 in the new `application-test.yml` so ITs sharing one loopback IP/Redis container do not trip each other; `RateLimitIT` overrides with small values and clears only its own keys.
+
+**Verification**
+- Targeted run → exit 0: `RateLimiterTest` 5, `RateLimitIT` 4, `ResendCodeIT` 4 plus `LoginIT` 12, `RegistrationIT` 7, `PasswordResetIT` 9, `EmailVerificationIT` 7, `SecurityChainIT` 6.
+- `./mvnw -pl services/auth-service -am verify` → exit 0; auth-service 159 tests (surefire 30, failsafe 129), 0 failures/errors/skips; all JaCoCo checks met.
+- `./mvnw -q verify` → exit 0; 340 tests (surefire 179, failsafe 161), 0 failures/errors/skips; run log ends `EXIT:0`.
+
+**Decisions / deviations**
+- Q-57: key shape, hashed email, XFF-first client IP, lockout-over-budget precedence, fail-closed in-memory fallback, no Bucket4j in auth-service.
+- Q-56: resend-code message text and always-`200`, no-cooldown default; `TODO(decision)` left in `EmailVerificationController`/`ResendCodeService`.
+
+**Registers updated**
+- `PHASE-P1.md` (T16 ticked + S040 evidence), `PROGRESS.md` (80%, 159/340 tests, T16 row), `open-questions.md` (Q-56, Q-57), `BUGS.md` (BUG-008), `TRACEABILITY.md` (row 12 note, row 80 PARTIAL), `SECURITY_ARCHITECTURE.md` §5, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `HANDOFF.md`, `SESSION_LOG.md`. No schema change.
+
+**Left undone / next exact action**
+- P1-T17: notification-service consumer for `email.requested.v1` (register/verify-email/password-reset templates; revisit Q-39's deferred `503 EMAIL_NOT_CONFIGURED`).
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 80% · branch `feat/p1-auth-service`; T16 committed locally, nothing pushed · handoff: written
+
+## S041 — 2026-12-12 — P1-T17 — Buffy
+
+**Documents read:** `AGENTS.md`, `ENGINEERING_STANDARDS.md`, `docs/agent/EXECUTION_RULES.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/ISSUES.md`, `docs/phases/PHASE-P1.md`, `docs/architecture/SERVICE_CATALOG.md` §3.14, `docs/architecture/EVENT_AND_SAGA_DESIGN.md`, `docs/decisions/open-questions.md` Q-39/Q-46, spec §19.8/Appendix A (`email.requested.v1`), §21.7, `docs/agent/BUGS.md`, `docs/agent/TECH_DEBT.md`, `docs/agent/TRACEABILITY.md`.
+**Scope claimed:** P1-T17 — finish and verify `notification-service`: `email.requested.v1` consumer, Thymeleaf `verify-email` + `password-reset` templates, `email_logs`; revisit Q-39's deferred `503 EMAIL_NOT_CONFIGURED`.
+**Baseline before work:** inherited the T17 implementation uncommitted (prior session's work, `target/` artifacts dated 2026-12-11, plus the root-POM module line). `./mvnw -pl services/notification-service -am verify` → exit 1 with exactly the defects in the prior failsafe reports: `EmailRequestedConsumerIT` 2 errors (stale `code: 123456` text assertion; reset URL left as `[[${resetUrl}]]` inside `href`) + 1 checkstyle unused-import. Docker Desktop was not running; started it (engine 29.5.2). `JAVA_HOME` is Temurin 21.
+
+**Work done**
+- Fixed the reset template in `V2__notification_email.sql`: `<a th:href="${resetUrl}">` (probed in jshell against the real Thymeleaf version: neither `[[${}]]` nor `|${}|` substitutes inside an attribute value; `th:href` does). `V2` had never been committed or applied to a shared database (Testcontainers only), so editing it pre-commit is not editing an applied migration (A-13). Aligned `email_templates` to §21.7 verbatim widths (`code 80`, `locale 10 DEFAULT 'en'`, `subject 255`, `updated_by UUID` with NULL seeds) and tightened `body_text` to `NOT NULL` (delivery always renders text).
+- Corrected the IT text assertion to the seeded copy (`123456`, `expires in 10 minutes`) — assertion, not behaviour; removed the unused `MailSender` import (checkstyle). Added unit regression `rendersResetUrlInsideHtmlAttribute`.
+- Consumer/service as inherited, verified: platform `IdempotentEventConsumer` on `notification.email-requested` (DLQ `kc.dlx`), claim+send+`email_logs` in one transaction; required-variable validation before render; blank `name` defaults to greeting; SMTP via starter-mail to `SMTP_HOST` (Mailpit in dev compose), inert sender with observable log line when unset; variables/bodies never logged (A-16).
+
+**Verification**
+- `./mvnw -pl services/notification-service -am test -Dtest=EmailDeliveryServiceTest` → exit 0; 5 tests (after the `th:href` fix; the intermediate `|${}|` attempt failed as expected and was discarded).
+- `./mvnw -pl services/notification-service -am verify` → exit 0 after fixes; again exit 0 after the §21.7 DDL alignment (`EmailDeliveryServiceTest` 5, `EmailRequestedConsumerIT` 8; JaCoCo/checkstyle/SpotBugs pass).
+- `./mvnw -q verify` (full reactor, background log) → `EXIT:0`; **353 tests, 0 failures/errors/skips** counted from surefire/failsafe reports (340 previously reported + 13 notification). No auth code changed; auth-service 159 unchanged.
+
+**Decisions / deviations**
+- Q-39 ANSWERED at its P1-T17 revisit date: keep async emit + `201`; no sync `503 EMAIL_NOT_CONFIGURED` on register — missing SMTP surfaces as the inert-sender log line, failing SMTP as retries into the DLQ.
+- Q-46 template half confirmed (variables `name`/`resetUrl`/`expiresInMinutes`, link shape as defaulted); message texts still revisit at T20. Q-45 default stands (no `resetToken` echo; link readable from outbox/Mailpit when the service is wired into compose).
+- No `BUGS.md` entry: the defects were in never-committed code, fixed before first commit; recorded here + phase evidence instead. `DATA_MODEL.md`/`EVENT_AND_SAGA_DESIGN.md` unchanged: schema follows §21.7/§6.2 and `email.requested.v1` consumption was already catalogued.
+- Known partial (out of T17 scope, phase-file scope is consumer+templates+`email_logs` only): `notification-service` is not yet a service in `deploy/compose/docker-compose.dev.yml` (Mailpit is). Wire it with the full-stack/G1 drill work, not as T17 scope creep.
+
+**Registers updated**
+- `PHASE-P1.md` (T17 ticked + S041 evidence), `PROGRESS.md` (85%, T17 row, 353 tests), `open-questions.md` (Q-39 ANSWERED, Q-46 template half), `TRACEABILITY.md` (row-12 note), `HANDOFF.md`, `SESSION_LOG.md`. Excluded from the commit per HANDOFF do-not-touch: `docs/README.md`, `docs/architecture/USER_FLOWS.md` (another agent's uncommitted work, untouched).
+
+**Left undone / next exact action**
+- P1-T18: token bridge — legacy stack validates the new RS256 public key; documented + tested (G1 gate item). Then T19 seed users, T20 OpenAPI export + parity fixtures.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 85% · branch `feat/p1-auth-service`; T17 committed locally, nothing pushed · handoff: written
+
+---
+
+## S042 — 2026-12-12 — Agent: Buffy — P1-T18 token bridge
+
+**Documents read this session:** `AGENTS.md`, `ENGINEERING_STANDARDS.md`, `docs/agent/EXECUTION_RULES.md`, `PROGRESS.md`, `HANDOFF.md`, `ISSUES.md`, `docs/phases/PHASE-P1.md` (T18 row + §6 gate), `docs/architecture/SECURITY_ARCHITECTURE.md` §13, `docs/decisions/open-questions.md` (Q-50 row); spec `spring-boot-microservices-migration.md` §8.1 (token design) and §10.2 (token bridge options) via terminal `sed` windows; code read: `JwksIT`, `PlatformJwtDecoders`, `PlatformJwtProperties`, `CurrentUser`/`CurrentUsers`, `TestJwtFactory`, `AbstractIntegrationTest`, `GatewayJwtConfiguration`, `PlatformSecurityIntegrationTest`, `LoginIT` (login response shape). All mandatory registers confirmed present before citing them.
+
+**Baseline (protocol §4.1):** Docker confirmed running; `./mvnw -q -pl services/auth-service -am verify` EXIT:0 before any edit (auth 159 green at HEAD `607775b`).
+
+**What was done**
+- `TokenBridgeIT` (new, 4 tests): an independently configured consumer decoder (`PlatformJwtDecoders.fromJwkSetUri`) pointed only at the live published `/.well-known/jwks.json` over HTTP verifies a token minted by a real register→verify→login flow; `CurrentUsers.fromJwt` recovers the same id/role/ver; iss/aud/exp asserted. Negatives: foreign RSA key under the same `kid`, unknown `kid`, payload tampered to `role: ADMIN` under the original signature — all rejected with `JwtException`. No token value in any assertion message or log (A-16).
+- Scope decision (smallest reading of "legacy stack validates the new RS256 public key; documented + tested"): the legacy Express code is absent from this repository (no `apps/`/`legacy*` tree), so the honest in-repo proof is an independent verifier consuming only the published JWKS through the production decoder — exactly the §10.2 shared-key contract — plus the consumer contract written in `SECURITY_ARCHITECTURE.md` §13. No fake legacy standby service was invented (A-1).
+- Two test-authoring mistakes found and fixed in the new IT only (never in shipped code): register needs `confirmPassword` (422 without it, mirroring `JwksIT`), and `Jwt.getIssuer()` cannot convert the non-URL test issuer to a URL (assert the raw `iss` claim instead); Nimbus also refuses to serialize an unsigned `SignedJWT`, so the tamper test swaps the payload segment under the original signature.
+- No production code changed: the gap was coverage of the `fromJwkSetUri` path (existing tests used a dead `localhost:1` JWKS URI with an in-process key), not a defect.
+
+**Verification (actual)**
+- Targeted: `./mvnw -pl services/auth-service -am verify -Dit.test=TokenBridgeIT …` → BUILD SUCCESS, `TokenBridgeIT` 4/4.
+- Module: `./mvnw -q -pl services/auth-service -am verify` → EXIT:0; auth-service 163 tests, 0 failures/errors/skips (counted from surefire/failsafe reports).
+- Full reactor: `./mvnw -q verify` → 357 tests, 0 failures/errors/skips (353 at S041 + 4 new; counted from reports — the foreground call exceeded the 600 s tool cap and completed in the background, reports verified fresh by timestamp).
+
+**Decisions / deferred**
+- §6 gate box "Token bridge proven: token minted by auth-service accepted by the legacy app" stays **unticked**: legacy code was not run (not in repo). G1 still NOT MET (T19/T20 + gate drills remain).
+- Q-50 untouched and still OPEN: the bridge proves signature + claims, not live `ver`/denylist enforcement outside auth-service (decide by G1).
+- Gateway reactive pre-check (disabled by default, `GATEWAY_JWT_PRECHECK_ENABLED=false`) is documented as mirroring the validation but is not proven by `TokenBridgeIT`.
+- Single active signing key; overlap-window rotation publishing is future work (refetch on unknown `kid` per cache).
+- `DATA_MODEL.md`/`EVENT_AND_SAGA_DESIGN.md`/`open-questions.md` unchanged; no `BUGS.md` entry (no shipped-code defect).
+
+**Registers updated**
+- `docs/phases/PHASE-P1.md` (T18 ticked + S042 evidence), `docs/agent/PROGRESS.md` (90%, T18 row, 163/357 counts), `docs/architecture/SECURITY_ARCHITECTURE.md` (§13 token-bridge contract + Not-yet row), `HANDOFF.md`, `SESSION_LOG.md`. `TRACEABILITY.md` has no JWKS/bridge row (grep, no hits), so it was left unchanged. Excluded from the commit per HANDOFF do-not-touch: `docs/README.md`, `docs/architecture/USER_FLOWS.md` (another agent's uncommitted work, untouched).
+
+**Left undone / next exact action**
+- P1-T19: seed users (§22.3, dev-gated, idempotent). Then T20 OpenAPI export + parity fixtures, then the G1 gate drills (including the Q-50 decision and the legacy-acceptance box, which still needs the legacy app or an explicit gate rewording decision).
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 90% · branch `feat/p1-auth-service`; T18 committed locally, nothing pushed · handoff: written
+
+---
+
+## S043 — 2026-12-12 — Agent: Buffy — P1-T19 seed users (spec §22.3)
+
+**Documents read this session:** `AGENTS.md` (project instructions injected at session start; §1/§4 protocol), `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/phases/PHASE-P1.md` (T19 row + Evidence S042), `docs/agent/SESSION_LOG.md` (tail, S041/S042 entries); spec §22.3 account table and code reads (`SeedUsers.java`, `User`, `UserRepository`, `AuthConfiguration` password encoder, `LoginService` verified check) in the preceding session segment. Branch `feat/p1-auth-service`, HEAD `d07cf68` (T18) at start; no registers outside this list were re-read this resumed segment.
+
+**Baseline (protocol §4.1):** done in the preceding segment before any edit — Docker confirmed OK; `./mvnw -q -pl services/auth-service -am verify` EXIT:0 at `d07cf68`.
+
+**What was done**
+- `SeedUsers` (new): `@Component @Profile("dev")` `CommandLineRunner` in `dev.khmercraft.auth.config`, seeding the four §22.3 accounts (`admin@` ADMIN, `seller@`/`seller2@` SELLER, `buyer@` BUYER). Passwords hashed with the platform BCrypt(12) `PasswordEncoder` bean at seed time; UUIDv7 ids via `IdGenerator`; all four seeded verified + `ACTIVE` (login rejects unverified accounts). Idempotent: existing accounts matched case-insensitively by email are skipped untouched, so re-runs never duplicate or reset credentials. Emails/roles only in logs — never hashes or passwords (A-16/A-17).
+- Scope (A-4/A-5): accounts only. §22.3 stores/products/categories/payout accounts/platform settings belong to their owning services and arrive with their phases; orders stay empty by spec. Display names are absent from §22.3 — fixture defaults documented in the code (A-23).
+- `SeedUsersIT` (new, 3): all four accounts verified/ACTIVE/correct role + `PasswordEncoder.matches(specPassword, hash)`; a second `seed()` keeps the same ids and exactly 4 seed rows; seeded buyer signs in over HTTP `200` BUYER.
+- `SeedUsersGatingIT` (new, 1): without the `dev` profile the `SeedUsers` bean does not exist, so fixtures cannot leak into test/prod contexts.
+
+**Verification (actual)**
+- Targeted subset (`-Dit.test=SeedUsersIT,SeedUsersGatingIT`): both ITs green (3+1); the run's only failure was the JaCoCo coverage threshold on the subset — expected when 160+ tests are deselected, not a product defect.
+- Module: `./mvnw -pl services/auth-service -am verify` → BUILD SUCCESS; auth-service 167 tests, 0 failures/errors/skips (counted from fresh surefire/failsafe reports; 163 at S042 + 4 new).
+- Full reactor not re-run this task (module-scoped verify): no reactor total is claimed.
+
+**Decisions / deferred**
+- P1 stays IN_PROGRESS at 95% (19/20); G1 NOT MET — T20 (OpenAPI export + parity fixtures) and the gate drills remain. The §6 legacy-token box stays unticked from S042 (legacy code absent from repo).
+- Q-50 untouched and still OPEN (decide by G1). Q-39/Q-46 positions from S041/S042 unchanged.
+- No migration, no event, no endpoint change → no contract diff; `SECURITY_ARCHITECTURE.md`, `DATA_MODEL.md`, `open-questions.md`, `TRACEABILITY.md` unchanged this task.
+
+**Registers updated**
+- `docs/phases/PHASE-P1.md` (T19 ticked + S043 evidence above S042), `docs/agent/PROGRESS.md` (S043 header, P1 95%, 167 count, T19 row), `docs/agent/SESSION_LOG.md` (this entry), `docs/agent/HANDOFF.md` (rewritten; next = T20). Excluded from the commit per HANDOFF do-not-touch: `docs/README.md`, `docs/architecture/USER_FLOWS.md` (another agent's uncommitted work, untouched).
+
+**Left undone / next exact action**
+- P1-T20: OpenAPI export + contract fixtures for every auth response shape (§20.1/§20.16). Then the G1 gate drills (including Q-50 decision and the legacy-acceptance box, which needs the legacy app or an explicit gate-rewording decision).
+
+**State on exit**
+- build: green (auth module) · phase: IN_PROGRESS at 95% · branch `feat/p1-auth-service`; T19 committed locally, nothing pushed · handoff: written
+
+---
+
+## S044 — 2026-12-15 — Agent: Claude Code — P1-T20 OpenAPI export + contract fixtures
+
+**Documents read this session:** `AGENTS.md`, `docs/agent/EXECUTION_RULES.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/SESSION_LOG.md` (tail), `docs/phases/PHASE-P1.md`, `docs/agent/ISSUES.md` and `docs/agent/TECH_DEBT.md` (registers), spec §19.8, §20.1, §20.14, §20.16. `ENGINEERING_STANDARDS.md` and `API_CONTRACT_STRATEGY.md` were consulted only by search, not read in full. Task: finish P1-T20.
+
+**State on arrival:** HEAD `a9ba4c4` (T19). T20 was in progress and uncommitted, with no log entry. Its last recorded run (2026-12-12 23:03) was red: `AuthResponseContractIT` 2 of 7 failing. That report was used as the baseline instead of a fresh pre-change run.
+
+**What was done**
+- JWKS key publishes `use: sig` (`JwtService`), matching the fixture; `JwksIT` asserts it.
+- `AuthResponseContractIT` compares media type without the charset parameter. The test was too strict; the response was correct.
+- Contract corrected before its first commit: nine handlers exported `200` for `201`/`204`/`302`. They now declare the real status; `OpenApiContractIT.successStatusesFollowTheSpec` pins them. The browser `User-Agent` header is no longer documented as an input.
+- `/v3/api-docs` is off by default (`API_DOCS_ENABLED`); the new springdoc dependency had made it public in every environment, against §20.14. `SecurityChainIT` pins the default.
+
+**Verification (actual)**
+- `./mvnw verify` (full reactor) -> BUILD SUCCESS, 371 tests, 0 failures/errors/skips (counted from that run's reports); auth-service 177 (167 at S043 + 10).
+- `npx @redocly/cli@2.87.0 lint contracts/openapi/auth-service.yaml` -> valid, 83 warnings (69 `operation-4xx-response`, TD-012; 12 `operation-2xx-response`, the OAuth routes that only redirect).
+
+**Found, not fixed**
+- **ISS-014:** `POST /auth/register-seller` is in P1 scope and required by G1 (AUTH-12) but was never implemented and had no task row. Added as P1-T21.
+- **TD-012:** error responses and `required` string fields are not machine-readable in the contract.
+- TD-010 (event schemas) names P1 as its repayment phase and is still open.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS at 95% (20/21 tasks) · G1 NOT MET · branch `feat/p1-auth-service`, T20 committed locally, nothing pushed · handoff: written
+
+---
+
+## S045 — 2026-12-15 — Agent: Claude Code — P1-T21 seller registration
+
+**Documents read this session:** `AGENTS.md`, `docs/agent/EXECUTION_RULES.md`, `PROGRESS.md`, `HANDOFF.md`, `SESSION_LOG.md` (tail), `PHASE-P1.md`, `ISSUES.md`, `BUGS.md`, `open-questions.md`, `EVENT_AND_SAGA_DESIGN.md`, `TRACEABILITY.md`, `PHASE-P3.md`, spec §19.5, §19.6, §20.1. Same working session as S044; its green full run (371 tests) is the baseline.
+
+**What was done**
+- `POST /auth/register-seller`: creates a `SELLER` or upgrades an active `BUYER`, starts the session, returns the store intent. `AccountCreator` now holds the account-creation steps both registrations share; buyer behaviour is unchanged.
+- `user.registered.v1` gained an additive `sellerIntent`. Contract re-exported, fixture added.
+- The seller flow commits on `PlatformException` so the lockout counter survives; a lost unique-email race marks the transaction rollback-only, otherwise it would surface as `500`. The race test was checked by removing that line: it failed with `500`, and passes with the line restored.
+
+**Verification (actual)**
+- `./mvnw verify` (full reactor, 14:29 min) -> BUILD SUCCESS, 382 tests, 0 failures/errors/skips; auth-service 188. The contract drift test ran in compare mode.
+- `npx @redocly/cli@2.87.0 lint contracts/openapi/auth-service.yaml` -> valid, 86 warnings (72 `operation-4xx-response`, TD-012; 12 `operation-2xx-response`).
+
+**Found, not fixed**
+- **BUG-009:** a lost registration race writes the full email address to the error log (A-16). The buyer path already did this before T21.
+- **ISS-015:** P3 has no task for creating the store from the seller intent.
+
+**Corrections**
+- The log defect was first entered as `BUG-008`, an id already in use; renumbered to `BUG-009` before commit.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS, 21/21 tasks · G1 NOT MET · branch `feat/p1-auth-service`, T21 committed locally, nothing pushed · handoff: written
+
+---
+
+## S046 — 2026-12-15 — Agent: Claude Code — BUG-009 email address in the error log
+
+**Documents read this session:** same working session as S045; additionally `BUGS.md` and `SECURITY_ARCHITECTURE.md` (logging sections). Baseline: the S045 full run (382 tests, green).
+
+**What was done**
+- `DatabaseErrorDetailPolicy` (`platform-observability`) turns off the PostgreSQL driver's server error detail by default for every service that includes the module.
+- The registration race test now also asserts that the database error is logged without the email address. Run before the fix it failed on the leaked address; with the fix it passes.
+
+**Verification (actual)**
+- `./mvnw verify` (full reactor, 9:32 min) -> BUILD SUCCESS, 385 tests, 0 failures/errors/skips; auth-service 188.
+
+**Limits**
+- Only the detail line and batch parameters are removed. A PostgreSQL message that quotes a value in its main text (for example an invalid-UUID error) would still show it.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS, 21/21 tasks · G1 NOT MET · branch `feat/p1-auth-service`, BUG-009 committed locally, nothing pushed · handoff: written
+
+---
+
+## S047 — 2026-12-15 — Agent: Claude Code — G1 gate drills (live)
+
+**Documents read this session:** `PHASE-P1.md` §1, §6, `SECURITY_ARCHITECTURE.md` (tokens, cookies, CSRF, logging), `INFRASTRUCTURE_AND_DEPLOYMENT.md` (gateway settings), spec §19.6; same working session as S046.
+
+**Setup:** throwaway Compose project (fresh Postgres, Redis, RabbitMQ, Mailpit), removed afterwards; the normal dev volumes were not used. auth-service twice (`dev`, `prod`) and notification-service from the packaged jars; the gateway from its classes (BUG-014) with token pre-check on and `LEGACY_UPSTREAM_URI` pointed at auth-service (ISS-016). `svc_auth`'s connection limit was raised to 12 in that database (ISS-017).
+
+**Result:** 35 of 38 checks passed. The first two runs also failed on drill mistakes (unverified test accounts, a missing second instance); those were corrected before this count.
+- Passed: registration, verification, resend and reset emails; reset token single use; cookies in both modes; lockout (5 → `423`, shared, expires); login/registration/reset limits (`429`, `Retry-After`, shared); refresh rotation and family revocation; `TOKEN_STALE`; three path prefixes; both error shapes; seller registration; outbox drained; no secret in any log.
+- Failed: BUG-010 (code reuse), BUG-011 (suspended account), BUG-012 (gateway refuses the web app's cookie requests).
+- Also found: BUG-013, BUG-014, ISS-016, ISS-017.
+
+**Not run:** the three legacy checks (no legacy app or data), real OAuth providers, the global gateway limit (shown at G0). No code was changed.
+
+**State on exit**
+- phase: IN_PROGRESS, 21/21 tasks · G1 NOT MET · nothing pushed · handoff: written
+
+---
+
+## S048 — 2026-12-15 — Agent: Claude Code — BUG-010…014 fixed, drills repeated
+
+**Documents read this session:** `AGENTS.md`, `BUGS.md`, `HANDOFF.md`, `SECURITY_ARCHITECTURE.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `EXECUTION_RULES.md` §4, spec §6.2, §8.8, §19.3 (BR-54), §20.1, Appendix configuration table.
+
+**Done (one commit each, tests first and seen failing):**
+- BUG-010/011: verification codes are single-use; a suspended account gets `400 INVALID_CODE`; the account row is locked so a concurrent suspension is not overwritten. No migration.
+- BUG-012: the gateway origin check also accepts the CORS allowlist.
+- BUG-013: no recipient address in notification-service logs, including SMTP failure text.
+- BUG-014: gateway, config-server and discovery-server build runnable jars.
+- BUG-016 (found on the way): a tamper test failed about once in 16 runs; test fixed, code unchanged.
+
+**Found, not fixed:** BUG-015 (S3, refresh-cookie-only requests skip the origin check), BUG-017 (S2, callers behind the gateway share one IP for rate limits).
+
+**Verification:**
+- First full `./mvnw verify`: BUILD FAILURE, 1 failure (BUG-016). After the fix: BUILD SUCCESS, 11:21 min, 398 tests, 0 failures/errors/skips (auth-service 192, gateway 11, notification-service 16).
+- Live drill on a throwaway Compose project, all services from packaged jars, config and discovery servers included: first run 40 of 41. The miss was a drill mistake (the login budget was spent, so no cookie was sent). Corrected and repeated: **41 of 41**. `svc_auth`'s connection limit was raised to 12 in that database only (ISS-017).
+
+**Not run:** the three legacy checks, real OAuth providers, the global gateway limit (shown at G0).
+
+**State on exit**
+- build: green · phase: IN_PROGRESS, 21/21 tasks · G1 NOT MET · nothing pushed · handoff: written
+
+---
+
+## S049 — 2026-12-15 — Agent: Claude Code — BUG-017, BUG-015, gateway route to auth-service (P1-T22)
+
+**Documents read this session:** spec §7.1, §7.2, §10.5, §20.13, §20.15, §20.16 and the configuration table; `API_CONTRACT_STRATEGY.md` §4, `SERVICE_CATALOG.md` §3.1–3.2, `INFRASTRUCTURE_AND_DEPLOYMENT.md` (gateway settings), `SECURITY_ARCHITECTURE.md`; same working session as S048.
+
+**Done (one commit each, tests first and seen failing):**
+- BUG-017: the gateway resolves the caller's address, sends it as the only `X-Forwarded-For` value and uses it for its own limit. `TRUST_PROXY` implemented as one trusted hop (Q-59).
+- BUG-015: the origin check also runs when only the refresh cookie is present. The first version of its test passed without the fix because CORS already refuses a foreign `Origin`; it now uses requests without one.
+- P1-T22 (owner approved): route for every path auth-service owns, off by default, no rewrite (Q-60). ISS-016 closed.
+
+**Found, not fixed:** BUG-018 (S2, the token pre-check repeats a request whose upstream call failed; pre-check is off by default).
+
+**Verification:**
+- `./mvnw verify`: BUILD SUCCESS (Maven exit code 0), 10:04 min, 433 tests, 0 failures/errors/skips (gateway 46, auth-service 192).
+- Live drill on a throwaway Compose project with the real route on and a stand-in on the legacy port: **49 of 49**. New checks: forged headers do not buy extra sign-ups, a second real address keeps its own budget, the session row stores the caller's address, non-auth paths go to the legacy upstream. `svc_auth`'s connection limit was raised to 12 in that database only (ISS-017).
+
+**Not run:** `TRUST_PROXY=true` behind a real reverse proxy (integration tests only), the three legacy checks, real OAuth providers.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS, 22/22 tasks · G1 NOT MET · nothing pushed · handoff: written
+
+---
+
+## S050 — 2026-12-15 — Agent: Claude Code — BUG-018 fixed, event contract written (TD-010)
+
+**Documents read this session:** spec §19.8 and Appendix A; `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md` §6, `TEST_STRATEGY.md`, `ENGINEERING_STANDARDS.md` §7, `TECH_DEBT.md`, `BUGS.md`; same working session as S049.
+
+**Done (tests first and seen failing):**
+- BUG-018: an upstream failure is no longer swallowed when the token pre-check is on. The bug entry was wrong about the effect: measured, the upstream got one call and the client got an empty `200`. The entry is corrected.
+- TD-010: AsyncAPI document with the envelope and the 7 events published today, checked by producer, consumer and document tests. No event changed. New test-only dependency: `com.networknt:json-schema-validator` 1.5.9.
+
+**Verification:**
+- `./mvnw verify`: BUILD SUCCESS (Maven exit code 0), 26:31 min including about 14 min of laptop sleep, 449 tests, 0 failures/errors/skips (gateway 50, auth-service 194, notification-service 17).
+- AsyncAPI validator (the pinned CI version): valid, 0 errors, 0 warnings.
+- Deliberate breaks: renamed field, undocumented field, consumer reading another key — all caught, then reverted.
+
+**Found, not fixed:** BUG-019 (S3, the gateway answers a dropped upstream call with Spring's default `500` body instead of `502`/`503` and the error envelope). CI does not detect a breaking edit made to an event and its schema together.
+
+**Not run:** the live drill (last run S049), `TRUST_PROXY=true` behind a real proxy, the three legacy checks, real OAuth providers.
+
+**State on exit**
+- build: green · phase: IN_PROGRESS, 22/22 tasks · G1 NOT MET · nothing pushed · handoff: written
+
+---
+
+## S051 — 2026-12-15 — Agent: Claude Code — BUG-019, owner decisions, P1 completion report
+
+**Documents read this session:** `PHASE-P1.md`, `PHASE-P13.md` §6, `QUALITY_GATES.md` §4–5, `DEFINITION_OF_DONE.md` §5–7, `ROADMAP.md` §6, ADR-0019, ADR-0022, ADR template and index, `TRACEABILITY.md`, spec §19.6 and §22.2 (AUTH); same working session as S050.
+
+**Owner decisions (2026-12-15, "yes to all"):** the three legacy checks move to the identity cutover (ADR-0023, TD-013); revoked tokens may live up to 15 minutes outside auth-service in P1 (Q-50, TD-014); the user-flow document is committed separately.
+
+**Done:**
+- BUG-019, tests first and seen failing: upstream failures are `503 UPSTREAM_UNAVAILABLE` in the platform envelope (Q-61).
+- Checked every AUTH id against its spec row: AUTH-3 (no digit) had no exact test. Added; the code was already right.
+- P1 completion report written in `PHASE-P1.md` §9 and `PROGRESS.md` §5.
+
+**Verification:** `./mvnw verify`: BUILD SUCCESS (Maven exit code 0), 13:31 min, 454 tests, 0 failures/errors/skips (gateway 52, auth-service 197, notification-service 17).
+
+**Not run:** CI (nothing pushed), so P1 stays `IN_PROGRESS`; the live drill (last run S049); the three legacy checks; real OAuth providers; `TRUST_PROXY=true` behind a real proxy.
+
+**State on exit**
+- build: green locally · phase: IN_PROGRESS, waiting for CI · G1 NOT MET · nothing pushed · handoff: written

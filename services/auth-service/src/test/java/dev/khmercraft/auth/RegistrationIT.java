@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpHeaders;
@@ -14,7 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** AUTH-1 (no session on register) and AUTH-2 (case-insensitive duplicate), spec §20.1. */
+/** AUTH-1 (no session on register), AUTH-2 (case-insensitive duplicate) and AUTH-3 (weak password), spec §20.1. */
 class RegistrationIT extends AbstractIntegrationTest {
 
     @Autowired
@@ -103,11 +105,13 @@ class RegistrationIT extends AbstractIntegrationTest {
                 .isEqualTo(1);
     }
 
-    @Test
-    void weakPasswordIsRejectedWithValidationError() {
+    /** AUTH-3 (no digit) and the rest of BR-50: no upper-case letter, no lower-case letter, too short. */
+    @ParameterizedTest
+    @ValueSource(strings = {"NoDigitHere#", "alllowercase1", "ALLUPPERCASE1", "Short#1"})
+    void weakPasswordIsRejectedWithValidationError(String password) {
         Map<String, Object> body = body(uniqueEmail("weak"));
-        body.put("password", "alllowercase1");
-        body.put("confirmPassword", "alllowercase1");
+        body.put("password", password);
+        body.put("confirmPassword", password);
 
         ResponseEntity<Map> response = http.postForEntity("/auth/register", body, Map.class);
 

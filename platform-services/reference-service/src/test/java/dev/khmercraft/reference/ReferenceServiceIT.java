@@ -3,11 +3,20 @@ package dev.khmercraft.reference;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import dev.khmercraft.messaging.EventTopology;
 import dev.khmercraft.test.AbstractIntegrationTest;
+import dev.khmercraft.test.contract.EventContract;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.AmqpAdmin;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpStatus;
@@ -24,6 +33,12 @@ class ReferenceServiceIT extends AbstractIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    AmqpAdmin amqpAdmin;
+
+    @Autowired
+    RabbitTemplate rabbitTemplate;
+
     @DynamicPropertySource
     static void schemaProperties(DynamicPropertyRegistry properties) {
         properties.add("spring.flyway.schemas", () -> "reference_service");
@@ -37,6 +52,23 @@ class ReferenceServiceIT extends AbstractIntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).contains("\"status\":\"UP\"");
+    }
+
+    @Test
+    void thePublishedEventMatchesTheContract() {
+        EventContract contract = EventContract.load();
+        Queue queue = new Queue("test.event-contract");
+        amqpAdmin.declareQueue(queue);
+        amqpAdmin.declareBinding(
+                BindingBuilder.bind(queue).to(EventTopology.eventsExchange()).with("#"));
+
+        http.postForEntity("/reference/ping", null, Map.class);
+
+        Message message = rabbitTemplate.receive(queue.getName(), 10_000);
+        assertThat(message).isNotNull();
+        assertThat(contract.violations(new String(message.getBody(), StandardCharsets.UTF_8))).isEmpty();
+        assertThat(EventContract.typesNamedIn(Path.of("src/main/java")))
+                .isEqualTo(contract.typesSentBy("reference-service"));
     }
 
     @Test

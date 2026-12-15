@@ -2,6 +2,7 @@ package dev.khmercraft.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
@@ -172,6 +173,80 @@ class GatewayRouteIT {
                 .uri("/mutation")
                 .cookie("khmercraft_access", "legacy-token")
                 .header("Origin", "https://attacker.example")
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    void allowsCookieMutationsFromTheConfiguredWebAppOrigin() {
+        webTestClient.post()
+                .uri("/auth/logout")
+                .cookie("khmercraft_access", "legacy-token")
+                .header("Origin", "http://localhost:4200")
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("Access-Control-Allow-Origin", "http://localhost:4200");
+
+        webTestClient.post()
+                .uri("/auth/logout")
+                .cookie("khmercraft_access", "legacy-token")
+                .header("Referer", "http://localhost:4200/account?tab=profile")
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void refusesCookieMutationsFromRefererSitesOutsideTheAllowlist() {
+        for (String referer : List.of(
+                "https://attacker.example/http://localhost:4200/",
+                "http://localhost:4200@attacker.example/",
+                "http://localhost:42000/",
+                "https://localhost:4200/")) {
+            clearRedisCounters();
+            webTestClient.post()
+                    .uri("/auth/logout")
+                    .cookie("khmercraft_access", "legacy-token")
+                    .header("Referer", referer)
+                    .exchange()
+                    .expectStatus().isForbidden();
+        }
+    }
+
+    @Test
+    void checksTheOriginWhenOnlyTheRefreshCookieIsLeft() {
+        // BUG-015: the access cookie lasts 15 minutes, the refresh cookie 7 days. Only requests without
+        // an Origin header reach this check from a foreign site; CORS refuses a foreign Origin earlier.
+        webTestClient.post()
+                .uri("/auth/refresh")
+                .cookie("khmercraft_refresh", "refresh-token")
+                .header("Referer", "https://attacker.example/page")
+                .exchange()
+                .expectStatus().isForbidden();
+        webTestClient.post()
+                .uri("/auth/refresh")
+                .cookie("khmercraft_refresh", "refresh-token")
+                .exchange()
+                .expectStatus().isForbidden();
+        clearRedisCounters();
+        webTestClient.post()
+                .uri("/auth/refresh")
+                .cookie("khmercraft_refresh", "refresh-token")
+                .header("Origin", "http://localhost:4200")
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void refusesCookieMutationsThatNameNoOrigin() {
+        webTestClient.post()
+                .uri("/auth/logout")
+                .cookie("khmercraft_access", "legacy-token")
+                .exchange()
+                .expectStatus().isForbidden();
+        webTestClient.post()
+                .uri("/auth/logout")
+                .cookie("khmercraft_access", "legacy-token")
+                .header("Origin", "null")
                 .exchange()
                 .expectStatus().isForbidden();
     }

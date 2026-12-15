@@ -1,0 +1,518 @@
+asyncapi: 3.0.0
+info:
+  title: KhmerCraft domain events
+  version: 1.0.0
+  description: |
+    Every event a KhmerCraft service publishes (spec §19.8, Appendix A). Events go through the
+    transactional outbox to the RabbitMQ topic exchange `kc.events`; the routing key is the event
+    type. Delivery is at least once and unordered, so a consumer de-duplicates on `id`.
+
+    Payloads are open: a producer may add an optional field, and a consumer ignores fields it does
+    not know. Renaming or removing a field, or changing its type, needs a new `.vN` type.
+
+    The tests hold the code to this file: a published event must match its schema and may not carry
+    an undocumented field, and a consumer must handle every example of the events it receives.
+defaultContentType: application/json
+
+channels:
+  events:
+    address: kc.events
+    description: Topic exchange for all domain events. The routing key equals the event type.
+    messages:
+      user.registered.v1:
+        $ref: '#/components/messages/user.registered.v1'
+      user.verified.v1:
+        $ref: '#/components/messages/user.verified.v1'
+      user.password.changed.v1:
+        $ref: '#/components/messages/user.password.changed.v1'
+      user.suspended.v1:
+        $ref: '#/components/messages/user.suspended.v1'
+      user.profile.updated.v1:
+        $ref: '#/components/messages/user.profile.updated.v1'
+      email.requested.v1:
+        $ref: '#/components/messages/email.requested.v1'
+      platform.reference.pinged.v1:
+        $ref: '#/components/messages/platform.reference.pinged.v1'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: kc.events
+          type: topic
+          durable: true
+          autoDelete: false
+
+operations:
+  authServiceSends:
+    action: send
+    x-service: auth-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/user.registered.v1'
+      - $ref: '#/channels/events/messages/user.verified.v1'
+      - $ref: '#/channels/events/messages/user.password.changed.v1'
+      - $ref: '#/channels/events/messages/user.suspended.v1'
+      - $ref: '#/channels/events/messages/user.profile.updated.v1'
+      - $ref: '#/channels/events/messages/email.requested.v1'
+  referenceServiceSends:
+    action: send
+    x-service: reference-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/platform.reference.pinged.v1'
+  notificationServiceReceives:
+    action: receive
+    x-service: notification-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/email.requested.v1'
+
+components:
+  messages:
+    user.registered.v1:
+      name: user.registered.v1
+      title: An account was created
+      summary: Published by password registration, seller registration and a first Google or Telegram sign-in.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: user.registered.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/UserRegisteredData'
+      examples:
+        - name: buyer
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f12
+            type: user.registered.v1
+            source: auth-service
+            subject: user/01937b3c-7d2e-7c3a-9a1f-000000000001
+            time: '2026-12-01T03:15:30.123456Z'
+            traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+            idempotencyKey: user:01937b3c-7d2e-7c3a-9a1f-000000000001:registered
+            version: 1
+            data:
+              userId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              email: buyer@example.com
+              name: Sokha Chan
+              role: BUYER
+              locale: en
+        - name: seller
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f13
+            type: user.registered.v1
+            source: auth-service
+            subject: user/01937b3c-7d2e-7c3a-9a1f-000000000002
+            time: '2026-12-01T03:16:00Z'
+            idempotencyKey: user:01937b3c-7d2e-7c3a-9a1f-000000000002:registered
+            version: 1
+            data:
+              userId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              email: seller@example.com
+              name: Dara Kim
+              role: SELLER
+              locale: en
+              sellerIntent:
+                storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
+                slug: angkor-silk-studio
+                storeName: Angkor Silk Studio
+                category: Weaving
+                description: null
+    user.verified.v1:
+      name: user.verified.v1
+      title: An email address was verified
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: user.verified.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/UserVerifiedData'
+      examples:
+        - name: verified
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f14
+            type: user.verified.v1
+            source: auth-service
+            subject: user/01937b3c-7d2e-7c3a-9a1f-000000000001
+            time: '2026-12-01T03:20:00Z'
+            idempotencyKey: user:01937b3c-7d2e-7c3a-9a1f-000000000001:verified
+            version: 1
+            data:
+              userId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              email: buyer@example.com
+    user.password.changed.v1:
+      name: user.password.changed.v1
+      title: A password was changed or reset
+      summary: All sessions of the account were revoked in the same transaction.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: user.password.changed.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/UserPasswordChangedData'
+      examples:
+        - name: changed
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f15
+            type: user.password.changed.v1
+            source: auth-service
+            subject: user/01937b3c-7d2e-7c3a-9a1f-000000000001
+            time: '2026-12-01T04:00:00Z'
+            idempotencyKey: user:01937b3c-7d2e-7c3a-9a1f-000000000001:password-changed:v2
+            version: 1
+            data:
+              userId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              email: buyer@example.com
+    user.suspended.v1:
+      name: user.suspended.v1
+      title: An admin suspended an account
+      summary: Reactivation has no event (Q-54).
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: user.suspended.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/UserSuspendedData'
+      examples:
+        - name: withReason
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f16
+            type: user.suspended.v1
+            source: auth-service
+            subject: user/01937b3c-7d2e-7c3a-9a1f-000000000001
+            time: '2026-12-01T05:00:00Z'
+            idempotencyKey: user:01937b3c-7d2e-7c3a-9a1f-000000000001:suspended:3
+            version: 1
+            data:
+              userId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              reason: Spam listings
+              byUserId: 01937b3c-7d2e-7c3a-9a1f-000000000009
+    user.profile.updated.v1:
+      name: user.profile.updated.v1
+      title: Profile fields changed
+      summary: Names the changed fields only; the new values are not in the event.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: user.profile.updated.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/UserProfileUpdatedData'
+      examples:
+        - name: nameAndPhone
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f17
+            type: user.profile.updated.v1
+            source: auth-service
+            subject: user/01937b3c-7d2e-7c3a-9a1f-000000000001
+            time: '2026-12-01T06:00:00Z'
+            version: 1
+            data:
+              userId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              changed:
+                - name
+                - phone
+    email.requested.v1:
+      name: email.requested.v1
+      title: A service asks for an email to be sent
+      summary: >-
+        Any service may publish it. `variables` can hold a one-time code or a reset link, so neither
+        producer nor consumer may log it.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: email.requested.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/EmailRequestedData'
+      examples:
+        - name: verifyEmail
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f18
+            type: email.requested.v1
+            source: auth-service
+            subject: user/01937b3c-7d2e-7c3a-9a1f-000000000001
+            time: '2026-12-01T03:15:30Z'
+            idempotencyKey: user:01937b3c-7d2e-7c3a-9a1f-000000000001:email:verify-email
+            version: 1
+            data:
+              template: verify-email
+              to: verify@example.com
+              locale: en
+              variables:
+                name: Sokha Chan
+                code: '123456'
+                expiresInMinutes: 10
+        - name: passwordReset
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f19
+            type: email.requested.v1
+            source: auth-service
+            subject: user/01937b3c-7d2e-7c3a-9a1f-000000000001
+            time: '2026-12-01T03:40:00Z'
+            idempotencyKey: user:01937b3c-7d2e-7c3a-9a1f-000000000001:email:password-reset
+            version: 1
+            data:
+              template: password-reset
+              to: reset-link@example.com
+              locale: en
+              variables:
+                name: Sokha Chan
+                resetUrl: http://localhost:4200/reset-password?token=example
+                expiresInMinutes: 30
+    platform.reference.pinged.v1:
+      name: platform.reference.pinged.v1
+      title: The reference service was pinged
+      summary: Smoke event that proves the outbox and tracing path (P0). It carries no business meaning.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: platform.reference.pinged.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ReferencePingedData'
+      examples:
+        - name: ping
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f20
+            type: platform.reference.pinged.v1
+            source: reference-service
+            subject: reference-ping/01937b3c-7d2e-7c3a-9a1f-000000000004
+            time: '2026-12-01T03:00:00Z'
+            idempotencyKey: reference-ping:01937b3c-7d2e-7c3a-9a1f-000000000004
+            version: 1
+            data:
+              id: 01937b3c-7d2e-7c3a-9a1f-000000000004
+              occurredAt: '2026-12-01T03:00:00Z'
+
+  schemas:
+    EventEnvelope:
+      type: object
+      description: Appendix A envelope. An absent optional field is omitted, never null.
+      required: [id, type, source, subject, time, version, data]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUIDv7. The de-duplication key; a redelivery keeps it.
+        type:
+          type: string
+          maxLength: 120
+          pattern: '^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+\.v[1-9][0-9]{0,3}$'
+        source:
+          type: string
+          minLength: 1
+          description: Producing service.
+        subject:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{0,79}/.+$'
+          description: '`<aggregateType>/<aggregateId>`'
+        time:
+          type: string
+          format: date-time
+          description: When the state change was recorded, ISO-8601 UTC.
+        traceparent:
+          type: string
+          pattern: '^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
+          description: W3C trace context of the originating request. Omitted when untraced.
+        idempotencyKey:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Business key of the fact. Omitted when the producer has none.
+        version:
+          type: integer
+          minimum: 1
+          description: Equals the `.vN` suffix of `type`.
+        data:
+          type: object
+
+    UserRegisteredData:
+      type: object
+      required: [userId, email, name, role, locale]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        role:
+          type: string
+          enum: [BUYER, SELLER, ADMIN]
+        locale:
+          type: string
+          minLength: 1
+        sellerIntent:
+          $ref: '#/components/schemas/SellerIntent'
+
+    SellerIntent:
+      type: object
+      description: The store a new seller asked for. Present only on seller registration (Q-26).
+      required: [storeId, slug, storeName, category, description]
+      properties:
+        storeId:
+          type: string
+          format: uuid
+          description: Id the store must be created with; the registration response already returned it.
+        slug:
+          type: string
+          minLength: 1
+        storeName:
+          type: string
+        category:
+          type: string
+        description:
+          type: [string, 'null']
+
+    UserVerifiedData:
+      type: object
+      required: [userId, email]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+
+    UserPasswordChangedData:
+      type: object
+      required: [userId, email]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+
+    UserSuspendedData:
+      type: object
+      required: [userId, reason, byUserId]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        reason:
+          type: [string, 'null']
+          maxLength: 300
+        byUserId:
+          type: string
+          format: uuid
+          description: The admin who suspended the account.
+
+    UserProfileUpdatedData:
+      type: object
+      required: [userId, changed]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        changed:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [name, phone, locale, avatarMediaId]
+
+    EmailRequestedData:
+      type: object
+      required: [template, to, locale, variables]
+      properties:
+        template:
+          type: string
+          enum: [verify-email, password-reset]
+        to:
+          type: string
+          format: email
+        locale:
+          type: string
+          minLength: 1
+        variables:
+          type: object
+          description: Values for the template. Secret; never log.
+      allOf:
+        - if:
+            properties:
+              template:
+                const: verify-email
+          then:
+            properties:
+              variables:
+                $ref: '#/components/schemas/VerifyEmailVariables'
+        - if:
+            properties:
+              template:
+                const: password-reset
+          then:
+            properties:
+              variables:
+                $ref: '#/components/schemas/PasswordResetVariables'
+
+    VerifyEmailVariables:
+      type: object
+      required: [name, code, expiresInMinutes]
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+        expiresInMinutes:
+          type: integer
+          minimum: 1
+
+    PasswordResetVariables:
+      type: object
+      required: [name, resetUrl, expiresInMinutes]
+      properties:
+        name:
+          type: string
+        resetUrl:
+          type: string
+          format: uri
+        expiresInMinutes:
+          type: integer
+          minimum: 1
+
+    ReferencePingedData:
+      type: object
+      required: [id, occurredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time

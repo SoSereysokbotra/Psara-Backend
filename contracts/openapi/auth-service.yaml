@@ -1,0 +1,2217 @@
+openapi: 3.1.0
+info:
+  title: KhmerCraft Auth Service
+  description: |
+    Authentication, profile, address book, wishlist and admin user management.
+
+    **Path families.** Every auth operation is served on its legacy path (`/auth/**`, `/api/auth/**`) and on the additive `/api/v1/auth/**` alias (C-1). The admin and address/wishlist operations likewise appear on their legacy path and their `/api/v1` alias.
+
+    **Sessions.** Login, verify-email and refresh set the httpOnly `khmercraft_access` (15 min) and `khmercraft_refresh` (7 days) cookies; the bodies of login/verify-email also echo the JWT under both `token` and `accessToken` (§19.6). Refuse to treat the cookie and the body token as different credentials — they are the same JWT.
+
+    **Errors.** The legacy envelope `{error:{code,message,details?}}` is used for `/auth/**` and `/api/**` except `/api/v1/**`, which answers RFC 9457 problem+json with the same `code` (ADR-0019). A `404` means missing *or* not owned; `403` means authenticated but wrong role (A-7); `422 VALIDATION_ERROR` lists field errors. Every code is stable and documented on its operation.
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: KhmerCraft API gateway
+tags:
+- name: Admin users
+  description: "Admin-only user management (spec §9 row 60, §20.13). Requires the\
+    \ ADMIN role on /api/admin and its /api/v1 alias."
+- name: Authentication
+  description: "Registration, verification, session and credential flows (spec §20.1).\
+    \ Served on /auth, /api/auth and /api/v1/auth."
+- name: Infrastructure
+  description: Verification keys and service metadata.
+- name: Wishlist
+  description: "The caller's wishlist (spec §9 row 24, §20.16). Every operation is\
+    \ idempotent and scoped to the caller."
+- name: Address book
+  description: "The caller's own addresses (spec §20.16). Every lookup is scoped to\
+    \ the caller, so a foreign address is 404 (A-7)."
+- name: Profile
+  description: "The caller's own profile (spec §20.1, §20.16)."
+paths:
+  /api/wishlist/merge:
+    post:
+      tags:
+      - Wishlist
+      summary: Merge a local wishlist
+      description: "200 {merged:number} counting only newly created entries; the request\
+        \ is deduplicated and capped at 200 ids. Errors: 422 VALIDATION_ERROR."
+      operationId: merge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistMergeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MergedResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/wishlist/merge:
+    post:
+      tags:
+      - Wishlist
+      summary: Merge a local wishlist
+      description: "200 {merged:number} counting only newly created entries; the request\
+        \ is deduplicated and capped at 200 ids. Errors: 422 VALIDATION_ERROR."
+      operationId: merge_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistMergeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MergedResponse"
+      security:
+      - bearerAuth: []
+  /api/wishlist:
+    get:
+      tags:
+      - Wishlist
+      summary: List the caller's wishlist
+      description: "200 {items:[{productId,addedAt}]}, newest first (Q-53: the §19.6\
+        \ product summary arrives with catalog-service in P2)."
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Wishlist
+      summary: Add a product to the wishlist
+      description: "201 {added:true}; adding an already-listed product is not an error\
+        \ (idempotent). Errors: 422 VALIDATION_ERROR."
+      operationId: add
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistAddRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddedResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/wishlist:
+    get:
+      tags:
+      - Wishlist
+      summary: List the caller's wishlist
+      description: "200 {items:[{productId,addedAt}]}, newest first (Q-53: the §19.6\
+        \ product summary arrives with catalog-service in P2)."
+      operationId: list_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Wishlist
+      summary: Add a product to the wishlist
+      description: "201 {added:true}; adding an already-listed product is not an error\
+        \ (idempotent). Errors: 422 VALIDATION_ERROR."
+      operationId: add_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistAddRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddedResponse"
+      security:
+      - bearerAuth: []
+  /api/auth/verify-email:
+    post:
+      tags:
+      - Authentication
+      summary: Verify the emailed code and start the session
+      description: "Public. Marks the account verified, starts the session (both cookies,\
+        \ JWT echoed as token and accessToken) and appends user.verified.v1. A code\
+        \ is spent after five attempts (AUTH-10). Errors: 400 INVALID_CODE, 422 VALIDATION_ERROR,\
+        \ 429 RATE_LIMITED."
+      operationId: verify
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+      security: []
+  /api/v1/auth/verify-email:
+    post:
+      tags:
+      - Authentication
+      summary: Verify the emailed code and start the session
+      description: "Public. Marks the account verified, starts the session (both cookies,\
+        \ JWT echoed as token and accessToken) and appends user.verified.v1. A code\
+        \ is spent after five attempts (AUTH-10). Errors: 400 INVALID_CODE, 422 VALIDATION_ERROR,\
+        \ 429 RATE_LIMITED."
+      operationId: verify_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+      security: []
+  /auth/verify-email:
+    post:
+      tags:
+      - Authentication
+      summary: Verify the emailed code and start the session
+      description: "Public. Marks the account verified, starts the session (both cookies,\
+        \ JWT echoed as token and accessToken) and appends user.verified.v1. A code\
+        \ is spent after five attempts (AUTH-10). Errors: 400 INVALID_CODE, 422 VALIDATION_ERROR,\
+        \ 429 RATE_LIMITED."
+      operationId: verify_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+      security: []
+  /api/v1/auth/reset-password:
+    post:
+      tags:
+      - Authentication
+      summary: Reset the password with an emailed token
+      description: "Public. Spends the single-use token, bumps users.token_version\
+        \ (so earlier access tokens answer 401 TOKEN_STALE), revokes every refresh\
+        \ family and appends user.password.changed.v1. Returns 200 {message} and no\
+        \ session. Errors: 400 INVALID_RESET_TOKEN, 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: resetPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /api/auth/reset-password:
+    post:
+      tags:
+      - Authentication
+      summary: Reset the password with an emailed token
+      description: "Public. Spends the single-use token, bumps users.token_version\
+        \ (so earlier access tokens answer 401 TOKEN_STALE), revokes every refresh\
+        \ family and appends user.password.changed.v1. Returns 200 {message} and no\
+        \ session. Errors: 400 INVALID_RESET_TOKEN, 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: resetPassword_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /auth/reset-password:
+    post:
+      tags:
+      - Authentication
+      summary: Reset the password with an emailed token
+      description: "Public. Spends the single-use token, bumps users.token_version\
+        \ (so earlier access tokens answer 401 TOKEN_STALE), revokes every refresh\
+        \ family and appends user.password.changed.v1. Returns 200 {message} and no\
+        \ session. Errors: 400 INVALID_RESET_TOKEN, 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: resetPassword_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /api/auth/resend-code:
+    post:
+      tags:
+      - Authentication
+      summary: Resend the verification code
+      description: "Public. Always 200 {message}, byte-identical for unknown, already\
+        \ verified and known addresses, so it cannot be used for enumeration. A new\
+        \ code replaces any previous one. Errors: 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: resend
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendCodeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /auth/resend-code:
+    post:
+      tags:
+      - Authentication
+      summary: Resend the verification code
+      description: "Public. Always 200 {message}, byte-identical for unknown, already\
+        \ verified and known addresses, so it cannot be used for enumeration. A new\
+        \ code replaces any previous one. Errors: 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: resend_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendCodeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /api/v1/auth/resend-code:
+    post:
+      tags:
+      - Authentication
+      summary: Resend the verification code
+      description: "Public. Always 200 {message}, byte-identical for unknown, already\
+        \ verified and known addresses, so it cannot be used for enumeration. A new\
+        \ code replaces any previous one. Errors: 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: resend_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendCodeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /api/auth/register-seller:
+    post:
+      tags:
+      - Authentication
+      summary: Register a seller account
+      description: "Public. Creates a SELLER, or upgrades an active BUYER whose password\
+        \ matches, and starts the session (both cookies, JWT echoed as token and accessToken).\
+        \ store is the requested store: its id is final, its slug may gain a suffix\
+        \ when store-service creates the store (Q-26, Q-58). Appends user.registered.v1\
+        \ with the seller intent; a new account also gets a verification email. Errors:\
+        \ 401 INVALID_CREDENTIALS (existing buyer, wrong password), 409 EMAIL_IN_USE,\
+        \ 422 VALIDATION_ERROR, 423 ACCOUNT_LOCKED, 429 RATE_LIMITED."
+      operationId: registerSeller
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterSellerRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterSellerResponse"
+      security: []
+  /auth/register-seller:
+    post:
+      tags:
+      - Authentication
+      summary: Register a seller account
+      description: "Public. Creates a SELLER, or upgrades an active BUYER whose password\
+        \ matches, and starts the session (both cookies, JWT echoed as token and accessToken).\
+        \ store is the requested store: its id is final, its slug may gain a suffix\
+        \ when store-service creates the store (Q-26, Q-58). Appends user.registered.v1\
+        \ with the seller intent; a new account also gets a verification email. Errors:\
+        \ 401 INVALID_CREDENTIALS (existing buyer, wrong password), 409 EMAIL_IN_USE,\
+        \ 422 VALIDATION_ERROR, 423 ACCOUNT_LOCKED, 429 RATE_LIMITED."
+      operationId: registerSeller_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterSellerRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterSellerResponse"
+      security: []
+  /api/v1/auth/register-seller:
+    post:
+      tags:
+      - Authentication
+      summary: Register a seller account
+      description: "Public. Creates a SELLER, or upgrades an active BUYER whose password\
+        \ matches, and starts the session (both cookies, JWT echoed as token and accessToken).\
+        \ store is the requested store: its id is final, its slug may gain a suffix\
+        \ when store-service creates the store (Q-26, Q-58). Appends user.registered.v1\
+        \ with the seller intent; a new account also gets a verification email. Errors:\
+        \ 401 INVALID_CREDENTIALS (existing buyer, wrong password), 409 EMAIL_IN_USE,\
+        \ 422 VALIDATION_ERROR, 423 ACCOUNT_LOCKED, 429 RATE_LIMITED."
+      operationId: registerSeller_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterSellerRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterSellerResponse"
+      security: []
+  /api/auth/register:
+    post:
+      tags:
+      - Authentication
+      summary: Register a buyer account
+      description: "Public. Starts no session: the account must verify its email first\
+        \ (§19.6). Appends user.registered.v1 and email.requested.v1 in the same transaction.\
+        \ Errors: 409 EMAIL_IN_USE, 422 VALIDATION_ERROR (strict schema), 429 RATE_LIMITED."
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+      security: []
+  /auth/register:
+    post:
+      tags:
+      - Authentication
+      summary: Register a buyer account
+      description: "Public. Starts no session: the account must verify its email first\
+        \ (§19.6). Appends user.registered.v1 and email.requested.v1 in the same transaction.\
+        \ Errors: 409 EMAIL_IN_USE, 422 VALIDATION_ERROR (strict schema), 429 RATE_LIMITED."
+      operationId: register_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+      security: []
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Authentication
+      summary: Register a buyer account
+      description: "Public. Starts no session: the account must verify its email first\
+        \ (§19.6). Appends user.registered.v1 and email.requested.v1 in the same transaction.\
+        \ Errors: 409 EMAIL_IN_USE, 422 VALIDATION_ERROR (strict schema), 429 RATE_LIMITED."
+      operationId: register_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+      security: []
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Authentication
+      summary: Rotate the session from the refresh cookie
+      description: "Reads the khmercraft_refresh cookie, rotates both cookies and\
+        \ returns 200 {message,user} with no token in the body (§20.1). Presenting\
+        \ an already rotated token is treated as theft: the whole token family is\
+        \ revoked (AUTH-7, AUTH-8). Errors: 401 INVALID_REFRESH_TOKEN (missing, unknown,\
+        \ expired, reused or inactive account)."
+      operationId: refresh
+      parameters:
+      - name: khmercraft_refresh
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshResponse"
+      security: []
+  /auth/refresh:
+    post:
+      tags:
+      - Authentication
+      summary: Rotate the session from the refresh cookie
+      description: "Reads the khmercraft_refresh cookie, rotates both cookies and\
+        \ returns 200 {message,user} with no token in the body (§20.1). Presenting\
+        \ an already rotated token is treated as theft: the whole token family is\
+        \ revoked (AUTH-7, AUTH-8). Errors: 401 INVALID_REFRESH_TOKEN (missing, unknown,\
+        \ expired, reused or inactive account)."
+      operationId: refresh_1
+      parameters:
+      - name: khmercraft_refresh
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshResponse"
+      security: []
+  /api/auth/refresh:
+    post:
+      tags:
+      - Authentication
+      summary: Rotate the session from the refresh cookie
+      description: "Reads the khmercraft_refresh cookie, rotates both cookies and\
+        \ returns 200 {message,user} with no token in the body (§20.1). Presenting\
+        \ an already rotated token is treated as theft: the whole token family is\
+        \ revoked (AUTH-7, AUTH-8). Errors: 401 INVALID_REFRESH_TOKEN (missing, unknown,\
+        \ expired, reused or inactive account)."
+      operationId: refresh_2
+      parameters:
+      - name: khmercraft_refresh
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshResponse"
+      security: []
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Authentication
+      summary: Sign out
+      description: "Public and idempotent. Revokes the presented refresh cookie's\
+        \ whole family, denylists the presented access token's jti and always answers\
+        \ 200 {message} with both cookies cleared. Missing or unverifiable credentials\
+        \ are not an error. No documented error response."
+      operationId: logout
+      parameters:
+      - name: khmercraft_refresh
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /api/auth/logout:
+    post:
+      tags:
+      - Authentication
+      summary: Sign out
+      description: "Public and idempotent. Revokes the presented refresh cookie's\
+        \ whole family, denylists the presented access token's jti and always answers\
+        \ 200 {message} with both cookies cleared. Missing or unverifiable credentials\
+        \ are not an error. No documented error response."
+      operationId: logout_1
+      parameters:
+      - name: khmercraft_refresh
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /auth/logout:
+    post:
+      tags:
+      - Authentication
+      summary: Sign out
+      description: "Public and idempotent. Revokes the presented refresh cookie's\
+        \ whole family, denylists the presented access token's jti and always answers\
+        \ 200 {message} with both cookies cleared. Missing or unverifiable credentials\
+        \ are not an error. No documented error response."
+      operationId: logout_2
+      parameters:
+      - name: khmercraft_refresh
+        in: cookie
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Sign in
+      description: "Public. Returns the §19.6 auth success body (the JWT under both\
+        \ token and accessToken) plus the khmercraft_access and khmercraft_refresh\
+        \ cookies. Failed passwords follow BR-51: the fifth consecutive failure locks\
+        \ the account and answers 423 even with the correct password. Errors: 401\
+        \ INVALID_CREDENTIALS (incl. expectedRole mismatch, AUTH-6), 403 ACCOUNT_INACTIVE,\
+        \ 403 EMAIL_NOT_VERIFIED, 422 VALIDATION_ERROR, 423 ACCOUNT_LOCKED, 429 RATE_LIMITED."
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+      security: []
+  /api/auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Sign in
+      description: "Public. Returns the §19.6 auth success body (the JWT under both\
+        \ token and accessToken) plus the khmercraft_access and khmercraft_refresh\
+        \ cookies. Failed passwords follow BR-51: the fifth consecutive failure locks\
+        \ the account and answers 423 even with the correct password. Errors: 401\
+        \ INVALID_CREDENTIALS (incl. expectedRole mismatch, AUTH-6), 403 ACCOUNT_INACTIVE,\
+        \ 403 EMAIL_NOT_VERIFIED, 422 VALIDATION_ERROR, 423 ACCOUNT_LOCKED, 429 RATE_LIMITED."
+      operationId: login_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+      security: []
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Sign in
+      description: "Public. Returns the §19.6 auth success body (the JWT under both\
+        \ token and accessToken) plus the khmercraft_access and khmercraft_refresh\
+        \ cookies. Failed passwords follow BR-51: the fifth consecutive failure locks\
+        \ the account and answers 423 even with the correct password. Errors: 401\
+        \ INVALID_CREDENTIALS (incl. expectedRole mismatch, AUTH-6), 403 ACCOUNT_INACTIVE,\
+        \ 403 EMAIL_NOT_VERIFIED, 422 VALIDATION_ERROR, 423 ACCOUNT_LOCKED, 429 RATE_LIMITED."
+      operationId: login_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+      security: []
+  /api/v1/auth/forgot-password:
+    post:
+      tags:
+      - Authentication
+      summary: Request a password reset link
+      description: "Public. Always 200 {message}: the same body is returned for known\
+        \ and unknown addresses and the response is padded to a fixed floor so timing\
+        \ does not reveal existence (AUTH-11, Q-44). No resetToken is echoed (A-16).\
+        \ Errors: 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: forgotPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /api/auth/forgot-password:
+    post:
+      tags:
+      - Authentication
+      summary: Request a password reset link
+      description: "Public. Always 200 {message}: the same body is returned for known\
+        \ and unknown addresses and the response is padded to a fixed floor so timing\
+        \ does not reveal existence (AUTH-11, Q-44). No resetToken is echoed (A-16).\
+        \ Errors: 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: forgotPassword_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /auth/forgot-password:
+    post:
+      tags:
+      - Authentication
+      summary: Request a password reset link
+      description: "Public. Always 200 {message}: the same body is returned for known\
+        \ and unknown addresses and the response is padded to a fixed floor so timing\
+        \ does not reveal existence (AUTH-11, Q-44). No resetToken is echoed (A-16).\
+        \ Errors: 422 VALIDATION_ERROR, 429 RATE_LIMITED."
+      operationId: forgotPassword_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security: []
+  /api/addresses/{id}/default:
+    post:
+      tags:
+      - Address book
+      summary: Make an address the default
+      description: "200 address, exactly one default at a time. Errors: 404 ADDRESS_NOT_FOUND."
+      operationId: setDefault
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/addresses/{id}/default:
+    post:
+      tags:
+      - Address book
+      summary: Make an address the default
+      description: "200 address, exactly one default at a time. Errors: 404 ADDRESS_NOT_FOUND."
+      operationId: setDefault_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+      security:
+      - bearerAuth: []
+  /api/addresses:
+    get:
+      tags:
+      - Address book
+      summary: List the caller's addresses
+      description: "200 {addresses:[...]}, default first then oldest."
+      operationId: list_2
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressesResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Address book
+      summary: Create an address
+      description: "201 address. The first address becomes the default automatically;\
+        \ creating one clears the previous default. Errors: 409 ADDRESS_LIMIT (max\
+        \ 20 active), 422 VALIDATION_ERROR."
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/addresses:
+    get:
+      tags:
+      - Address book
+      summary: List the caller's addresses
+      description: "200 {addresses:[...]}, default first then oldest."
+      operationId: list_3
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressesResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Address book
+      summary: Create an address
+      description: "201 address. The first address becomes the default automatically;\
+        \ creating one clears the previous default. Errors: 409 ADDRESS_LIMIT (max\
+        \ 20 active), 422 VALIDATION_ERROR."
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Profile
+      summary: Read the caller's profile
+      description: "Returns 200 {user} with the §19.6 projection plus locale and avatarMediaId;\
+        \ the password hash, token version and counters never appear. Errors: 401\
+        \ (missing or invalid token), 401 TOKEN_STALE."
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Profile
+      summary: Update the caller's profile
+      description: "Applies only the provided fields (name, phone, locale, avatarMediaId);\
+        \ rejects email and any unknown field, and re-checks the caller's token version.\
+        \ Appends user.profile.updated.v1. Errors: 401 TOKEN_STALE, 422 VALIDATION_ERROR."
+      operationId: update
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+  /auth/me:
+    get:
+      tags:
+      - Profile
+      summary: Read the caller's profile
+      description: "Returns 200 {user} with the §19.6 projection plus locale and avatarMediaId;\
+        \ the password hash, token version and counters never appear. Errors: 401\
+        \ (missing or invalid token), 401 TOKEN_STALE."
+      operationId: me_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Profile
+      summary: Update the caller's profile
+      description: "Applies only the provided fields (name, phone, locale, avatarMediaId);\
+        \ rejects email and any unknown field, and re-checks the caller's token version.\
+        \ Appends user.profile.updated.v1. Errors: 401 TOKEN_STALE, 422 VALIDATION_ERROR."
+      operationId: update_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+  /api/auth/me:
+    get:
+      tags:
+      - Profile
+      summary: Read the caller's profile
+      description: "Returns 200 {user} with the §19.6 projection plus locale and avatarMediaId;\
+        \ the password hash, token version and counters never appear. Errors: 401\
+        \ (missing or invalid token), 401 TOKEN_STALE."
+      operationId: me_2
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Profile
+      summary: Update the caller's profile
+      description: "Applies only the provided fields (name, phone, locale, avatarMediaId);\
+        \ rejects email and any unknown field, and re-checks the caller's token version.\
+        \ Appends user.profile.updated.v1. Errors: 401 TOKEN_STALE, 422 VALIDATION_ERROR."
+      operationId: update_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/auth/change-password:
+    patch:
+      tags:
+      - Authentication
+      summary: Change the caller's password
+      description: "Requires a BUYER or SELLER session (ADMIN is 403 FORBIDDEN). Rejects\
+        \ the current password and the last three used ones (§9 row 38), records the\
+        \ outgoing hash, bumps the token version and revokes every other session;\
+        \ the caller continues on freshly rotated cookies (Q-48). Errors: 400 WRONG_PASSWORD,\
+        \ 401 TOKEN_STALE, 403 ACCOUNT_INACTIVE, 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: changePassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security:
+      - bearerAuth: []
+  /auth/change-password:
+    patch:
+      tags:
+      - Authentication
+      summary: Change the caller's password
+      description: "Requires a BUYER or SELLER session (ADMIN is 403 FORBIDDEN). Rejects\
+        \ the current password and the last three used ones (§9 row 38), records the\
+        \ outgoing hash, bumps the token version and revokes every other session;\
+        \ the caller continues on freshly rotated cookies (Q-48). Errors: 400 WRONG_PASSWORD,\
+        \ 401 TOKEN_STALE, 403 ACCOUNT_INACTIVE, 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: changePassword_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security:
+      - bearerAuth: []
+  /api/auth/change-password:
+    patch:
+      tags:
+      - Authentication
+      summary: Change the caller's password
+      description: "Requires a BUYER or SELLER session (ADMIN is 403 FORBIDDEN). Rejects\
+        \ the current password and the last three used ones (§9 row 38), records the\
+        \ outgoing hash, bumps the token version and revokes every other session;\
+        \ the caller continues on freshly rotated cookies (Q-48). Errors: 400 WRONG_PASSWORD,\
+        \ 401 TOKEN_STALE, 403 ACCOUNT_INACTIVE, 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: changePassword_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+      security:
+      - bearerAuth: []
+  /api/admin/users/{userId}/status:
+    patch:
+      tags:
+      - Admin users
+      summary: Change a user's status
+      description: "200 {user}. A change bumps the target's token version and revokes\
+        \ every refresh family, so the user's live access token answers 401 TOKEN_STALE\
+        \ (ADMIN-1, BR-53); a suspension appends user.suspended.v1. Repeating the\
+        \ current status is a no-op. Errors: 403 FORBIDDEN, 404 USER_NOT_FOUND, 422\
+        \ VALIDATION_ERROR."
+      operationId: changeStatus
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/admin/users/{userId}/status:
+    patch:
+      tags:
+      - Admin users
+      summary: Change a user's status
+      description: "200 {user}. A change bumps the target's token version and revokes\
+        \ every refresh family, so the user's live access token answers 401 TOKEN_STALE\
+        \ (ADMIN-1, BR-53); a suspension appends user.suspended.v1. Repeating the\
+        \ current status is a no-op. Errors: 403 FORBIDDEN, 404 USER_NOT_FOUND, 422\
+        \ VALIDATION_ERROR."
+      operationId: changeStatus_1
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/addresses/{id}:
+    delete:
+      tags:
+      - Address book
+      summary: Delete an address
+      description: "204 with no body (soft delete). Deleting the default promotes\
+        \ the oldest remaining address. Errors: 404 ADDRESS_NOT_FOUND."
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No content
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Address book
+      summary: Update an address
+      description: "200 address. Errors: 404 ADDRESS_NOT_FOUND (missing or another\
+        \ user's), 422 VALIDATION_ERROR."
+      operationId: update_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressUpdateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+      security:
+      - bearerAuth: []
+  /api/addresses/{id}:
+    delete:
+      tags:
+      - Address book
+      summary: Delete an address
+      description: "204 with no body (soft delete). Deleting the default promotes\
+        \ the oldest remaining address. Errors: 404 ADDRESS_NOT_FOUND."
+      operationId: delete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No content
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Address book
+      summary: Update an address
+      description: "200 address. Errors: 404 ADDRESS_NOT_FOUND (missing or another\
+        \ user's), 422 VALIDATION_ERROR."
+      operationId: update_4
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressUpdateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/users/me/wishlist:
+    get:
+      tags:
+      - Wishlist
+      summary: List the caller's wishlist
+      description: "200 {items:[{productId,addedAt}]}, newest first (Q-53: the §19.6\
+        \ product summary arrives with catalog-service in P2)."
+      operationId: list_4
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/auth/telegram/callback:
+    get:
+      tags:
+      - Authentication
+      summary: Telegram OAuth callback
+      description: "Public. Accepts an OIDC id_token or code, verifies it against\
+        \ the provider JWKS (cached 1 h, one cache-busting refetch on failure) and\
+        \ 302s to the web app with both session cookies; any failure 302s to /login?oauthError=telegram\
+        \ without cookies."
+      operationId: telegramCallback
+      parameters:
+      - name: id_token
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /api/auth/telegram/callback:
+    get:
+      tags:
+      - Authentication
+      summary: Telegram OAuth callback
+      description: "Public. Accepts an OIDC id_token or code, verifies it against\
+        \ the provider JWKS (cached 1 h, one cache-busting refetch on failure) and\
+        \ 302s to the web app with both session cookies; any failure 302s to /login?oauthError=telegram\
+        \ without cookies."
+      operationId: telegramCallback_1
+      parameters:
+      - name: id_token
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /auth/telegram/callback:
+    get:
+      tags:
+      - Authentication
+      summary: Telegram OAuth callback
+      description: "Public. Accepts an OIDC id_token or code, verifies it against\
+        \ the provider JWKS (cached 1 h, one cache-busting refetch on failure) and\
+        \ 302s to the web app with both session cookies; any failure 302s to /login?oauthError=telegram\
+        \ without cookies."
+      operationId: telegramCallback_2
+      parameters:
+      - name: id_token
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /api/auth/telegram:
+    get:
+      tags:
+      - Authentication
+      summary: Start Telegram sign-in
+      description: "Public. 302 to Telegram with a signed, expiring state. Errors:\
+        \ 503 OAUTH_NOT_CONFIGURED when Telegram credentials are absent."
+      operationId: telegram
+      parameters:
+      - name: returnUrl
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /auth/telegram:
+    get:
+      tags:
+      - Authentication
+      summary: Start Telegram sign-in
+      description: "Public. 302 to Telegram with a signed, expiring state. Errors:\
+        \ 503 OAUTH_NOT_CONFIGURED when Telegram credentials are absent."
+      operationId: telegram_1
+      parameters:
+      - name: returnUrl
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /api/v1/auth/telegram:
+    get:
+      tags:
+      - Authentication
+      summary: Start Telegram sign-in
+      description: "Public. 302 to Telegram with a signed, expiring state. Errors:\
+        \ 503 OAUTH_NOT_CONFIGURED when Telegram credentials are absent."
+      operationId: telegram_2
+      parameters:
+      - name: returnUrl
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /api/auth/google/callback:
+    get:
+      tags:
+      - Authentication
+      summary: Google OAuth callback
+      description: "Public. On success 302 to the web app with both session cookies;\
+        \ on any failure 302 to /login?oauthError=google without cookies (never a\
+        \ 4xx/5xx body). A tampered, expired or cross-provider state is rejected."
+      operationId: googleCallback
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /auth/google/callback:
+    get:
+      tags:
+      - Authentication
+      summary: Google OAuth callback
+      description: "Public. On success 302 to the web app with both session cookies;\
+        \ on any failure 302 to /login?oauthError=google without cookies (never a\
+        \ 4xx/5xx body). A tampered, expired or cross-provider state is rejected."
+      operationId: googleCallback_1
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /api/v1/auth/google/callback:
+    get:
+      tags:
+      - Authentication
+      summary: Google OAuth callback
+      description: "Public. On success 302 to the web app with both session cookies;\
+        \ on any failure 302 to /login?oauthError=google without cookies (never a\
+        \ 4xx/5xx body). A tampered, expired or cross-provider state is rejected."
+      operationId: googleCallback_2
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /api/v1/auth/google:
+    get:
+      tags:
+      - Authentication
+      summary: Start Google sign-in
+      description: "Public. 302 to Google with a signed, expiring state and the same-origin\
+        \ returnUrl (default /). Errors: 503 OAUTH_NOT_CONFIGURED when Google credentials\
+        \ are absent."
+      operationId: google
+      parameters:
+      - name: returnUrl
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /api/auth/google:
+    get:
+      tags:
+      - Authentication
+      summary: Start Google sign-in
+      description: "Public. 302 to Google with a signed, expiring state and the same-origin\
+        \ returnUrl (default /). Errors: 503 OAUTH_NOT_CONFIGURED when Google credentials\
+        \ are absent."
+      operationId: google_1
+      parameters:
+      - name: returnUrl
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /auth/google:
+    get:
+      tags:
+      - Authentication
+      summary: Start Google sign-in
+      description: "Public. 302 to Google with a signed, expiring state and the same-origin\
+        \ returnUrl (default /). Errors: 503 OAUTH_NOT_CONFIGURED when Google credentials\
+        \ are absent."
+      operationId: google_2
+      parameters:
+      - name: returnUrl
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect
+      security: []
+  /api/admin/users:
+    get:
+      tags:
+      - Admin users
+      summary: List users
+      description: "200 {users,total,page,limit,totalPages}: 1-based page, default\
+        \ limit 20 (max 100), newest first, totalPages minimum 1. search is case-insensitive\
+        \ over name and email; role and status are strict §19.2 enums. Errors: 403\
+        \ FORBIDDEN (not ADMIN), 422 VALIDATION_ERROR."
+      operationId: users
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - BUYER
+          - SELLER
+          - ADMIN
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserListResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/admin/users:
+    get:
+      tags:
+      - Admin users
+      summary: List users
+      description: "200 {users,total,page,limit,totalPages}: 1-based page, default\
+        \ limit 20 (max 100), newest first, totalPages minimum 1. search is case-insensitive\
+        \ over name and email; role and status are strict §19.2 enums. Errors: 403\
+        \ FORBIDDEN (not ADMIN), 422 VALIDATION_ERROR."
+      operationId: users_1
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - BUYER
+          - SELLER
+          - ADMIN
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserListResponse"
+      security:
+      - bearerAuth: []
+  /.well-known/jwks.json:
+    get:
+      tags:
+      - Infrastructure
+      summary: Publish the access-token signing key
+      description: "Public. The RS256 public key as a JWK set (kid = RFC 7638 thumbprint,\
+        \ no private parameters) with Cache-Control: public, max-age=300. Verifiers\
+        \ pin RS256, select by kid and refetch on an unknown kid (SECURITY_ARCHITECTURE\
+        \ §13)."
+      operationId: jwks
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security: []
+  /api/wishlist/{productId}:
+    delete:
+      tags:
+      - Wishlist
+      summary: Remove a product from the wishlist
+      description: "204 with no body, also when the product was not listed (idempotent).\
+        \ Errors: 422 VALIDATION_ERROR for a malformed product id."
+      operationId: remove
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No content
+      security:
+      - bearerAuth: []
+  /api/v1/wishlist/{productId}:
+    delete:
+      tags:
+      - Wishlist
+      summary: Remove a product from the wishlist
+      description: "204 with no body, also when the product was not listed (idempotent).\
+        \ Errors: 422 VALIDATION_ERROR for a malformed product id."
+      operationId: remove_1
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No content
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    WishlistMergeRequest:
+      type: object
+      properties:
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          minItems: 0
+      required:
+      - productIds
+    MergedResponse:
+      type: object
+      properties:
+        merged:
+          type: integer
+          format: int32
+    WishlistAddRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+      required:
+      - productId
+    AddedResponse:
+      type: object
+      properties:
+        added:
+          type: boolean
+    VerifyEmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        code:
+          type: string
+          minLength: 1
+          pattern: "\\d{6}"
+    AuthSuccessResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        user:
+          $ref: "#/components/schemas/AuthUser"
+        token:
+          type: string
+        accessToken:
+          type: string
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        emailVerified:
+          type: boolean
+    ResetPasswordRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 256
+          minLength: 0
+        password:
+          type: string
+          maxLength: 72
+          minLength: 8
+          pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*$"
+        confirmPassword:
+          type: string
+          minLength: 1
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+    ResendCodeRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+    RegisterSellerRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 2
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 72
+          minLength: 8
+          pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*$"
+        confirmPassword:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 8
+        storeName:
+          type: string
+          maxLength: 120
+          minLength: 2
+        category:
+          type: string
+          maxLength: 80
+          minLength: 2
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+    RegisterSellerResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        user:
+          $ref: "#/components/schemas/AuthUser"
+        token:
+          type: string
+        accessToken:
+          type: string
+        store:
+          $ref: "#/components/schemas/Store"
+    Store:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        storeName:
+          type: string
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 2
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 72
+          minLength: 8
+          pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*$"
+        confirmPassword:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 8
+    RegisterResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        email:
+          type: string
+    RefreshResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        emailVerified:
+          type: boolean
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 200
+          minLength: 0
+        expectedRole:
+          type: string
+          pattern: BUYER|SELLER|ADMIN
+    ForgotPasswordRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+    AddressResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        fullName:
+          type: string
+        phone:
+          type: string
+        province:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        note:
+          type: string
+        isDefault:
+          type: boolean
+    AddressRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 60
+          minLength: 0
+        fullName:
+          type: string
+          maxLength: 120
+          minLength: 2
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 6
+        province:
+          type: string
+          maxLength: 80
+          minLength: 2
+        city:
+          type: string
+          maxLength: 80
+          minLength: 2
+        address:
+          type: string
+          maxLength: 300
+          minLength: 4
+        note:
+          type: string
+          maxLength: 300
+          minLength: 0
+        isDefault:
+          type: boolean
+    ProfileUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 2
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 8
+        locale:
+          type: string
+          pattern: en|km
+        avatarMediaId:
+          type: string
+          format: uuid
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        emailVerified:
+          type: boolean
+        locale:
+          type: string
+        avatarMediaId:
+          type: string
+          format: uuid
+    UserResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserProfile"
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 72
+          minLength: 0
+        newPassword:
+          type: string
+          maxLength: 72
+          minLength: 8
+          pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*$"
+        confirmPassword:
+          type: string
+          minLength: 1
+    AdminUserStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+        reason:
+          type: string
+          maxLength: 300
+          minLength: 0
+      required:
+      - status
+    AddressUpdateRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 60
+          minLength: 1
+        fullName:
+          type: string
+          maxLength: 120
+          minLength: 2
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 6
+        province:
+          type: string
+          maxLength: 80
+          minLength: 2
+        city:
+          type: string
+          maxLength: 80
+          minLength: 2
+        address:
+          type: string
+          maxLength: 300
+          minLength: 4
+        note:
+          type: string
+          maxLength: 300
+          minLength: 0
+        isDefault:
+          type: boolean
+    WishlistItemResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        addedAt:
+          type: string
+          format: date-time
+    WishlistResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WishlistItemResponse"
+    AdminUserListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserProfile"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    AddressesResponse:
+      type: object
+      properties:
+        addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/AddressResponse"
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: The access token returned by login/verify-email/refresh.
+      scheme: bearer
+      bearerFormat: JWT
+    sessionCookie:
+      type: apiKey
+      description: httpOnly access-token cookie set by the session endpoints.
+      name: khmercraft_access
+      in: cookie

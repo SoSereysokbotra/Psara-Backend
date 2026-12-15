@@ -1,0 +1,19 @@
+{
+  "message": "Seller account created successfully",
+  "user": {
+    "id": "01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f12",
+    "name": "Sokha Chan",
+    "email": "sokha@example.com",
+    "phone": "+85512345678",
+    "role": "SELLER",
+    "status": "ACTIVE",
+    "emailVerified": false
+  },
+  "token": "<jwt>",
+  "accessToken": "<jwt>",
+  "store": {
+    "id": "01937b3c-8a10-7b21-8c4d-5e6f70819203",
+    "slug": "angkor-silk-studio",
+    "storeName": "Angkor Silk Studio"
+  }
+}

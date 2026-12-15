@@ -50,6 +50,28 @@ public class EmailVerificationCode {
         return new EmailVerificationCode(id, userId, codeHash, expiresAt);
     }
 
+    /** BR-54: a code is unusable after 10 minutes. */
+    public boolean isExpiredAt(Instant now) {
+        return !expiresAt.isAfter(now);
+    }
+
+    /** BR-54: after 5 attempts the code is burned and the client must request a new one (AUTH-10). */
+    public boolean isExhausted() {
+        return attempts >= VerificationCodes.MAX_ATTEMPTS;
+    }
+
+    public void recordFailedAttempt() {
+        this.attempts++;
+    }
+
+    /**
+     * A used code must not work again (BUG-010). Expiring the row keeps it the newest one, so an
+     * older unexpired code cannot become current in its place.
+     */
+    public void consume(Instant now) {
+        this.expiresAt = now;
+    }
+
     @PrePersist
     void onCreate() {
         if (createdAt == null) {

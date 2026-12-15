@@ -72,6 +72,8 @@ The physical schema is defined once, in the specification. Use this map to find 
 | Service | Tables | Spec location |
 |---|---|---|
 | auth | `users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_codes`, `user_addresses`, `wishlist_items`, `oauth_accounts` | §6.2 auth-service |
+| auth | `password_history` (`id`, `user_id` → `users` cascade, `password_hash` BCrypt, `created_at`; index `(user_id, created_at DESC)`) — **addition not in §6.2**, owner-approved 2026-12-10 for the §9 row 38 reuse rule; keeps the 3 newest previous hashes per user (Q-47) | `V3__password_history.sql` |
+| auth | `users.locale` (`VARCHAR(10) NOT NULL DEFAULT 'en'`) and `users.avatar_media_id`; `user_addresses.label` (`VARCHAR(60)`) and `user_addresses.deleted_at` (`TIMESTAMPTZ`) with `ix_address_user_active (user_id) WHERE deleted_at IS NULL` — **additions not in §6.2** required by §20.16's profile/address contracts and §9 row 37's soft delete (Q-52) | `V4__profile_and_address_book.sql` |
 | store | `stores`, `seller_applications`, `store_categories`, `store_subcategories`, `store_collections`, `store_collection_products`, `warehouses` | §6.2 store-service |
 | store | `store_hours` | §21.8 |
 | store | `store_followers` — **not created in v1**, no follow feature exists (Q-07) | §21.8 |

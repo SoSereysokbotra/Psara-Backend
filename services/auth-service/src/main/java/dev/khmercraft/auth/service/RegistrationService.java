@@ -1,25 +1,17 @@
 package dev.khmercraft.auth.service;
 
 import dev.khmercraft.auth.api.RegisterRequest;
-import dev.khmercraft.auth.domain.EmailVerificationCode;
 import dev.khmercraft.auth.domain.User;
 import dev.khmercraft.auth.domain.UserRole;
-import dev.khmercraft.auth.domain.VerificationCodes;
-import dev.khmercraft.auth.repo.EmailVerificationCodeRepository;
 import dev.khmercraft.auth.repo.UserRepository;
 import dev.khmercraft.common.api.error.PlatformException;
 import dev.khmercraft.common.domain.ErrorCode;
-import dev.khmercraft.common.domain.IdGenerator;
 import dev.khmercraft.messaging.outbox.Outbox;
 import dev.khmercraft.messaging.outbox.OutboxMessage;
-import java.time.Clock;
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,37 +24,35 @@ import org.springframework.transaction.annotation.Transactional;
 public class RegistrationService {
 
     private static final String USER_REGISTERED = "user.registered.v1";
-    private static final String EMAIL_REQUESTED = "email.requested.v1";
-    private static final String VERIFY_EMAIL_TEMPLATE = "verify-email";
 
     // TODO(decision): no registration request field supplies a locale (§19.5) and users has no locale
     // column yet. Default applied: "en", the documented template default. See open-questions Q-38.
     private static final String DEFAULT_LOCALE = "en";
 
     private final UserRepository userRepository;
-    private final EmailVerificationCodeRepository verificationCodeRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final IdGenerator idGenerator;
-    private final Clock clock;
+    private final AccountCreator accountCreator;
+    private final RateLimiter rateLimiter;
     private final Outbox outbox;
 
     public RegistrationService(
             UserRepository userRepository,
-            EmailVerificationCodeRepository verificationCodeRepository,
-            PasswordEncoder passwordEncoder,
-            IdGenerator idGenerator,
-            Clock clock,
+            AccountCreator accountCreator,
+            RateLimiter rateLimiter,
             Outbox outbox) {
         this.userRepository = userRepository;
-        this.verificationCodeRepository = verificationCodeRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.idGenerator = idGenerator;
-        this.clock = clock;
+        this.accountCreator = accountCreator;
+        this.rateLimiter = rateLimiter;
         this.outbox = outbox;
     }
 
+    /** Spec §8.6: registration is limited to 10 requests per hour per client IP. */
     @Transactional
-    public Registered register(RegisterRequest request) {
+    public Registered register(RegisterRequest request, String ip) {
+        RateLimiter.Decision decision = rateLimiter.consume(
+                RateLimiter.Group.REGISTRATION, RateLimiter.scope(ip, null));
+        if (!decision.allowed()) {
+            throw new RateLimitedException(decision.retryAfterSeconds());
+        }
         String name = normalizeName(request.name());
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         String phone = normalizePhone(request.phone());
@@ -70,43 +60,18 @@ public class RegistrationService {
             throw validationError("confirmPassword", "Passwords do not match");
         }
         if (userRepository.findByEmailIgnoreCase(email).isPresent()) {
-            throw emailInUse();
+            throw AccountCreator.emailInUse();
         }
 
-        UUID userId = idGenerator.nextId();
-        User user = User.newAccount(
-                userId, name, email, passwordEncoder.encode(request.password()), UserRole.BUYER, phone);
-        try {
-            // Flush now so a concurrent duplicate surfaces as 409 instead of a late 500.
-            userRepository.saveAndFlush(user);
-        } catch (DataIntegrityViolationException e) {
-            throw emailInUse();
-        }
-
-        Instant expiresAt = clock.instant().plus(VerificationCodes.TTL);
-        String code = VerificationCodes.generate();
-        verificationCodeRepository.save(
-                EmailVerificationCode.issue(idGenerator.nextId(), userId, VerificationCodes.hash(code), expiresAt));
-
+        User user = accountCreator.create(name, email, request.password(), phone, UserRole.BUYER);
         outbox.append(new OutboxMessage(
                 "user",
-                userId,
+                user.getId(),
                 USER_REGISTERED,
-                new UserRegistered(userId, user.getEmail(), user.getName(), user.getRole().name(), DEFAULT_LOCALE),
-                "user:" + userId + ":registered"));
-        // TODO(decision): §20.1 documents 503 EMAIL_NOT_CONFIGURED, while delivery is asynchronous
-        // through notification-service (P1-T17). Default applied: always append the email request and
-        // return 201; revisit the 503 when the consumer ships. See open-questions Q-39.
-        outbox.append(new OutboxMessage(
-                "user",
-                userId,
-                EMAIL_REQUESTED,
-                new EmailRequested(
-                        VERIFY_EMAIL_TEMPLATE,
-                        user.getEmail(),
-                        DEFAULT_LOCALE,
-                        Map.of("name", user.getName(), "code", code, "expiresInMinutes", VerificationCodes.TTL.toMinutes())),
-                "user:" + userId + ":email:verify"));
+                new UserRegistered(
+                        user.getId(), user.getEmail(), user.getName(), user.getRole().name(), DEFAULT_LOCALE),
+                "user:" + user.getId() + ":registered"));
+        accountCreator.requestVerification(user);
 
         return new Registered(user.getEmail());
     }
@@ -131,10 +96,6 @@ public class RegistrationService {
         Map<String, String> details = new LinkedHashMap<>();
         details.put(field, message);
         return new PlatformException(ErrorCode.VALIDATION_ERROR, "Validation failed", details);
-    }
-
-    private static PlatformException emailInUse() {
-        return new PlatformException(ErrorCode.EMAIL_IN_USE, "Email is already registered");
     }
 
     public record Registered(String email) {

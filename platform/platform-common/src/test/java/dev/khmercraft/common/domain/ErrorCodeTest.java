@@ -23,6 +23,7 @@ class ErrorCodeTest {
     @Test
     void mapsDocumentedCodesToTheirCanonicalStatuses() {
         assertThat(ErrorCode.INVALID_CODE.httpStatus()).isEqualTo(400);
+        assertThat(ErrorCode.WRONG_PASSWORD.httpStatus()).isEqualTo(400);
         assertThat(ErrorCode.INVALID_CREDENTIALS.httpStatus()).isEqualTo(401);
         assertThat(ErrorCode.ACCOUNT_INACTIVE.httpStatus()).isEqualTo(403);
         assertThat(ErrorCode.FORBIDDEN.httpStatus()).isEqualTo(403);

@@ -62,23 +62,23 @@ Rules:
 
 | Status | Meaning | Examples |
 |---:|---|---|
-| 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED` |
+| 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED`, `WRONG_PASSWORD` (change-password, §20.1; P1-T9) |
 | 401 | no/invalid token, or credentials failed | `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `TOKEN_STALE` |
 | 403 | authenticated, wrong role, or inactive/unverified account | `ACCOUNT_INACTIVE`, `EMAIL_NOT_VERIFIED`, `FORBIDDEN` (wrong role; platform-security, Q-28) |
-| 404 | missing **or** not owned | `ORDER_NOT_FOUND`, `STORE_NOT_FOUND`, `PRODUCT_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `ORDER_ITEM_NOT_FOUND` |
+| 404 | missing **or** not owned | `ORDER_NOT_FOUND`, `STORE_NOT_FOUND`, `PRODUCT_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `ORDER_ITEM_NOT_FOUND`, `ADDRESS_NOT_FOUND`, `USER_NOT_FOUND` |
 | 409 | domain conflict | `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `ILLEGAL_TRANSITION`, `ALREADY_IN_STATUS`, `ALREADY_REVIEWED`, `ORDER_NOT_DELIVERED`, `PRODUCT_IN_OPEN_ORDERS`, `SLUG_TAKEN`, `EMAIL_IN_USE`, `ALREADY_REPLIED`, `ORDER_NOT_PAYABLE`, `CASE_CLOSED`, `MEDIA_IN_USE`, `ADDRESS_LIMIT` |
 | 413/415 | upload rejected | `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
 | 422 | validation | `VALIDATION_ERROR` |
 | 423 | locked | `ACCOUNT_LOCKED` |
 | 429 | rate limited | `RATE_LIMITED` (+ `Retry-After`) |
 | 500 | unexpected | `INTERNAL_ERROR` (no detail leakage) |
-| 502/503 | dependency failure / feature unavailable | `PAYWAY_REQUEST_FAILED`, `PAYMENT_UNAVAILABLE`, `EMAIL_NOT_CONFIGURED`, `OAUTH_NOT_CONFIGURED`, `KHQR_NOT_SET_UP` |
+| 502/503 | dependency failure / feature unavailable | `PAYWAY_REQUEST_FAILED`, `PAYMENT_UNAVAILABLE`, `EMAIL_NOT_CONFIGURED`, `OAUTH_NOT_CONFIGURED`, `KHQR_NOT_SET_UP`, `UPSTREAM_UNAVAILABLE` (gateway; Q-61) |
 
 ---
 
 ## 4. Gateway routing and the rewrite hot spots
 
-Routes are matched **longest prefix first**. Two families are easy to get wrong and are covered by contract tests.
+Routes are matched **longest prefix first**. auth-service paths are routed since P1-T22, behind a switch and without a rewrite (Q-60). Two families are easy to get wrong and are covered by contract tests.
 
 **`/api/sellers/**` splits across five services:**
 
@@ -139,12 +139,14 @@ Recording a change to any of these requires an ADR and a frontend coordination n
 
 ## 6. OpenAPI and client generation
 
-- `springdoc-openapi` per service; `/v3/api-docs` and `/swagger-ui` are **non-production only** (spec §20.14).
+- `springdoc-openapi` per service; `/v3/api-docs` and `/swagger-ui` are **non-production only** (spec §20.14). Both are off by default in the service configuration; a non-production environment opts in with `API_DOCS_ENABLED=true` (and `SWAGGER_UI_ENABLED=true`).
 - The gateway aggregates docs for convenience; the aggregated doc is not a contract — the per-service export is.
 - Tags per bounded context; every operation documents: auth requirement, idempotency header, error codes with examples, and whether it is legacy, `/api/v1`, or both.
 - Exports are committed to `contracts/openapi/`. The CI diff fails a breaking change (removed path, removed/renamed field, narrowed type, new required request field, changed status) unless the PR carries `breaking-api`.
+- The export is generated from the running service, not hand-written: `OPENAPI_CONTRACT_EXPORT=true ./mvnw -pl services/auth-service -am verify -Dit.test=OpenApiContractIT -Dtest=NoSuchUnitTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false -Djacoco.skip=true` rewrites `contracts/openapi/auth-service.yaml`. Without that variable the same test compares the committed file with the served `/v3/api-docs` document and fails when they differ, so a controller change cannot land without its contract. `servers` is replaced by the gateway URL (it would otherwise carry the random test port); paths, operations, schemas and descriptions are compared. springdoc assumes `200` for a `ResponseEntity` handler, so any other success status needs `@ApiResponse`; `successStatusesFollowTheSpec` pins those operations.
+- Golden response fixtures live in `contracts/fixtures/<service>/` and are asserted field by field against live responses (key sets and JSON types, values ignored). `contracts/fixtures/auth/` covers every auth response shape: register, register-seller, session, refresh, message, profile, address, address list, wishlist list/add/merge, admin user list, JWKS and both error envelopes.
 - TypeScript client generation from the aggregated spec is permitted once the contract is stable; it never becomes the source of truth.
-- Async contracts (events) live in `contracts/asyncapi/` as JSON Schema; producers validate before publish and consumers validate in tests.
+- Async contracts (events) live in `contracts/asyncapi/khmercraft-events.yaml` as JSON Schema inside an AsyncAPI document; producer and consumer tests check against it (`EVENT_AND_SAGA_DESIGN.md` §13).
 
 ---
 

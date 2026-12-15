@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class GatewayProperties {
 
     private List<String> allowedOrigins = new ArrayList<>(List.of("http://localhost:4200"));
+    private boolean trustProxy;
     private int globalRateLimit = 300;
     private Duration globalRateWindow = Duration.ofMinutes(15);
     private int fallbackRateLimit = 20;
@@ -20,6 +21,14 @@ public class GatewayProperties {
 
     public void setAllowedOrigins(List<String> allowedOrigins) {
         this.allowedOrigins = List.copyOf(allowedOrigins);
+    }
+
+    public boolean isTrustProxy() {
+        return trustProxy;
+    }
+
+    public void setTrustProxy(boolean trustProxy) {
+        this.trustProxy = trustProxy;
     }
 
     public int getGlobalRateLimit() {

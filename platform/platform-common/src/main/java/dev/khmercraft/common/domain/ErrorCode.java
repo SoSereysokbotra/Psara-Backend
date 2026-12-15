@@ -8,6 +8,8 @@ public enum ErrorCode {
     CANNOT_EDIT(400),
     SHIFT_ALREADY_OPEN(400),
     PAYMENT_REQUIRED(400),
+    /** Change-password with a wrong current password (spec §20.1); added by P1-T9. */
+    WRONG_PASSWORD(400),
     INVALID_CREDENTIALS(401),
     INVALID_REFRESH_TOKEN(401),
     TOKEN_STALE(401),
@@ -20,6 +22,10 @@ public enum ErrorCode {
     PRODUCT_NOT_FOUND(404),
     CART_ITEM_NOT_FOUND(404),
     ORDER_ITEM_NOT_FOUND(404),
+    /** Address book, owner-scoped: a foreign or missing address is 404 (spec §20.16, A-7). */
+    ADDRESS_NOT_FOUND(404),
+    /** Admin user management: an unknown user id is 404 (spec §20.13, P1-T14). */
+    USER_NOT_FOUND(404),
     INSUFFICIENT_STOCK(409),
     OUT_OF_STOCK(409),
     ILLEGAL_TRANSITION(409),
@@ -44,7 +50,9 @@ public enum ErrorCode {
     PAYMENT_UNAVAILABLE(503),
     EMAIL_NOT_CONFIGURED(503),
     OAUTH_NOT_CONFIGURED(503),
-    KHQR_NOT_SET_UP(503);
+    KHQR_NOT_SET_UP(503),
+    /** The gateway could not get an answer from the service behind it. Not in spec §19.5; see Q-61. */
+    UPSTREAM_UNAVAILABLE(503);
 
     private final int httpStatus;
 

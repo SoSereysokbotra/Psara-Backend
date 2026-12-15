@@ -135,10 +135,9 @@ Each gate is signed off in the phase file that closes it, with evidence pasted i
 
 ### G1 — Identity ready (closes M1 / P1)
 - All §22.2 `AUTH-1 … AUTH-12` tests green.
-- 100% of active users can log in through the new service (scripted replay against anonymised hashes).
 - Refresh rotation and reuse detection proven.
-- The legacy stack accepts tokens minted by `auth-service` (token bridge).
-- Login p95 not worse than the legacy baseline.
+- A verifier with no shared secret accepts tokens minted by `auth-service` (token bridge contract).
+- Moved to the identity cutover by [ADR-0023](../decisions/ADR-0023-legacy-checks-at-identity-cutover.md): login replay for 100% of migrated users, tokens accepted by the legacy app, login p95 against the legacy baseline.
 
 ### G2 — Read parity (closes M2 / P2, P3, P7-media)
 - `CAT-1 … CAT-10` and `STORE-1 … STORE-4`, `MEDIA-1 … MEDIA-5` green.

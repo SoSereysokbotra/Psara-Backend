@@ -1,0 +1,8 @@
+{
+  "type": "https://khmercraft.com/errors/invalid-credentials",
+  "title": "Invalid credentials",
+  "status": 401,
+  "detail": "Invalid email or password",
+  "instance": "/api/v1/wishlist",
+  "code": "INVALID_CREDENTIALS"
+}

@@ -60,6 +60,20 @@ public final class TestJwtFactory {
         return SIGNING_KEY.toPublicJWK();
     }
 
+    /**
+     * The fixture private key as a PEM PKCS#8 document, for services that sign tokens (auth-service).
+     * It is generated in memory per JVM and never used outside tests.
+     */
+    public static String privateKeyPem() {
+        try {
+            String base64 = java.util.Base64.getMimeEncoder(64, "\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII))
+                    .encodeToString(SIGNING_KEY.toRSAPrivateKey().getEncoded());
+            return "-----BEGIN PRIVATE KEY-----\n" + base64 + "\n-----END PRIVATE KEY-----";
+        } catch (JOSEException exception) {
+            throw new IllegalStateException("Could not export in-memory test signing key", exception);
+        }
+    }
+
     private static RSAKey generateSigningKey() {
         try {
             return new RSAKeyGenerator(2048).keyID(UUID.randomUUID().toString()).generate();

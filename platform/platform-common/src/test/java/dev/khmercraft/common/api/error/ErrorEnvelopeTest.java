@@ -163,13 +163,14 @@ class ErrorEnvelopeTest {
         EnumMap<ErrorCode, Integer> statuses = new EnumMap<>(ErrorCode.class);
         addStatuses(statuses, 400, ErrorCode.INVALID_CODE, ErrorCode.INVALID_RESET_TOKEN,
                 ErrorCode.CART_EMPTY, ErrorCode.CANNOT_EDIT, ErrorCode.SHIFT_ALREADY_OPEN,
-                ErrorCode.PAYMENT_REQUIRED);
+                ErrorCode.PAYMENT_REQUIRED, ErrorCode.WRONG_PASSWORD);
         addStatuses(statuses, 401, ErrorCode.INVALID_CREDENTIALS, ErrorCode.INVALID_REFRESH_TOKEN,
                 ErrorCode.TOKEN_STALE);
         addStatuses(statuses, 403, ErrorCode.ACCOUNT_INACTIVE, ErrorCode.EMAIL_NOT_VERIFIED,
                 ErrorCode.FORBIDDEN);
         addStatuses(statuses, 404, ErrorCode.ORDER_NOT_FOUND, ErrorCode.STORE_NOT_FOUND,
-                ErrorCode.PRODUCT_NOT_FOUND, ErrorCode.CART_ITEM_NOT_FOUND, ErrorCode.ORDER_ITEM_NOT_FOUND);
+                ErrorCode.PRODUCT_NOT_FOUND, ErrorCode.CART_ITEM_NOT_FOUND, ErrorCode.ORDER_ITEM_NOT_FOUND,
+                ErrorCode.ADDRESS_NOT_FOUND, ErrorCode.USER_NOT_FOUND);
         addStatuses(statuses, 409, ErrorCode.INSUFFICIENT_STOCK, ErrorCode.OUT_OF_STOCK,
                 ErrorCode.ILLEGAL_TRANSITION, ErrorCode.ALREADY_IN_STATUS, ErrorCode.ALREADY_REVIEWED,
                 ErrorCode.ORDER_NOT_DELIVERED, ErrorCode.PRODUCT_IN_OPEN_ORDERS, ErrorCode.SLUG_TAKEN,
@@ -183,7 +184,8 @@ class ErrorEnvelopeTest {
         addStatuses(statuses, 500, ErrorCode.INTERNAL_ERROR);
         addStatuses(statuses, 502, ErrorCode.PAYWAY_REQUEST_FAILED);
         addStatuses(statuses, 503, ErrorCode.PAYMENT_UNAVAILABLE, ErrorCode.EMAIL_NOT_CONFIGURED,
-                ErrorCode.OAUTH_NOT_CONFIGURED, ErrorCode.KHQR_NOT_SET_UP);
+                ErrorCode.OAUTH_NOT_CONFIGURED, ErrorCode.KHQR_NOT_SET_UP,
+                ErrorCode.UPSTREAM_UNAVAILABLE);
         return Map.copyOf(statuses);
     }
 

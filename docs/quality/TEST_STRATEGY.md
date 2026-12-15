@@ -77,7 +77,7 @@ Two directions, both in CI:
 1. **Consumer-driven** (Pact or the tool chosen under Q-01). Minimum pairs: `web → gateway → catalog/store/order/payment`, `order → catalog`, `order → cart`, `order → payment`, `payment → order`, `notification` consumers. Providers verify in CI.
 2. **OpenAPI diff** on every PR: a breaking change (removed path, removed/renamed field, narrowed type, new required request field, changed status) fails unless the PR carries `breaking-api` and an ADR.
 
-**AsyncAPI**: every event has a JSON Schema in `contracts/asyncapi/`; producers validate before publish in tests, consumers validate on receive in tests and log-and-DLQ unknown-but-malformed payloads.
+**AsyncAPI**: every event has a JSON Schema in `contracts/asyncapi/khmercraft-events.yaml`. Producer tests check the messages they published, consumer tests handle every documented example (`EventContract` in `platform-test`; how to add an event: `EVENT_AND_SAGA_DESIGN.md` §13). A malformed payload is retried, then dead-lettered.
 
 **Golden fixtures**: the legacy shapes in [`../architecture/API_CONTRACT_STRATEGY.md`](../architecture/API_CONTRACT_STRATEGY.md) §5 are asserted field by field.
 

@@ -34,6 +34,11 @@
       <artifactId>spring-boot-starter-amqp</artifactId>
     </dependency>
     <dependency>
+      <!-- Logout jti denylist (spec §9 row 3); rate limits reuse it in P1-T16. -->
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-crypto</artifactId>
     </dependency>
@@ -52,6 +57,12 @@
     <dependency>
       <groupId>com.khmercraft</groupId>
       <artifactId>platform-observability</artifactId>
+    </dependency>
+    <dependency>
+      <!-- Contract surface (spec §20.14, API_CONTRACT_STRATEGY C-10): the committed
+           contracts/openapi/auth-service.yaml is exported from this document. -->
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>
@@ -75,6 +86,13 @@
     <dependency>
       <groupId>com.khmercraft</groupId>
       <artifactId>platform-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- The committed OpenAPI contract is YAML (C-10); the drift test compares it with
+           the served /v3/api-docs document. -->
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

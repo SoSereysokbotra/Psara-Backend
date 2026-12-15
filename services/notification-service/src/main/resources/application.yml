@@ -1,0 +1,58 @@
+server:
+  port: ${PORT:8083}
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${DB_NOTIFICATION_URL:jdbc:postgresql://localhost:5432/khmercraft}
+    username: ${DB_NOTIFICATION_USER:svc_notification}
+    password: ${DB_NOTIFICATION_PASSWORD:}
+    hikari:
+      maximum-pool-size: 4
+      connection-init-sql: SET search_path TO notification, public
+  flyway:
+    schemas: notification
+    default-schema: notification
+    create-schemas: true
+    placeholder-replacement: false
+    locations: classpath:db/platform,classpath:db/migration
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:khmercraft}
+    password: ${RABBITMQ_PASSWORD:}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
+        transport:
+          protocol: smtp
+
+khmercraft:
+  notification:
+    mail:
+      from: ${SMTP_FROM:no-reply@khmercraft.dev}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
