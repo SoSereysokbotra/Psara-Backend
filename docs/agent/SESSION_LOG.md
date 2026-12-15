@@ -1487,3 +1487,23 @@
 
 **State on exit**
 - build: green locally · phase: IN_PROGRESS, waiting for CI · G1 NOT MET · nothing pushed · handoff: written
+
+---
+
+## S052 — 2026-12-15 — Agent: Claude Code — P1 merged, CI green, phase closed
+
+**Documents read this session:** ADR-0022, `.github/workflows/ci.yml`, `PHASE-P1.md`, `PHASE-P2.md`, `BUGS.md`, `MISTAKES.md`; same working session as S051.
+
+**Done:**
+- With the owner's approval, squash-merged `feat/p1-auth-service` into `main` (`de4d47d`) and pushed. A gitleaks scan before the push flagged a test that builds a random key at run time; the text was rewritten, the scanner rules were not changed.
+- The first CI run failed on `UserTest` (BUG-020): two clock readings that are usually equal on Windows differ on Linux. Test made to fail everywhere, code fixed, pushed as `a779ce1`.
+- P1 set to `DONE`, G1 to `MET`, P2 to `READY`.
+
+**Verification:**
+- Full build in a Linux container: every module green. `ConfigServerIT` first failed because the container had no `git`; it passed once `git` was installed.
+- [CI run 49525983738](https://github.com/SoSereysokbotra/java-microservice/actions/runs/49525983738) on `a779ce1`: all jobs green (dependency review runs on pull requests only).
+
+**Not run:** the three legacy checks (ADR-0023), real OAuth providers, `TRUST_PROXY=true` behind a real proxy, a live drill after S049.
+
+**State on exit**
+- build: green, local and CI · phase: P1 DONE, P2 READY · G1 MET · pushed · handoff: written

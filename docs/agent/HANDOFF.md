@@ -1,21 +1,23 @@
 # HANDOFF — KhmerCraft (rewritten each session, AGENTS.md §7)
 
-> **Session:** S051 (S045–S050 the same day) · 2026-12-15 · Agent: Claude Code · Branch: `feat/p1-auth-service` (local only, nothing pushed)
+> **Session:** S052 (S045–S051 the same day) · 2026-12-15 · Agent: Claude Code · Branch: `main`, pushed
 
 ## 1. Phase state
 
-- **Current phase:** P1 — Edge and identity (`auth-service`), **IN_PROGRESS: 22/22 tasks and the completion report done; G1 waits for a green CI run**.
-- **Last completed task:** BUG-019 fixed, owner decisions recorded (ADR-0023, Q-50), P1 completion report written.
-- **Next exact action:** when the owner asks, squash-merge into `main`, push (ADR-0022) and check CI. If it is green, tick the last box in `PHASE-P1.md` §6, set P1 `DONE` and G1 `MET` in `PROGRESS.md`, and set P2 `READY`. Do not start P2 before that.
+- **Current phase:** none in progress. P1 is **DONE, G1 MET**; P2 — Catalog read path is **READY**.
+- **Last completed task:** P1 merged to `main` (`de4d47d`, `a779ce1`), CI green, phase closed.
+- **Next exact action:** when the owner asks to start P2, read `PHASE-P2.md`, claim it in `PROGRESS.md`, branch from `main`, and begin with P2-T1 (catalog Flyway migrations in a new `services/catalog-service`). P2-T4, P2-T14 and the G2 comparison need the legacy application or a product export; ask the owner for them early. Before any push to `main`, run the build in Linux and the gitleaks scan (MIS-015).
 
-## 2. Verification status (exact commands, real results — S051)
+## 2. Verification status (exact commands, real results — S051/S052)
 
-- `./mvnw verify` (full reactor, 13:31 min) -> **BUILD SUCCESS**, 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17. CI has not run on this branch.
+- `./mvnw verify` (full reactor, 13:31 min) -> **BUILD SUCCESS**, 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17. [CI run 49525983738](https://github.com/SoSereysokbotra/java-microservice/actions/runs/49525983738) on `a779ce1`: all jobs green. The same build also passed in a Linux container before the push.
 - `npx @asyncapi/cli@6.2.2 validate contracts/asyncapi/khmercraft-events.yaml` -> valid, 0 errors, 0 warnings, 1 note (AsyncAPI 3.1.0 exists).
 - `npx @redocly/cli@2.87.0 lint contracts/openapi/auth-service.yaml` -> valid, 86 warnings (S045; contract unchanged since) (72 `operation-4xx-response`, TD-012; 12 `operation-2xx-response`, the OAuth routes that only redirect).
 - G1 drills on live services from packaged jars, through the real auth route (S049, not repeated in S050): 49 of 49 checks passed. Four G1 boxes ticked in `PHASE-P1.md` §6.
 
-## 3. Files touched (S045–S051)
+## 3. Files touched (S045–S052)
+
+- S052: `User`, `UserTest` (BUG-020), `AuthJwtConfigurationTest` (scanner false alarm), P1 closing records.
 
 - S051: `GatewayErrorHandler`, `ErrorCode`, `UpstreamFailureIT`, gateway POM (BUG-019); `RegistrationIT` (AUTH-3); ADR-0023 and the gate documents; `USER_FLOWS.md` committed separately.
 

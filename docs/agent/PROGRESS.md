@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-15 — P0 closed, G0 MET; P1 tasks and completion report done; G1 waits for CI (S051)
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-15 — P0 and P1 closed, G0 and G1 MET; P2 READY (S052)
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
@@ -10,12 +10,12 @@
 | Field | Value |
 |---|---|
 | Project status | `IN PROGRESS` |
-| Current phase | `P1` |
-| Phase status | `IN_PROGRESS` (P1 claimed 2026-12-09; P0 is DONE with G0 MET) |
-| Last completed phase | P0 — Foundation and Platform (G0 MET, 2026-12-09) |
-| Current milestone | M1 Identity |
-| Next milestone gate | G1 |
-| Blocking issues | P1 closes when CI is green on `main` (nothing pushed yet); ISS-015 blocks the start of P3; ISS-012 mitigated by ADR-0021/TD-011 |
+| Current phase | none in progress; next is `P2` |
+| Phase status | P2 `READY` (P1 closed 2026-12-15) |
+| Last completed phase | P1 — Edge and Identity (G1 MET, 2026-12-15) |
+| Current milestone | M2 Read parity |
+| Next milestone gate | G2 |
+| Blocking issues | P2 can start, but P2-T4, P2-T14 and G2 need the legacy application or its data; ISS-015 blocks the start of P3; ISS-012 mitigated by ADR-0021/TD-011 |
 
 ---
 
@@ -26,8 +26,8 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | Phase | Name | Status | % | Gate | Verification command | Last verified |
 |---|---|---|---:|---|---|---|
 | P0 | Foundation and platform | DONE | 100 | G0 | `docker compose up` + `./mvnw -q verify` | 2026-12-09 (S024): 169 tests, 0 failures/errors/skips; G0 runtime drills green — trace gateway->service->DB in Tempo, deliberate 500 fired `High5xxErrorRate` with runbook, one-command rollback 18.5 s, 429 burst with `Retry-After` |
-| P1 | Edge and identity (`auth-service`) | IN_PROGRESS | 99 | G1 | `./mvnw -q -pl services/auth-service -am verify` (`test` skips `*IT`; use `verify`) | 2026-12-15 (S051): full reactor `./mvnw verify` 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17; BUILD SUCCESS |
-| P2 | Catalog read path | NOT STARTED | 0 | G2 | `./mvnw -q -pl services/catalog-service -am test` | — |
+| P1 | Edge and identity (`auth-service`) | DONE | 100 | G1 | `./mvnw -q -pl services/auth-service -am verify` (`test` skips `*IT`; use `verify`) | 2026-12-15 (S051): full reactor `./mvnw verify` 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17; BUILD SUCCESS; CI green on `a779ce1` |
+| P2 | Catalog read path | READY | 0 | G2 | `./mvnw -q -pl services/catalog-service -am test` | — |
 | P3 | Store read path | NOT STARTED | 0 | G2 | `./mvnw -q -pl services/store-service -am test` | — |
 | P4 | Cart | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/cart-service -am test` | — |
 | P5 | Orders | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/order-service -am test` | — |
@@ -47,7 +47,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | Gate | Milestone | Status | Evidence location | Signed by / date |
 |---|---|---|---|---|
 | G0 | M0 Foundation | MET | `PHASE-P0.md` §6 | Buffy, 2026-12-09 (S024) |
-| G1 | M1 Identity | NOT MET: only the CI run is missing (ADR-0023 moved the legacy checks) | `PHASE-P1.md` §6 | — |
+| G1 | M1 Identity | MET | `PHASE-P1.md` §6 (legacy checks moved to the cutover, ADR-0023) | Claude Code, 2026-12-15 (S052) |
 | G2 | M2 Read parity | NOT MET | `PHASE-P2.md` / `PHASE-P3.md` | — |
 | G3 | M3 Money safe | NOT MET | `PHASE-P5.md` / `PHASE-P6.md` | — |
 | G4 | M4 Seller complete | NOT MET | `PHASE-P9.md` §6 | — |
@@ -152,7 +152,7 @@ Docs updated: PHASE-P1, PHASE-P13, PROGRESS, HANDOFF, SESSION_LOG, TRACEABILITY,
   INFRASTRUCTURE_AND_DEPLOYMENT, DATA_MODEL, SERVICE_CATALOG
 Verification: ./mvnw verify -> BUILD SUCCESS, 454 tests, 0 failures/errors/skips, 13:31 min (S051, local);
   live drill through the gateway -> 49 of 49 (S049; the event contract and BUG-018/019 fixes came later and have automated tests only)
-Not yet verified: CI has not run on this work, because nothing has been pushed
+CI: green on main at a779ce1, GitHub Actions run 49525983738 (2026-12-15); the first run, on de4d47d, failed on BUG-020
 Handoff written: yes
 ```
 
@@ -175,10 +175,10 @@ Full register: [`ISSUES.md`](ISSUES.md).
 
 | Metric | Value |
 |---|---:|
-| Phases closed | 1 / 14 |
-| Milestone gates met | 1 / 7 |
-| Acceptance ids green | 0 / ~130 |
-| Services implemented | 0 / 19 |
+| Phases closed | 2 / 14 |
+| Milestone gates met | 2 / 7 |
+| Acceptance ids green | 11 / ~130 (AUTH-1…11; AUTH-12 half) |
+| Services implemented | 1 / 19 (auth-service; gateway, config-server, discovery-server and notification-service in part) |
 | Migrations applied | 4 (platform `V1`; auth `V2`, `V3`, `V4`; S036) |
 | Events wired | 6 published, 1 consumed / ~40 |
 | Open Q-entries | Q-01…Q-18, Q-23…Q-32, Q-34…Q-36, Q-38…Q-57 open; Q-33 and Q-37 answered |

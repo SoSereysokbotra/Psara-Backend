@@ -1,6 +1,6 @@
 # Phase P2 — Catalog Read Path (`catalog-service`)
 
-> **Status:** BLOCKED (P1) · **Milestone:** M2 · **Gate:** G2 · **Depends on:** P1 · **Effort:** ~12 person-weeks
+> **Status:** READY (P1 DONE 2026-12-15) · **Milestone:** M2 · **Gate:** G2 · **Depends on:** P1 · **Effort:** ~12 person-weeks
 > **Spec:** §5.3, §19.3 (BR-38…BR-45), §20.2, §21.2, §22.1 (P2), §22.2 (CAT)
 > **Services:** `catalog-service` (read side)
 

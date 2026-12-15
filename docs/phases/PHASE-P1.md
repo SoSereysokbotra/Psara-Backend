@@ -1,6 +1,6 @@
 # Phase P1 — Edge and Identity (`auth-service`)
 
-> **Status:** IN_PROGRESS (claimed 2026-12-09, S025) · **Milestone:** M1 · **Gate:** G1 · **Depends on:** P0 · **Effort:** ~18 person-weeks
+> **Status:** DONE (2026-12-15, G1 MET; claimed 2026-12-09, S025) · **Milestone:** M1 · **Gate:** G1 · **Depends on:** P0 · **Effort:** ~18 person-weeks
 > **Spec:** §5.1, §8, §19.2, §19.3 (BR-50…BR-56), §19.5, §19.6, §20.1, §20.16, §21.7, §22.1 (P1), §22.2 (AUTH)
 > **Services:** `auth-service`, `notification-service` (email templates only)
 
@@ -9,6 +9,8 @@
 ## 1. Objective
 
 Every other service depends on identity. When P1 closes, **every existing user can log in through the new stack**, tokens are valid at the gateway, and the legacy application still accepts them (token bridge). Nothing else may proceed until this is true.
+
+*Changed by [ADR-0023](../decisions/ADR-0023-legacy-checks-at-identity-cutover.md): the parts about existing users and the legacy application are checked at the identity cutover, and P2 may start before that.*
 
 ---
 
@@ -170,7 +172,7 @@ P0 gate complete (outbox, error renderer, security base, CI). Redis and Postgres
 - [x] OpenAPI committed; `/api/v1` aliases present; legacy shapes identical to §19.6. *(`OpenApiContractIT`; `AuthResponseContractIT` compares field names and JSON types with `contracts/fixtures/auth/`, which match §19.6; values are not compared.)*
 - *Moved by ADR-0023, no baseline exists:* login p95 ≤ legacy baseline. *(S047: p95 807 ms, p50 712 ms over 60 sequential logins on a developer laptop running the whole stack. No legacy baseline exists to compare. S048 repeat: p95 366 ms, p50 353 ms.)*
 - [x] Completion report appended; `PROGRESS.md` and `HANDOFF.md` updated. *(S051)*
-- [ ] CI green for this work on `main` (`DEFINITION_OF_DONE.md` §7: a local pass is not evidence). *Nothing has been pushed yet.*
+- [x] CI green for this work on `main` (`DEFINITION_OF_DONE.md` §7: a local pass is not evidence). *([CI run 49525983738](https://github.com/SoSereysokbotra/java-microservice/actions/runs/49525983738) on `a779ce1`; the first run, on `de4d47d`, failed on BUG-020.)*
 
 ---
 
@@ -225,6 +227,6 @@ Docs updated: PHASE-P1, PHASE-P13, PROGRESS, HANDOFF, SESSION_LOG, TRACEABILITY,
   INFRASTRUCTURE_AND_DEPLOYMENT, DATA_MODEL, SERVICE_CATALOG
 Verification: ./mvnw verify -> BUILD SUCCESS, 454 tests, 0 failures/errors/skips, 13:31 min (S051, local);
   live drill through the gateway -> 49 of 49 (S049; the event contract and BUG-018/019 fixes came later and have automated tests only)
-Not yet verified: CI has not run on this work, because nothing has been pushed
+CI: green on main at a779ce1, GitHub Actions run 49525983738 (2026-12-15); the first run, on de4d47d, failed on BUG-020
 Handoff written: yes
 ```

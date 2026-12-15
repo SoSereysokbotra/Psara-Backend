@@ -20,7 +20,7 @@
 | Milestone | Phases | Gate | Question the gate answers |
 |---|---|---|---|
 | **M0 Foundation** | P0 | **G0** Platform ready | Can we deploy, observe and roll back a service? |
-| **M1 Edge and identity** | P1 | **G1** Identity ready | Can every existing user log in? |
+| **M1 Edge and identity** | P1 | **G1** Identity ready | Does identity work end to end on the new stack? (Existing users: at the cutover, ADR-0023) |
 | **M2 Catalog and store read path** | P2, P3, P7 (media) | **G2** Read parity | Do catalog and store reads match legacy? |
 | **M3 Commerce write path** | P4, P5, P6 | **G3** Money safe | Does checkout reconcile to the cent? |
 | **M4 Seller and admin** | P7 (write), P8, P9, P10, P11 | **G4** Seller complete, **G5** Admin complete | Can a seller run a full day? Can an admin operate without the legacy app? |
