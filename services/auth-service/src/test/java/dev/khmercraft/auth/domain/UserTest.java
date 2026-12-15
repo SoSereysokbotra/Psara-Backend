@@ -56,6 +56,10 @@ class UserTest {
     @Test
     void lifecycleCallbacksPopulateTimestamps() {
         User user = User.newAccount(ID, "Dara", "dara@example.com", "hash", UserRole.BUYER);
+        // Let the clock move on: a coarse clock hid a second reading in onCreate (BUG-020).
+        while (!Instant.now().isAfter(user.getCreatedAt())) {
+            Thread.onSpinWait();
+        }
 
         user.onCreate();
         Instant created = user.getCreatedAt();
