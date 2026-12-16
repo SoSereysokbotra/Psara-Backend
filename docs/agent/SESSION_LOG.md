@@ -1693,3 +1693,21 @@
 - build: green locally · phase: P2 DONE, P3 READY · G2 NOT MET (needs P3 and P7-media) · nothing committed, CI not run · handoff: written
 
 **Correction before the handover:** the exported auth-service contract listed `@NotBlank` fields as `required`, which the CI contract diff counts as nine breaking changes (MIS-019). That part was removed from `PlatformOpenApiAutoConfiguration` and the contract exported again: diff against `main` 0 major, 132 minor; lint valid. `ErrorResponseDocumentationTest` and both `OpenApiContractIT` classes pass. The full 585-test build ran before this change and was not repeated.
+
+## S057 — 2026-12-16 — P2 publication — Copilot
+
+**Documents read this session:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, docs/agent/PROGRESS.md, docs/agent/HANDOFF.md, docs/agent/EXECUTION_RULES.md, docs/phases/PHASE-P2.md §6 onward, docs/agent/MISTAKES.md (MIS-014 to MIS-019), docs/agent/ISSUES.md, ADR-0020, ADR-0022, ADR-0024, .github/workflows/ci.yml.
+
+**Scope:** verify and publish completed P2; no P3 work.
+
+**Work done**
+- Reviewed the Phase 2 diff and untracked files before staging; left `.kilo/` untouched. A read-only review found no blockers.
+- Committed the reviewed change as `4e2aaadc982dc2fdf8c02ee71721282e0dc33119`, then squash-merged and pushed `main` as `d3768e2605b16b987da853439c1c90fb0e6bd8c5`. `origin/main` had not moved before the merge.
+- The Linux/JDK 21 LF-export `./mvnw verify` process returned exit 0. Its reports show 585 tests, 0 failures, 0 errors, 0 skipped across 99 reports. The outer output wrapper returned 1 and did not capture the `BUILD` line; Maven's own exit code and test reports were checked separately.
+- Gitleaks found no leaks.
+- `bash scripts/ci/verify-contracts.sh 9bf3752 4e2aaadc982dc2fdf8c02ee71721282e0dc33119` passed; auth-service had 0 major changes (132 minor, 2 patch), and OpenAPI/AsyncAPI validation passed.
+- GitHub Actions CI run 49709861044 for `d3768e2605b16b987da853439c1c90fb0e6bd8c5` completed successfully. Full Maven reactor, secret scan, contract validation, image scan, and whitespace check passed.
+
+**State on exit**
+- P2: DONE · G2: NOT MET · P2 squash commit: `d3768e2605b16b987da853439c1c90fb0e6bd8c5` · CI: green · P3: not started.
+- ISS-015 and ISS-020 remain open and must be settled before P3. `.kilo/` remains untracked and untouched.

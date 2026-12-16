@@ -189,7 +189,10 @@ Docs updated: PHASE-P2, PHASE-P3, PHASE-P13, PROGRESS, HANDOFF, SESSION_LOG, TRA
   LESSONS_LEARNED, open-questions, ADR-0024, ADR-INDEX, ROADMAP, API_CONTRACT_STRATEGY, DATA_MODEL, EVENT_AND_SAGA_DESIGN,
   SERVICE_CATALOG, RUNBOOK_INDEX, ops/catalog-migration
 Verification: ./mvnw clean verify -> BUILD SUCCESS, 585 tests, 0 failures/errors/skips, 19:17 min (S056, local);
+  LF Linux/JDK 21 ./mvnw verify -> Maven exit 0, 585 tests, 0 failures/errors/skips across 99 reports
+  (outer output wrapper exited 1 and did not capture the BUILD line); gitleaks found no leaks;
+  bash scripts/ci/verify-contracts.sh 9bf3752 4e2aaadc982dc2fdf8c02ee71721282e0dc33119 -> auth-service 0 major changes;
   migration 154 of 154 products, all totals equal; shadow comparison 834 reads, 0 mismatches
-CI: not run; nothing has been committed or pushed
+CI: green on main at d3768e2 (GitHub Actions run 49709861044; full Maven reactor, secret scan, contract validation, image scan, whitespace check)
 Handoff written: yes
 ```

@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0, P1 and P2 closed, G0 and G1 MET; P3 READY (S056)
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0, P1 and P2 closed, G0 and G1 MET; P3 READY (S057)
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
@@ -27,7 +27,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 |---|---|---|---:|---|---|---|
 | P0 | Foundation and platform | DONE | 100 | G0 | `docker compose up` + `./mvnw -q verify` | 2026-12-09 (S024): 169 tests, 0 failures/errors/skips; G0 runtime drills green — trace gateway->service->DB in Tempo, deliberate 500 fired `High5xxErrorRate` with runbook, one-command rollback 18.5 s, 429 burst with `Retry-After` |
 | P1 | Edge and identity (`auth-service`) | DONE | 100 | G1 | `./mvnw -q -pl services/auth-service -am verify` (`test` skips `*IT`; use `verify`) | 2026-12-15 (S051): full reactor `./mvnw verify` 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17; BUILD SUCCESS; CI green on `a779ce1` |
-| P2 | Catalog read path | DONE | 100 | G2 | `./mvnw -q -pl services/catalog-service -am verify` | 2026-12-16 (S056): full reactor `./mvnw clean verify` 585 tests, 0 failures/errors/skips, catalog-service 128; BUILD SUCCESS; real legacy application with demo data: 154 of 154 products reconciled, 834 reads compared, 0 mismatches |
+| P2 | Catalog read path | DONE | 100 | G2 | `./mvnw -q -pl services/catalog-service -am verify` | 2026-12-16 (S057): Linux/JDK 21 `./mvnw verify` Maven exit 0; 585 tests, 0 failures/errors/skips; CI green on `d3768e2`, run 49709861044; demo-data reconciliation 154/154, 834 reads, 0 mismatches |
 | P3 | Store read path | READY | 0 | G2 | `./mvnw -q -pl services/store-service -am test` | — |
 | P4 | Cart | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/cart-service -am test` | — |
 | P5 | Orders | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/order-service -am test` | — |
@@ -183,8 +183,11 @@ Docs updated: PHASE-P2, PHASE-P3, PHASE-P13, PROGRESS, HANDOFF, SESSION_LOG, TRA
   LESSONS_LEARNED, open-questions, ADR-0024, ADR-INDEX, ROADMAP, API_CONTRACT_STRATEGY, DATA_MODEL, EVENT_AND_SAGA_DESIGN,
   SERVICE_CATALOG, RUNBOOK_INDEX, ops/catalog-migration
 Verification: ./mvnw clean verify -> BUILD SUCCESS, 585 tests, 0 failures/errors/skips, 19:17 min (S056, local);
+  LF Linux/JDK 21 ./mvnw verify -> Maven exit 0, 585 tests, 0 failures/errors/skips across 99 reports
+  (outer output wrapper exited 1 and did not capture the BUILD line); gitleaks found no leaks;
+  bash scripts/ci/verify-contracts.sh 9bf3752 4e2aaadc982dc2fdf8c02ee71721282e0dc33119 -> auth-service 0 major changes;
   migration 154 of 154 products, all totals equal; shadow comparison 834 reads, 0 mismatches
-CI: not run; nothing has been committed or pushed
+CI: green on main at d3768e2 (GitHub Actions run 49709861044; full Maven reactor, secret scan, contract validation, image scan, whitespace check)
 Handoff written: yes
 ```
 
