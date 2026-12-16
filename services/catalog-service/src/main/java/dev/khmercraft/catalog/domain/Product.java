@@ -1,5 +1,6 @@
 package dev.khmercraft.catalog.domain;
 
+import dev.khmercraft.common.domain.MediaUrl;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -81,7 +81,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Owns:** `products`, `product_images`, `product_variants`, `categories`, optional `inventory_reservations`.
 
 **Endpoints:** spec §20.2 (list, mine, detail, image, create, patch, delete, categories; the sellers directory belongs to store-service, Q-15), §20.16 admin categories.
-**Internal:** `POST /internal/products/batch`, `POST /internal/stock/reserve`, `POST /internal/stock/release`, `GET /internal/products/{id}`.
+**Internal:** `POST /internal/products/batch` and `GET /internal/sellers` (products and units sold per store, for the seller directory; both since P3), `POST /internal/stock/reserve`, `POST /internal/stock/release`, `GET /internal/products/{id}`.
 
 **Publishes:** `product.created.v1`, `product.updated.v1`, `product.archived.v1`, `stock.decremented.v1`, `stock.restored.v1`.
 **Consumes:** `review.aggregate.updated.v1`, `store.updated.v1`, `media.ready.v1`.
@@ -98,13 +98,13 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 **Responsibility:** seller applications, stores, storefront profile and appearance, store categories/subcategories, collections, warehouses, store hours, public directory, plan display (not payment).
 
-**Owns:** `stores`, `seller_applications`, `store_categories`, `store_subcategories`, `store_collections`, `store_collection_products`, `warehouses`, `store_settings`, `store_hours`, `store_followers`.
+**Owns:** `stores`, `seller_applications`, `store_categories`, `store_subcategories`, `store_collections`, `store_collection_products`, `warehouses`, `store_settings`, `store_hours`. `store_followers` is not created in v1 (Q-07).
 
 **Endpoints:** spec §20.7 (directory, detail, my-stores, create, profile, apply/queue), §20.8 (categories, collections, warehouses).
-**Internal:** `GET /internal/stores/{id}`, `GET /internal/stores/by-owner/{userId}`.
+**Internal:** `GET /internal/stores/{id}`, `GET /internal/stores/by-owner/{userId}`. **Calls:** catalog-service, for the products of a collection and the sales numbers of `GET /api/sellers` (ISS-020).
 
 **Publishes:** `store.created.v1`, `store.updated.v1`, `store.approved.v1`, `store.rejected.v1`.
-**Consumes:** `user.registered.v1` (seller intent → create the draft store; this is how `POST /auth/register-seller` produces a store without auth-service writing store data — Q-26), `subscription.paid.v1`, `review.aggregate.updated.v1`.
+**Consumes:** `user.registered.v1` (seller intent → create the draft store; this is how `POST /auth/register-seller` produces a store without auth-service writing store data — Q-26; a person who has a store keeps it), `subscription.paid.v1`, `review.aggregate.updated.v1`.
 
 **Invariants:** one store per user; slug collision suffixing; `effectivePlan` computed at read time (BR-31); ownership → 404; creating a store never grants a paid plan (`subscriptionPlan` persisted `STARTER`, requested plan echoed as `pendingPlan`); exactly one default warehouse (partial unique index).
 

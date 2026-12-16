@@ -73,7 +73,7 @@ P2 and P3 gates. MinIO running; CDN/base URL configured. `order-service` `open-f
 **Acceptance IDs:** `STORE-5 … STORE-16`, `MEDIA-1 … MEDIA-5`.
 - STORE-5 body `sellerId` rejected/ignored, server sets owner; STORE-6 foreign product `404`; STORE-7 archive with an open order → `409`; STORE-8 empty profile body `422`; STORE-9 second default warehouse clears the previous one atomically; STORE-10 reorder with unknown id `422`; STORE-11 category delete removes subcategories, unlinks products (never deletes them); STORE-12 collection with foreign products `422`; STORE-13 case creation from P12 (assert contract only if in scope); STORE-14 reply to a closed case belongs to P12.
 
-**Additional mandatory tests:** slug collision → `-2`/`-3`; product create with an unready media id → `409`/`422`; upload rejection matrix (oversized, wrong MIME, double extension, SVG, polyglot); presign expiry; archive fail-closed when order-service is down (`503`); optimistic-lock conflict `409`; single-default warehouse concurrency; `pendingPlan` echo with persisted `STARTER`; role flip reissues cookies exactly once.
+**Additional mandatory tests:** slug collision → `-2`/`-3`; product create with an unready media id → `409`/`422`; upload rejection matrix (oversized, wrong MIME, double extension, SVG, polyglot); presign expiry; archive fail-closed when order-service is down (`503`); optimistic-lock conflict `409`; single-default warehouse concurrency; `pendingPlan` echo with persisted `STARTER`; opening hours come in weekday order (TD-016, from P3); role flip reissues cookies exactly once.
 
 ---
 

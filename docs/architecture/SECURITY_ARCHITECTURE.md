@@ -27,7 +27,7 @@
 |---|---|
 | Browser → gateway | everything untrusted: headers, cookies, body, query, filename, `Idempotency-Key` |
 | Gateway → service | only gateway-injected `X-User-*` headers are trusted, and only from the gateway network |
-| Service → service | `/internal/**` requires service identity; never reachable from the internet (`404`/`403` at the edge) |
+| Service → service | `/internal/**` requires service identity: the header `X-Service-Token`, a 60-second signed token for one called service (ADR-0025). No service token is `401`, a user token `403`. Never reachable from the internet (`404` at the edge) |
 | Service → database | dedicated role per service; no cross-schema grants; no superuser at runtime |
 | Service → provider | outbound TLS with timeouts; credentials from the secret manager only |
 
@@ -146,7 +146,7 @@ A public callback that returns `4xx` causes provider retries and duplicate inves
 ## 8. Secrets and configuration
 
 - Nothing sensitive in Git, images, YAML defaults or logs. Sources: environment variables injected from the secret manager (Vault / cloud KMS).
-- Required-at-boot: JWT signing key/keystore, `PAYWAY_API_KEY`, `PAYWAY_MERCHANT_ID`, SMTP credentials, DB credentials, OAuth secrets. Missing security-critical config **fails startup** (A-17).
+- Required-at-boot: JWT signing key/keystore, `PAYWAY_API_KEY`, `PAYWAY_MERCHANT_ID`, SMTP credentials, DB credentials, OAuth secrets, `SERVICE_TOKEN_SECRET` (at least 32 bytes, the same value in every service that makes or takes internal calls). Missing security-critical config **fails startup** (A-17).
 - Rotation: JWT keys 90 days, DB credentials 90 days, gateway/provider keys 30 days, with an overlap window so no request fails mid-rotation.
 - Bank account details and payout proofs are encrypted at rest (KMS-managed key) and masked in responses (`•••• 1234`) except in the owner's full view.
 - Per-environment separation: a dev key can never validate a production token (`iss`/`aud` differ per environment).

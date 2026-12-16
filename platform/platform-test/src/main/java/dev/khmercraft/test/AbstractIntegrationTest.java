@@ -17,6 +17,9 @@ import org.springframework.test.context.DynamicPropertySource;
 @Import(TestJwtConfiguration.class)
 public abstract class AbstractIntegrationTest {
 
+    /** Signs the service tokens of every test application (ADR-0025). */
+    protected static final String SERVICE_TOKEN_SECRET = "integration-test-service-token-secret";
+
     @DynamicPropertySource
     static void registerInfrastructure(DynamicPropertyRegistry properties) {
         properties.add("spring.datasource.url", TestInfrastructure.POSTGRES::getJdbcUrl);
@@ -33,6 +36,7 @@ public abstract class AbstractIntegrationTest {
         properties.add("khmercraft.security.jwt.issuer", () -> dev.khmercraft.test.security.TestJwtFactory.ISSUER);
         properties.add("khmercraft.security.jwt.audience", () -> dev.khmercraft.test.security.TestJwtFactory.AUDIENCE);
         properties.add("khmercraft.security.jwt.jwk-set-uri", () -> "http://localhost:1/test-jwks");
+        properties.add("khmercraft.security.service-token.secret", () -> SERVICE_TOKEN_SECRET);
         // auth-service signs with the same fixture key its test decoder verifies against.
         properties.add("khmercraft.security.jwt.private-key", dev.khmercraft.test.security.TestJwtFactory::privateKeyPem);
     }

@@ -21,6 +21,8 @@ public enum ErrorCode {
     STORE_NOT_FOUND(404),
     PRODUCT_NOT_FOUND(404),
     IMAGE_NOT_FOUND(404),
+    /** A collection that is unknown, hidden or from another store (§20.8): the code of the legacy API. */
+    COLLECTION_NOT_FOUND(404),
     CART_ITEM_NOT_FOUND(404),
     ORDER_ITEM_NOT_FOUND(404),
     /** Address book, owner-scoped: a foreign or missing address is 404 (spec §20.16, A-7). */

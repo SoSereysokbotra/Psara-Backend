@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0, P1 and P2 closed, G0 and G1 MET; P3 READY (S057)
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0 to P3 closed, G0 and G1 MET; P4 READY (S058, P3 not committed yet)
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
@@ -10,12 +10,12 @@
 | Field | Value |
 |---|---|
 | Project status | `IN PROGRESS` |
-| Current phase | P3 — Store read path (not claimed yet) |
-| Phase status | P3 `READY` (P2 closed 2026-12-16) |
-| Last completed phase | P2 — Catalog read path (2026-12-16; G2 also needs P3 and P7-media) |
-| Current milestone | M2 Read parity |
-| Next milestone gate | G2 |
-| Blocking issues | ISS-015 and ISS-020 to settle before P3; ISS-012 mitigated |
+| Current phase | P4 — Cart (not claimed yet) |
+| Phase status | P4 `READY` (P3 closed 2026-12-16) |
+| Last completed phase | P3 — Store read path (2026-12-16, local build; not committed). G2 also needs P7-media |
+| Current milestone | M3 (P4 to P6); M2 closes with P7-media |
+| Next milestone gate | G3; G2 stays open until P7-media |
+| Blocking issues | none for P4; ISS-019 and TD-014 before a gateway route to catalog or store; ISS-012 mitigated |
 
 ---
 
@@ -28,8 +28,8 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P0 | Foundation and platform | DONE | 100 | G0 | `docker compose up` + `./mvnw -q verify` | 2026-12-09 (S024): 169 tests, 0 failures/errors/skips; G0 runtime drills green — trace gateway->service->DB in Tempo, deliberate 500 fired `High5xxErrorRate` with runbook, one-command rollback 18.5 s, 429 burst with `Retry-After` |
 | P1 | Edge and identity (`auth-service`) | DONE | 100 | G1 | `./mvnw -q -pl services/auth-service -am verify` (`test` skips `*IT`; use `verify`) | 2026-12-15 (S051): full reactor `./mvnw verify` 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17; BUILD SUCCESS; CI green on `a779ce1` |
 | P2 | Catalog read path | DONE | 100 | G2 | `./mvnw -q -pl services/catalog-service -am verify` | 2026-12-16 (S057): Linux/JDK 21 `./mvnw verify` Maven exit 0; 585 tests, 0 failures/errors/skips; CI green on `d3768e2`, run 49709861044; demo-data reconciliation 154/154, 834 reads, 0 mismatches |
-| P3 | Store read path | READY | 0 | G2 | `./mvnw -q -pl services/store-service -am test` | — |
-| P4 | Cart | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/cart-service -am test` | — |
+| P3 | Store read path | DONE | 100 | G2 | `./mvnw -q -pl services/store-service -am verify` | 2026-12-16 (S058): local, 681 tests, 0 failures/errors/skips, in two runs (`PHASE-P3.md` §6); migration 25/25, 96 reads compared, 0 mismatches; CI not run yet |
+| P4 | Cart | READY | 0 | G3 | `./mvnw -q -pl services/cart-service -am test` | — |
 | P5 | Orders | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/order-service -am test` | — |
 | P6 | Payments and subscriptions | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/payment-service -am test` | — |
 | P7 | Store writes and media | NOT STARTED | 0 | G2/G4 | `./mvnw -q -pl services/media-service,services/store-service,services/catalog-service -am test` | — |
@@ -103,7 +103,8 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P2 | P2-T5, P2-T6, P2-T7, P2-T8, P2-T9, P2-T10, P2-T12 | Catalog list/search/filter/sort/detail/image/category responses | complete (S056): reworked against the legacy source; ten defects fixed (BUG-025 to BUG-034) |
 | P2 | P2-T13, P2-T15 | Review aggregate consumer skeleton and OpenAPI | complete (S056): consumer bound to `kc.events` and tested, event documented; contract passes the lint, with typed errors (TD-012 in part) |
 | P2 | P2-T4, P2-T14 | Legacy Mongo ETL and shadow-read harness | complete and run on the legacy application with demo data (S056, `PHASE-P2.md` §6); production-data run moved to the cutover (ADR-0024) |
-| P2 | P2-T11 | `/api/sellers` directory projection | moved to P3-T13 (Q-15, ISS-020) |
+| P2 | P2-T11 | `/api/sellers` directory projection | moved to P3-T13 (Q-15, ISS-020), done |
+| P3 | P3-T1 … P3-T17 | Store schema, migration, reads, seller directory, registration consumer, service tokens, comparison | complete (S058): evidence in `PHASE-P3.md` §6 |
 
 ---
 
@@ -191,6 +192,40 @@ CI: green on main at d3768e2 (GitHub Actions run 49709861044; full Maven reactor
 Handoff written: yes
 ```
 
+```text
+Phase: P3 — Store Read Path (store-service)
+Endpoints: 9 reads, each on its legacy path and on /api/v1 —
+  GET /api/sellers, /api/sellers/stores, /api/sellers/stores/{idOrSlug}, /api/sellers/my-stores, /api/sellers/my-stores/{storeId},
+      /api/store-categories/stores/{idOrSlug}, /api/store-categories/my-stores/{storeId},
+      /api/store-collections/stores/{idOrSlug}, /api/store-collections/stores/{idOrSlug}/{collection}
+  internal: store-service GET /internal/stores/{id}, /internal/stores/by-owner/{userId};
+      catalog-service POST /internal/products/batch, GET /internal/sellers
+BRs covered: BR-31, BR-56
+Tests: 71 in store-service, 681 in the reactor (585 at the P2 close), green (two runs, see Verification)
+Test IDs green: STORE-1, STORE-2, STORE-4 for reads; AUTH-12 store half. STORE-3 and the write half of STORE-4 belong to P7
+Migrations: store V2__store_schema.sql
+Events published: store.created.v1
+Events consumed: user.registered.v1 (seller intent)
+Deviations:
+  - compared with the legacy application on demo data; the production-data run is at the cutover (PHASE-P13 §6)
+  - store.updated.v1 comes with the first write path (P7); no store handler for review.aggregate.updated.v1 (P8 defines it)
+  - pendingPlan is part of the P7 create answer, so it is in no read answer
+  - the store_hours order test waits for the first endpoint that returns hours (TD-016)
+  - gateway route to store-service: none yet (ISS-019); a revoked token opens the owner views for up to 15 minutes (TD-014)
+  - defaults applied where the spec is silent: Q-66, Q-67, Q-68, Q-69, Q-70; ADR-0025, ADR-0026
+Contract diff: first export of contracts/openapi/store-service.yaml; auth-service and catalog-service unchanged (0 changes);
+  store.created.v1 added to the AsyncAPI document
+Docs updated: PHASE-P3, PHASE-P7, PHASE-P8, PHASE-P13, PROGRESS, HANDOFF, SESSION_LOG, TRACEABILITY, TECH_DEBT, ISSUES, MISTAKES,
+  LESSONS_LEARNED, open-questions, ADR-0025, ADR-0026, ADR-INDEX, API_CONTRACT_STRATEGY, DATA_MODEL, EVENT_AND_SAGA_DESIGN,
+  SECURITY_ARCHITECTURE, INFRASTRUCTURE_AND_DEPLOYMENT, SERVICE_CATALOG, RUNBOOK_INDEX, ops/store-migration, ops/catalog-migration
+Verification: 681 tests, 0 failures/errors/skips (S058, local), in two runs on the same code:
+  ./mvnw clean verify -fae -> 13 of 14 modules pass; store-service failed, its test database did not start in time on a busy machine;
+  ./mvnw clean verify -pl services/store-service -am -> BUILD SUCCESS, coverage check included;
+  migration 25 of 25 documents, 24 of 24 totals equal, 0 changes on the second run; comparison 96 reads, 0 mismatches
+CI: not run; nothing is committed
+Handoff written: yes
+```
+
 ---
 
 ## 6. Blockers and risks snapshot
@@ -210,15 +245,15 @@ Full register: [`ISSUES.md`](ISSUES.md).
 
 | Metric | Value |
 |---|---:|
-| Phases closed | 3 / 14 |
+| Phases closed | 4 / 14 |
 | Milestone gates met | 2 / 7 |
-| Acceptance ids green | 21 / ~130 (AUTH-1…11; AUTH-12 half; CAT-1…10) |
-| Services implemented | 2 / 19 (auth-service, catalog-service read side; gateway, config-server, discovery-server and notification-service in part) |
-| Migrations applied | 6 (platform `V1`; auth `V2`, `V3`, `V4`; catalog `V2`, `V3`; S056) |
-| Events wired | 6 published, 1 consumed, 1 more behind a flag / ~40 |
-| Open Q-entries | Q-01…Q-18, Q-23…Q-32, Q-34…Q-36, Q-38…Q-65 open; Q-33 and Q-37 answered |
+| Acceptance ids green | 24 / ~130 (AUTH-1…12; CAT-1…10; STORE-1, 2; STORE-4 in part) |
+| Services implemented | 3 / 19 (auth-service, read sides of catalog-service and store-service; gateway, config-server, discovery-server and notification-service in part) |
+| Migrations applied | 7 (platform `V1`; auth `V2`, `V3`, `V4`; catalog `V2`, `V3`; store `V2`; S058) |
+| Events wired | 7 published, 2 consumed, 1 more behind a flag / ~40 |
+| Open Q-entries | Q-01…Q-18, Q-23…Q-32, Q-34…Q-36, Q-38…Q-70 open; Q-33 and Q-37 answered |
 | Open bugs | 0 |
-| Technical debt items | 14 open (TD-001…TD-015, TD-010 repaid, TD-012 in part) |
+| Technical debt items | 15 open (TD-001…TD-016, TD-010 repaid, TD-012 in part) |
 
 ---
 

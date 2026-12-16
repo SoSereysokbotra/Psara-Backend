@@ -18,7 +18,7 @@ The legacy repository is `khmer-craft-share` (on the owner's machine: `D:\khmer-
 
 ## 3. Migrate
 
-Set the usual service settings (`DB_CATALOG_*`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `JWT_*`), then:
+Set the usual service settings (`DB_CATALOG_*`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `JWT_*`, `SERVICE_TOKEN_SECRET`), then:
 
 | Variable | Meaning |
 |---|---|

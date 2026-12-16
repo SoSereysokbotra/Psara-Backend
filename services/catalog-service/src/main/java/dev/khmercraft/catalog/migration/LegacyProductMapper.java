@@ -1,16 +1,15 @@
 package dev.khmercraft.catalog.migration;
 
-import dev.khmercraft.catalog.domain.MediaUrl;
 import dev.khmercraft.catalog.domain.ProductStatus;
+import dev.khmercraft.common.migration.LegacyIds;
+import dev.khmercraft.common.migration.LegacyMedia;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 import org.bson.Document;
 
 /**
@@ -20,22 +19,17 @@ import org.bson.Document;
  */
 final class LegacyProductMapper {
 
-    private final Path mediaDirectory;
-    private final String mediaBaseUrl;
-    private final Consumer<String> skippedMedia;
+    private final LegacyMedia media;
 
-    /** @param skippedMedia told about every photo that cannot be carried over, as {@code <id> <field>: reason} */
-    LegacyProductMapper(Path mediaDirectory, String mediaBaseUrl, Consumer<String> skippedMedia) {
-        this.mediaDirectory = mediaDirectory;
-        this.mediaBaseUrl = mediaBaseUrl;
-        this.skippedMedia = skippedMedia;
+    LegacyProductMapper(LegacyMedia media) {
+        this.media = media;
     }
 
     /** @throws IllegalArgumentException when the product cannot be stored, with the reason */
     LegacyProduct map(Document source) {
         String legacyId = String.valueOf(source.get("_id"));
         List<LegacyProduct.Image> images = images(source, legacyId);
-        String main = media(text(source, "image"), legacyId, "image");
+        String main = media.toUrl(text(source, "image"), legacyId, "image");
         Instant createdAt = time(source, "createdAt");
         return new LegacyProduct(
                 field("_id", () -> LegacyIds.toUuid(legacyId, LegacyIds.PRODUCT)),
@@ -55,7 +49,7 @@ final class LegacyProductMapper {
                 reference(source, "storeSubcategoryId", LegacyIds.STORE_SUBCATEGORY),
                 orEmpty(text(source, "location")),
                 main != null || images.isEmpty() ? main : images.getFirst().url(),
-                media(text(source, "thumbnail"), legacyId, "thumb"),
+                media.toUrl(text(source, "thumbnail"), legacyId, "thumb"),
                 field("status", () -> ProductStatus.valueOf(required("status", text(source, "status")))),
                 decimal(source, "rating", 1, BigDecimal.ZERO),
                 count(source, "reviewCount"),
@@ -72,7 +66,7 @@ final class LegacyProductMapper {
         List<LegacyProduct.Image> images = new ArrayList<>();
         List<String> values = source.getList("images", String.class, List.of());
         for (int i = 0; i < values.size(); i++) {
-            String url = media(values.get(i), legacyId, "image-" + i);
+            String url = media.toUrl(values.get(i), legacyId, "image-" + i);
             if (url != null) {
                 images.add(new LegacyProduct.Image(LegacyIds.imageId(legacyId, i), url));
             }
@@ -84,32 +78,13 @@ final class LegacyProductMapper {
         List<LegacyProduct.Variant> variants = new ArrayList<>();
         List<Document> values = source.getList("variants", Document.class, List.of());
         for (int i = 0; i < values.size(); i++) {
-            String url = media(text(values.get(i), "image"), legacyId, "variant-" + i);
+            String url = media.toUrl(text(values.get(i), "image"), legacyId, "variant-" + i);
             if (url != null) {
                 variants.add(new LegacyProduct.Variant(LegacyIds.variantId(legacyId, i),
                         required("variants.label", text(values.get(i), "label")), url));
             }
         }
         return variants;
-    }
-
-    private String media(String value, String legacyId, String name) {
-        if (value == null || value.isEmpty()) {
-            return null;
-        }
-        try {
-            if (CatalogDataUriExtractor.isDataUri(value)) {
-                Path file = CatalogDataUriExtractor.extract(value, legacyId + "-" + name, mediaDirectory).file();
-                return mediaBaseUrl + "/" + file.getFileName();
-            }
-            if (MediaUrl.publicOrNull(value) != null) {
-                return value;
-            }
-            skippedMedia.accept(legacyId + " " + name + ": is neither a data URI nor a URL");
-        } catch (IllegalArgumentException unusable) {
-            skippedMedia.accept(legacyId + " " + name + ": " + unusable.getMessage());
-        }
-        return null;
     }
 
     private static BigDecimal price(Document source) {

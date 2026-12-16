@@ -2,7 +2,9 @@ package dev.khmercraft.catalog.repo;
 
 import dev.khmercraft.catalog.domain.Product;
 import dev.khmercraft.catalog.domain.ProductStatus;
+import dev.khmercraft.catalog.domain.SellerTotals;
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +24,27 @@ public interface ProductRepository
     Optional<Product> findByIdAndStatus(UUID id, ProductStatus status);
 
     boolean existsBySlug(String slug);
+
+    @EntityGraph(attributePaths = "images")
+    @Query("select p from Product p where p.id in :ids order by p.id")
+    List<Product> findByIdIn(Collection<UUID> ids);
+
+    /** The oldest product supplies the names of its seller, as in the legacy aggregation. */
+    @Query(nativeQuery = true, value = """
+            SELECT seller_user_id AS "sellerUserId",
+                   (array_agg(seller_name ORDER BY created_at, id))[1] AS "sellerName",
+                   (array_agg(store_name ORDER BY created_at, id))[1] AS "storeName",
+                   (array_agg(location ORDER BY created_at, id))[1] AS "location",
+                   count(*) AS "productCount",
+                   round(avg(rating), 1) AS "rating",
+                   sum(review_count) AS "reviewCount",
+                   sum(sold_count) AS "soldCount"
+            FROM products
+            WHERE status = 'ACTIVE'
+            GROUP BY seller_user_id
+            ORDER BY sum(sold_count) DESC, seller_user_id
+            """)
+    List<SellerTotals> sellerTotals();
 
     @Query("""
             select p.category as category, p.subcategory as subcategory, count(p) as total

@@ -28,7 +28,7 @@ The backend half of these rows is green since the P1 completion report. They sta
 | 3 | Buyer Logout | auth | P1 | AUTH-7 (family revoke) | IN PROGRESS |
 | 4 | Buyer Forgot Password | auth + notification | P1 | AUTH-11 | IN PROGRESS |
 | 5 | Buyer Reset Password | auth | P1 | AUTH-9, AUTH-11 | IN PROGRESS |
-| 6 | Seller Registration | auth → store | P1 (role/session) · P3 (store row) | AUTH-12 | PARTIAL: role/session half green (`SellerRegistrationIT` 8); store row awaits P3 (ISS-015) |
+| 6 | Seller Registration | auth → store | P1 (role/session) · P3 (store row) | AUTH-12 | DONE: role and session (`SellerRegistrationIT` 8), store row (`SellerRegisteredConsumerIT` 8, S058) |
 | 7 | Seller Login | auth | P1 | AUTH-6 | IN PROGRESS |
 | 8 | Seller Logout | auth | P1 | AUTH-7 | IN PROGRESS |
 | 9 | Seller Forgot Password | auth + notification | P1 | AUTH-11 | IN PROGRESS |
@@ -52,9 +52,9 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | 18 | Product Filtering | catalog | P2 | CAT-7 | DONE: read side (`CatalogReadIT`, `ProductQueryTest`, S056) |
 | 19 | Product Sorting | catalog | P2 | CAT-5, CAT-6 | DONE: read side (`CatalogReadIT`, `CatalogSearchServiceTest`, S056) |
 | 20 | Category Browsing | catalog | P2 | — | DONE: read side (`CategoryTreeServiceTest`, `CatalogSeedIT`, S056) |
-| 21 | Store Directory | store | P3 | STORE-1, STORE-2 | NOT STARTED |
-| 22 | Store Detail Page | store + catalog | P3 | STORE-2 | NOT STARTED |
-| 23 | Product Detail Page | catalog (+ review, store) | P2 | CAT-8, CAT-9 | PARTIAL: catalog half done (`CatalogReadIT`, `CatalogResponseContractIT`, S056); store and reviews await P3 and P8 |
+| 21 | Store Directory | store | P3 | STORE-1, STORE-2 | DONE (`StoreReadIT`, S058) |
+| 22 | Store Detail Page | store + catalog | P3 | STORE-2 | DONE (`StoreReadIT`, `StorefrontIT`, `StoreResponseContractIT`, S058) |
+| 23 | Product Detail Page | catalog (+ review, store) | P2 | CAT-8, CAT-9 | PARTIAL: catalog half done (`CatalogReadIT`, `CatalogResponseContractIT`, S056); store half done (S058); reviews await P8 |
 | 24 | Wishlist Management | auth | P1 | — (per-user isolation test; Q-53 for the product summary) | PARTIAL: `WishlistIT` 8 green; §19.6 product summary awaits P2 |
 | 25 | Add to Cart | cart + catalog | P4 | CART-2, CART-5 | NOT STARTED |
 | 26 | Cart Management | cart | P4 | CART-4, CART-8 | NOT STARTED |
@@ -141,12 +141,12 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 
 | System | Features | Phases | Not started |
 |---|---:|---|---:|
-| Authentication | 14 | P1 | 14 |
-| Buyer website | 24 | P1–P8 | 24 |
-| Seller system | 20 | P1–P12 | 20 |
-| Admin system | 11 | P1–P12 | 11 |
-| Shared system | 12 | P0–P12 | 12 |
-| **Total** | **81** | | **81** |
+| Authentication | 14 | P1 | 0 |
+| Buyer website | 24 | P1–P8 | 12 |
+| Seller system | 20 | P1–P12 | 19 |
+| Admin system | 11 | P1–P12 | 10 |
+| Shared system | 12 | P0–P12 | 7 |
+| **Total** | **81** | | **48** |
 
 A feature shared across phases is credited to the **later** phase for the purpose of completion, and to the earlier phase for the purpose of its first working slice.
 

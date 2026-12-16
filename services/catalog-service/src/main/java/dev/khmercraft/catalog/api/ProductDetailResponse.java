@@ -1,8 +1,9 @@
 package dev.khmercraft.catalog.api;
 
-import dev.khmercraft.catalog.domain.MediaUrl;
 import dev.khmercraft.catalog.domain.Product;
 import dev.khmercraft.catalog.domain.ProductImage;
+import dev.khmercraft.common.api.LegacyTimestamp;
+import dev.khmercraft.common.domain.MediaUrl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

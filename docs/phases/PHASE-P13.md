@@ -95,6 +95,7 @@ No new §22.2 IDs are introduced; P13 asserts **all** of them plus the routing/p
 - [ ] Shadow-diff per read family < 0.1%, diffs explained.
 - [ ] Identity cutover checks passed before `GATEWAY_AUTH_ROUTE_ENABLED` was turned on (ADR-0023, TD-013): login replay for 100% of migrated users, tokens accepted by the legacy app, login p95 not worse than legacy.
 - [ ] Catalog migration and shadow comparison passed on production data before catalog-service received real traffic (ADR-0024, ISS-018; `docs/ops/catalog-migration.md`).
+- [ ] The same for the stores before store-service received real traffic (`docs/ops/store-migration.md`).
 - [ ] Canary and rollback rehearsed with recorded timings; automatic rollback proven.
 - [ ] Performance smoke + load within SLOs; payload budget asserted.
 - [ ] Decommission runbook executed in staging (archive + restore verified).

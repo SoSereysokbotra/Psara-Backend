@@ -20,7 +20,7 @@ Each is a file in this directory, written from [`RUNBOOK_TEMPLATE.md`](RUNBOOK_T
 | 7 | Security incident | `security.md` | Is a key or token compromised; what is the revocation order? | Security | P1 / G1 | DRAFT |
 | 8 | Data repair | `data-repair.md` | A bad migration or an ETL bug corrupted rows; how do I fix forward? | Data owner | P13 / G6 | DRAFT |
 
-One-off procedures (no alert): [`catalog-migration.md`](catalog-migration.md), copying the legacy catalog and comparing both systems (P2).
+One-off procedures (no alert): [`catalog-migration.md`](catalog-migration.md), copying the legacy catalog and comparing both systems (P2); [`store-migration.md`](store-migration.md), the same for stores, plus stores for sellers who registered earlier (P3).
 
 A runbook is **usable** only when someone who did not write it has executed it in staging. Mark `EXERCISED` with the date and the person; until then it is a draft.
 

@@ -1,0 +1,32 @@
+{
+  "id": "018f0000-0000-7000-8000-000000000001",
+  "slug": "angkor-silk-studio",
+  "name": "Angkor Silk Studio",
+  "location": "Siem Reap",
+  "rating": 4.6,
+  "reviewCount": 12,
+  "categoryName": "Weaving",
+  "description": "Handwoven silk",
+  "tagline": "Silk since 1990",
+  "announcement": "Open on Sunday",
+  "theme": "GOLD",
+  "appearance": {
+    "style": "warm",
+    "font": "serif",
+    "brandColor": "#0f5132",
+    "shade": -10
+  },
+  "phoneNumber": "+85512345678",
+  "showContact": true,
+  "featuredProductIds": [
+    "018f0000-0000-7000-8000-0000000000a1"
+  ],
+  "logoUrl": "https://cdn.test/logo.webp",
+  "bannerUrl": "https://cdn.test/banner.webp",
+  "isVerified": true,
+  "verifiedAt": "2026-11-02T08:00:00.000Z",
+  "verificationExplanation": "KhmerCraft has reviewed and approved this seller's profile, contact information and store information.",
+  "subscriptionPlan": "PREMIUM",
+  "planExpiresAt": "2099-01-01T00:00:00.000Z",
+  "isPaidPlan": true
+}

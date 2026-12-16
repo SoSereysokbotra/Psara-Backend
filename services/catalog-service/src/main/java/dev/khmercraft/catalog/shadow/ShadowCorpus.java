@@ -3,7 +3,7 @@ package dev.khmercraft.catalog.shadow;
 import dev.khmercraft.catalog.domain.CatalogNames;
 import dev.khmercraft.catalog.domain.ProductCollection;
 import dev.khmercraft.catalog.domain.ProductSort;
-import dev.khmercraft.catalog.migration.LegacyIds;
+import dev.khmercraft.common.migration.LegacyIds;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;

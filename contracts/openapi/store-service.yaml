@@ -1,0 +1,1219 @@
+openapi: 3.1.0
+info:
+  title: KhmerCraft Store Service
+  description: |
+    Store directory, storefronts and the owner's view (spec §20.7, §20.8). Legacy paths answer the legacy JSON with numeric money and the `{error:{code,message,details?}}` envelope; `/api/v1` answers string money with a currency and RFC 9457 problem+json with the same `code` (ADR-0019).
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: KhmerCraft API gateway
+paths:
+  /api/v1/store-collections/stores/{idOrSlug}:
+    get:
+      tags:
+      - Store collections
+      summary: List the visible collections of a store
+      description: "Published products only. Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: listV1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1StoreCollections"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/store-collections/stores/idOrSlug
+                    code: STORE_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/store-collections/stores/idOrSlug
+                    code: UPSTREAM_UNAVAILABLE
+      security: []
+  /api/v1/store-collections/stores/{idOrSlug}/{collection}:
+    get:
+      tags:
+      - Store collections
+      summary: Get a visible collection of a store
+      description: "By id or slug, published products only. Errors: 404 STORE_NOT_FOUND,\
+        \ 404 COLLECTION_NOT_FOUND (unknown, hidden, or from another store), 503 UPSTREAM_UNAVAILABLE."
+      operationId: detailV1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: collection
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCollectionResponseV1CollectionProductResponse"
+        "404":
+          description: "STORE_NOT_FOUND, COLLECTION_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/store-collections/stores/idOrSlug/collection
+                    code: STORE_NOT_FOUND
+                COLLECTION_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/collection-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Collection not found
+                    instance: /api/v1/store-collections/stores/idOrSlug/collection
+                    code: COLLECTION_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/store-collections/stores/idOrSlug/collection
+                    code: UPSTREAM_UNAVAILABLE
+      security: []
+  /api/store-categories/stores/{idOrSlug}:
+    get:
+      tags:
+      - Store categories
+      summary: Get the visible category tree of a store
+      description: "By store id or slug. Errors: 404 STORE_NOT_FOUND."
+      operationId: visible
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStoreCategories"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+      security: []
+  /api/v1/store-categories/stores/{idOrSlug}:
+    get:
+      tags:
+      - Store categories
+      summary: Get the visible category tree of a store
+      description: "By store id or slug. Errors: 404 STORE_NOT_FOUND."
+      operationId: visible_1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStoreCategories"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/store-categories/stores/idOrSlug
+                    code: STORE_NOT_FOUND
+      security: []
+  /api/v1/store-categories/my-stores/{storeId}:
+    get:
+      tags:
+      - Store categories
+      summary: Get the full category tree of the caller's store
+      description: "With hidden entries. Errors: 401 INVALID_CREDENTIALS, 404 STORE_NOT_FOUND\
+        \ (unknown, or owned by someone else)."
+      operationId: all
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategories"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/store-categories/my-stores/storeId
+                    code: INVALID_CREDENTIALS
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/store-categories/my-stores/storeId
+                    code: STORE_NOT_FOUND
+      security:
+      - bearerAuth: []
+  /api/store-categories/my-stores/{storeId}:
+    get:
+      tags:
+      - Store categories
+      summary: Get the full category tree of the caller's store
+      description: "With hidden entries. Errors: 401 INVALID_CREDENTIALS, 404 STORE_NOT_FOUND\
+        \ (unknown, or owned by someone else)."
+      operationId: all_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategories"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/stores:
+    get:
+      tags:
+      - Stores
+      summary: List stores
+      description: "Every store that finished onboarding, newest first; isVerified\
+        \ is a badge, not a filter. At most 60 a page. Errors: 422 VALIDATION_ERROR."
+      operationId: listV1_1
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponsePublicStoreResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/stores
+                    code: VALIDATION_ERROR
+      security: []
+  /api/sellers/stores/{idOrSlug}:
+    get:
+      tags:
+      - Stores
+      summary: Get a store by id or slug
+      description: "The public profile, without products. Errors: 404 STORE_NOT_FOUND."
+      operationId: detail
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStoreResponse"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+      security: []
+  /api/v1/sellers/stores/{idOrSlug}:
+    get:
+      tags:
+      - Stores
+      summary: Get a store by id or slug
+      description: "The public profile, without products. Errors: 404 STORE_NOT_FOUND."
+      operationId: detail_1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStoreResponse"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/stores/idOrSlug
+                    code: STORE_NOT_FOUND
+      security: []
+  /api/v1/sellers/my-stores/{storeId}:
+    get:
+      tags:
+      - Stores
+      summary: Get one of the caller's stores
+      description: "The private view. Errors: 401 INVALID_CREDENTIALS, 404 STORE_NOT_FOUND\
+        \ (unknown, or owned by someone else)."
+      operationId: own
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/sellers/my-stores/storeId
+                    code: INVALID_CREDENTIALS
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId
+                    code: STORE_NOT_FOUND
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}:
+    get:
+      tags:
+      - Stores
+      summary: Get one of the caller's stores
+      description: "The private view. Errors: 401 INVALID_CREDENTIALS, 404 STORE_NOT_FOUND\
+        \ (unknown, or owned by someone else)."
+      operationId: own_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores:
+    get:
+      tags:
+      - Stores
+      summary: List the caller's stores
+      description: "An empty list for a user without a store. Errors: 401 INVALID_CREDENTIALS."
+      operationId: mine
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OwnerStoreResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/sellers/my-stores
+                    code: INVALID_CREDENTIALS
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores:
+    get:
+      tags:
+      - Stores
+      summary: List the caller's stores
+      description: "An empty list for a user without a store. Errors: 401 INVALID_CREDENTIALS."
+      operationId: mine_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OwnerStoreResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+      security:
+      - bearerAuth: []
+  /api/v1/sellers:
+    get:
+      tags:
+      - Stores
+      summary: List sellers with a published product
+      description: "Best selling first, with totals over their products. Errors: 503\
+        \ UPSTREAM_UNAVAILABLE."
+      operationId: sellers
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerListResponse"
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers
+                    code: UPSTREAM_UNAVAILABLE
+      security: []
+  /api/sellers:
+    get:
+      tags:
+      - Stores
+      summary: List sellers with a published product
+      description: "Best selling first, with totals over their products. Errors: 503\
+        \ UPSTREAM_UNAVAILABLE."
+      operationId: sellers_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerListResponse"
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security: []
+  /api/store-collections/stores/{idOrSlug}:
+    get:
+      tags:
+      - Store collections
+      summary: List the visible collections of a store
+      description: "Published products only. Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: list
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCollections"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security: []
+  /api/store-collections/stores/{idOrSlug}/{collection}:
+    get:
+      tags:
+      - Store collections
+      summary: Get a visible collection of a store
+      description: "By id or slug, published products only. Errors: 404 STORE_NOT_FOUND,\
+        \ 404 COLLECTION_NOT_FOUND (unknown, hidden, or from another store), 503 UPSTREAM_UNAVAILABLE."
+      operationId: detail_2
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: collection
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCollectionResponseCollectionProductResponse"
+        "404":
+          description: "STORE_NOT_FOUND, COLLECTION_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                COLLECTION_NOT_FOUND:
+                  value:
+                    error:
+                      code: COLLECTION_NOT_FOUND
+                      message: Collection not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security: []
+  /api/sellers/stores:
+    get:
+      tags:
+      - Stores
+      summary: List stores
+      description: "Every store that finished onboarding, newest first; isVerified\
+        \ is a badge, not a filter. At most 60 a page. Errors: 422 VALIDATION_ERROR."
+      operationId: list_1
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreListResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security: []
+components:
+  schemas:
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    StoreCollectionResponseV1CollectionProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        coverImage:
+          type: string
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1CollectionProductResponse"
+        productCount:
+          type: integer
+          format: int32
+        sortOrder:
+          type: integer
+          format: int32
+    V1CollectionProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        price:
+          $ref: "#/components/schemas/MoneyResponse"
+        imageUrl:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+    V1StoreCollections:
+      type: object
+      properties:
+        collections:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreCollectionResponseV1CollectionProductResponse"
+    PublicStoreCategories:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicStoreCategoryResponse"
+    PublicStoreCategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        subcategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreSubcategoryResponse"
+    StoreSubcategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        visible:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+    OwnerStoreCategories:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnerStoreCategoryResponse"
+    OwnerStoreCategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        visible:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+        subcategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreSubcategoryResponse"
+    PageResponsePublicStoreResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicStoreResponse"
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        hasNext:
+          type: boolean
+    PublicStoreResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        location:
+          type: string
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int32
+        categoryName:
+          type: string
+        description:
+          type: string
+        tagline:
+          type: string
+        announcement:
+          type: string
+        theme:
+          type: string
+        appearance:
+          $ref: "#/components/schemas/StoreAppearance"
+        phoneNumber:
+          type: string
+        showContact:
+          type: boolean
+        featuredProductIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        logoUrl:
+          type: string
+        bannerUrl:
+          type: string
+        isVerified:
+          type: boolean
+        verifiedAt:
+          type: string
+          format: date-time
+        verificationExplanation:
+          type: string
+        subscriptionPlan:
+          type: string
+        planExpiresAt:
+          type: string
+          format: date-time
+        isPaidPlan:
+          type: boolean
+    StoreAppearance:
+      type: object
+      properties:
+        style:
+          type: string
+        font:
+          type: string
+        brandColor:
+          type: string
+        shade:
+          type: integer
+          format: int32
+    OwnerStoreResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        storeName:
+          type: string
+        storeDescription:
+          type: string
+        storeTagline:
+          type: string
+        announcement:
+          type: string
+        theme:
+          type: string
+        appearance:
+          $ref: "#/components/schemas/StoreAppearance"
+        showContact:
+          type: boolean
+        featuredProductIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        location:
+          type: string
+        phoneNumber:
+          type: string
+        logoUrl:
+          type: string
+        bannerUrl:
+          type: string
+        subscriptionPlan:
+          type: string
+        planExpiresAt:
+          type: string
+          format: date-time
+        onboardingStatus:
+          type: string
+        verificationStatus:
+          type: string
+        verifiedAt:
+          type: string
+          format: date-time
+        category:
+          type: string
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int32
+    SellerListResponse:
+      type: object
+      properties:
+        sellers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SellerResponse"
+        total:
+          type: integer
+          format: int32
+    SellerResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        storeName:
+          type: string
+        location:
+          type: string
+        productCount:
+          type: integer
+          format: int64
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int64
+        soldCount:
+          type: integer
+          format: int64
+        hasAccount:
+          type: boolean
+    CollectionProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        price:
+          type: number
+        imageUrl:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+    StoreCollectionResponseCollectionProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        coverImage:
+          type: string
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollectionProductResponse"
+        productCount:
+          type: integer
+          format: int32
+        sortOrder:
+          type: integer
+          format: int32
+    StoreCollections:
+      type: object
+      properties:
+        collections:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreCollectionResponseCollectionProductResponse"
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    StoreListResponse:
+      type: object
+      properties:
+        stores:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicStoreResponse"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

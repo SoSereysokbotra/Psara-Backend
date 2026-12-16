@@ -88,6 +88,10 @@ A drift test compares the exported file with the document it was generated from,
 A comparison that silently skips what it does not understand reports success for the wrong reason. Give every accepted difference a name, a reason and a counter, treat anything else as a mismatch, and prove the tool can fail: change one value by a cent and expect a red run.
 *Evidence:* P2-T14, S056. The first version accepted a row without a `slug` as "moved by a tie"; `ShadowComparatorTest` caught it.
 
+### LL-020 — "The job is tested, but it does not start"
+A test that calls a one-off job inside a running test application does not prove that the job starts. Start it once in the test exactly as an operator does, with its own profile and without a web server, and run the packaged file once before calling it done.
+*Evidence:* P3-T2, S058. `LegacyStoreMigrationIT` was green, while the packaged job stopped at startup because a bean existed only in web applications. `theJobStartsOnItsOwnAndWritesItsReport` covers it now.
+
 ---
 
 ## 3. Adding an entry

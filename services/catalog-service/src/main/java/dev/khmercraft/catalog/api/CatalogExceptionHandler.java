@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
@@ -50,6 +51,11 @@ public class CatalogExceptionHandler {
             MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
         return render(request, new PlatformException(ErrorCode.VALIDATION_ERROR, "Invalid product filters",
                 Map.of(exception.getName(), "is malformed")));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadableBody(HttpServletRequest request) {
+        return render(request, new PlatformException(ErrorCode.VALIDATION_ERROR, "Invalid request body"));
     }
 
     @ExceptionHandler(PlatformException.class)
