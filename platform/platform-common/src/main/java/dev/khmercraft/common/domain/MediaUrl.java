@@ -1,4 +1,4 @@
-package dev.khmercraft.catalog.domain;
+package dev.khmercraft.common.domain;
 
 import java.net.URI;
 

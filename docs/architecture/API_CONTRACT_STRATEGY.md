@@ -65,7 +65,7 @@ Rules:
 | 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED`, `WRONG_PASSWORD` (change-password, §20.1; P1-T9), `INVALID_SORT_FIELD` (product list; P2) |
 | 401 | no/invalid token, or credentials failed | `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `TOKEN_STALE` |
 | 403 | authenticated, wrong role, or inactive/unverified account | `ACCOUNT_INACTIVE`, `EMAIL_NOT_VERIFIED`, `FORBIDDEN` (wrong role; platform-security, Q-28) |
-| 404 | missing **or** not owned | `ORDER_NOT_FOUND`, `STORE_NOT_FOUND`, `PRODUCT_NOT_FOUND`, `IMAGE_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `ORDER_ITEM_NOT_FOUND`, `ADDRESS_NOT_FOUND`, `USER_NOT_FOUND` |
+| 404 | missing **or** not owned | `ORDER_NOT_FOUND`, `STORE_NOT_FOUND`, `COLLECTION_NOT_FOUND` (store collections; P3), `PRODUCT_NOT_FOUND`, `IMAGE_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `ORDER_ITEM_NOT_FOUND`, `ADDRESS_NOT_FOUND`, `USER_NOT_FOUND` |
 | 409 | domain conflict | `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `ILLEGAL_TRANSITION`, `ALREADY_IN_STATUS`, `ALREADY_REVIEWED`, `ORDER_NOT_DELIVERED`, `PRODUCT_IN_OPEN_ORDERS`, `SLUG_TAKEN`, `EMAIL_IN_USE`, `ALREADY_REPLIED`, `ORDER_NOT_PAYABLE`, `CASE_CLOSED`, `MEDIA_IN_USE`, `ADDRESS_LIMIT` |
 | 413/415 | upload rejected | `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
 | 422 | validation | `VALIDATION_ERROR` |
@@ -124,6 +124,7 @@ These look like bugs. They are the contract. Changing them silently breaks the c
 | Product detail variant | `image` and `imageUrl` with the same value on legacy paths | Q-62 |
 | Product list `totalPages` | `1`, not `0`, when nothing is found | legacy source |
 | `appliedFilters` | echoes the requested `sort` even when a collection decides the order; `priceMax` shows the `under-5` cap | legacy source, CAT-7 |
+| Owner store view of an unknown id | `GET /api/sellers/my-stores/{id}` is `404` for a missing and for a foreign store alike | BR-56 |
 | `collection=handmade-crafts` or `agro-products` | replaces a `category` filter in the same request | legacy source |
 | Order creation always `201` | including COD; the client then calls the payment checkout for `ABA_PAYWAY` | §20.4 |
 | Order id lookup | `:id` accepts the UUID **or** the `KC-…` order number, in both `GET` and `PATCH` | §20.4 |
@@ -176,6 +177,7 @@ Semantic versioning applies to the platform release, not to individual endpoints
 - **OpenAPI diff** on every PR: breaking change fails unless labelled and ADR-backed.
 - **Pact (or equivalent consumer-driven tests)** between the Angular client gateway interface and each service it calls, plus service-to-service pairs: `order → catalog`, `order → cart`, `order → payment`, `payment → order`, `notification` consumers. Provider verification runs in CI.
 - **Route contract tests** at the gateway: every rewrite in §4 has a test asserting the target service, and `/internal/**` is rejected externally.
+- **Internal endpoints** are not in the OpenAPI export. `contracts/fixtures/internal/` holds one answer per internal endpoint. The owner is tested against it, and the caller's tests use the same file as the stand-in answer, so a change breaks one of the two builds.
 - **Golden response fixtures** for the legacy shapes in §5, compared field by field, so an accidental rename fails loudly.
 
 Detail: [`../quality/TEST_STRATEGY.md`](../quality/TEST_STRATEGY.md) §5.

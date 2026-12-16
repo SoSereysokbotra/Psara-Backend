@@ -12,6 +12,11 @@
   <artifactId>platform-common</artifactId>
   <name>KhmerCraft Platform Common</name>
   <dependencies>
+    <!-- Annotations only, for the shared response types (ADR-0026). -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-annotations</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>

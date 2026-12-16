@@ -1716,3 +1716,32 @@
 
 - Committed and pushed the S057 closeout documents as `f5367dcc30dd159c132a6e62c6c12ab765bef74e` (`P2/docs: record publish and green CI (S057)`).
 - CI run 49711529085 for that documentation commit completed successfully; secret scan and whitespace check passed, while Maven, contract, and image jobs were skipped by path filtering.
+
+## S058 — 2026-12-16 — P3 Store read path — Agent: Claude Code
+
+**Documents read:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, PROGRESS.md, HANDOFF.md, EXECUTION_RULES.md, PHASE-P3.md, SERVICE_CATALOG.md, DATA_MODEL.md, API_CONTRACT_STRATEGY.md, EVENT_AND_SAGA_DESIGN.md, SECURITY_ARCHITECTURE.md, ISSUES.md, TECH_DEBT.md, MISTAKES.md, open-questions.md, ops/catalog-migration.md, spec §5.2, §6.2, §19.3, §20.2, §20.7, §20.8, §20.17, §21.8, §22.2, §22.3.
+**Authorization:** the owner asked to start P3. No commit, merge or push was authorized, and none was made.
+**Baseline before work:** `./mvnw -pl services/catalog-service -am verify` -> BUILD SUCCESS, 312 tests.
+
+**Work done**
+- store-service: schema, migration from MongoDB, all P3 reads, internal lookups, dev seed, comparison job, contract and fixtures.
+- ISS-015: a seller who registers gets the store that registration promised; how earlier sellers get theirs is in `ops/store-migration.md` §3.
+- ISS-020: catalog-service offers products and sales numbers internally.
+- ADR-0025: internal calls need a signed service token. ADR-0026: five shared classes moved out of catalog-service.
+- Q-66 to Q-70 recorded with defaults.
+
+**Found and fixed on the way**
+- The packaged store migration did not start without a web server (LL-020).
+- A registration message with the id of another store would have overwritten that store; it is now refused.
+- The exported contract failed the CI lint with 6 errors (MIS-019, repeated).
+- The new internal controller of catalog-service used a class of the `repo` package; the architecture test refused it, and the class moved to `domain`.
+- Several full builds were lost: to a missing test setting in platform-test, to `-rf` with outdated modules (MIS-020), and to the fixes above.
+
+**Verification**
+- 681 tests, 0 failures/errors/skips, in two runs on the same code: `./mvnw clean verify -fae` passed 13 of 14 modules; in store-service the test database did not start in time on a busy machine, and `./mvnw clean verify -pl services/store-service -am` then passed, coverage check included.
+- Migration 25/25, 24/24 totals, 0 changes on the second run. Comparison 96 reads, 0 mismatches; fails as it should when two values are changed.
+- `scripts/ci/verify-contracts.sh`: auth-service and catalog-service 0 changes. It stopped at store-service; after the fix, store-service and the AsyncAPI document were checked with the same two tools and are valid.
+- Gitleaks on the whole change: no leaks. `git diff --check`: clean.
+
+**State on exit**
+- P3: DONE locally · G2: NOT MET (needs P7-media) · nothing committed, CI not run · handoff: written

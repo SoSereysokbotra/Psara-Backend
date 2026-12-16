@@ -31,7 +31,7 @@ BR-34 (eligibility: owned order → `404`, product in order → `404 ORDER_ITEM_
 `reviews` (unique `(buyer_id, order_id, product_id)`), `review_images`. Q-06: single `seller_response` column and `is_flagged` boolean for v1; `review_replies`/`review_flags` only if multi-reply/flag-history is adopted.
 
 ### 2.4 Events
-**Publish:** `review.created.v1`, `review.replied.v1`, `review.flagged.v1`, `review.aggregate.updated.v1` (`productId`, `storeId`, `rating`, `reviewCount`).
+**Publish:** `review.created.v1`, `review.replied.v1`, `review.flagged.v1`, `review.aggregate.updated.v1` (`productId`, `storeId`, `rating`, `reviewCount`). The rating is the product's; decide here how a store gets its own (P3 built no handler for it).
 **Consume:** `order.delivered.v1` (enables review eligibility cache, if used).
 
 ### 2.5 Cross-service calls

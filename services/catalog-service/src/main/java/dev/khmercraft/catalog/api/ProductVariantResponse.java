@@ -1,7 +1,7 @@
 package dev.khmercraft.catalog.api;
 
-import dev.khmercraft.catalog.domain.MediaUrl;
 import dev.khmercraft.catalog.domain.ProductVariant;
+import dev.khmercraft.common.domain.MediaUrl;
 
 /**
  * A presentation variant. {@code imageUrl} is the name in spec §19.6; {@code image} carries the same

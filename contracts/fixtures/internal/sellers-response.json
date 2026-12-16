@@ -1,0 +1,26 @@
+{
+  "sellers": [
+    {
+      "sellerUserId": "018f0000-0000-7000-8000-000000000011",
+      "slug": "angkor-silk",
+      "sellerName": "Angkor Silk",
+      "storeName": "Angkor Silk Studio",
+      "location": "Siem Reap",
+      "productCount": 1,
+      "rating": 4.6,
+      "reviewCount": 12,
+      "soldCount": 31
+    },
+    {
+      "sellerUserId": "018f0000-0000-7000-8000-000000000012",
+      "slug": "kampot-clay",
+      "sellerName": "Kampot Clay",
+      "storeName": null,
+      "location": null,
+      "productCount": 1,
+      "rating": 4.0,
+      "reviewCount": 3,
+      "soldCount": 5
+    }
+  ]
+}

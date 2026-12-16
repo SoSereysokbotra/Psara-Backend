@@ -1,6 +1,6 @@
 # Phase P4 — Cart (`cart-service`)
 
-> **Status:** BLOCKED (P2, P3) · **Milestone:** M3 · **Gate:** G3 · **Depends on:** P2, P3 · **Effort:** ~5 person-weeks
+> **Status:** READY (P2 and P3 DONE) · **Milestone:** M3 · **Gate:** G3 · **Depends on:** P2, P3 · **Effort:** ~5 person-weeks
 > **Spec:** §5.4, §19.3 (BR-02…BR-04, BR-13), §19.6 (cart shape), §20.3, §22.1 (P4), §22.2 (CART-1…CART-8)
 > **Services:** `cart-service`
 

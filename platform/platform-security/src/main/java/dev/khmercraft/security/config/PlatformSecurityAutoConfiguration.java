@@ -5,6 +5,7 @@ import dev.khmercraft.common.api.error.ErrorResponseRenderer;
 import dev.khmercraft.security.AccessTokenStatusCheck;
 import dev.khmercraft.security.RequireRole;
 import dev.khmercraft.security.ServiceHttpSecurity;
+import dev.khmercraft.security.ServiceTokens;
 import dev.khmercraft.security.jwt.PlatformJwtAuthenticationConverter;
 import dev.khmercraft.security.jwt.PlatformJwtDecoders;
 import dev.khmercraft.security.jwt.PlatformJwtProperties;
@@ -31,6 +32,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
 import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.method.AuthorizationInterceptorsOrder;
 import org.springframework.security.authorization.method.AuthorizationManagerBeforeMethodInterceptor;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -43,6 +45,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -54,6 +58,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  *       ({@link PlatformJwtDecoders}); startup fails if {@code khmercraft.security.jwt.*} is missing.
  *   <li>Permissive HTTP layer: every route is reachable anonymously; authorisation is declared per
  *       endpoint with {@link RequireRole} or {@code @PreAuthorize} (method security is enabled).
+ *   <li>{@code /internal/**} opens only for another service ({@link ServiceTokens}, ADR-0025), before any
+ *       rule of the service itself; without a configured secret it stays shut.
  *   <li>{@code 401}/{@code 403} rendered through the ADR-0019 dual envelope.
  * </ul>
  *
@@ -69,6 +75,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class PlatformSecurityAutoConfiguration {
+
+    private static final RequestMatcher INTERNAL_ROUTES =
+            PathPatternRequestMatcher.withDefaults().matcher("/internal/**");
 
     /** Overridable only so tests can verify against a local key; any override must come from {@link PlatformJwtDecoders}. */
     @Bean
@@ -88,7 +97,8 @@ public class PlatformSecurityAutoConfiguration {
             JwtDecoder jwtDecoder,
             SecurityErrorResponseWriter errorWriter,
             ObjectProvider<AccessTokenStatusCheck> statusChecks,
-            ObjectProvider<ServiceHttpSecurity> serviceRules) throws Exception {
+            ObjectProvider<ServiceHttpSecurity> serviceRules,
+            ObjectProvider<ServiceTokens> serviceTokens) throws Exception {
         List<ServiceHttpSecurity> declaredRules = serviceRules.orderedStream().toList();
         if (declaredRules.size() > 1) {
             // Never pick one silently: an ignored rule set would fall back to permitAll.
@@ -96,6 +106,7 @@ public class PlatformSecurityAutoConfiguration {
                     + declaredRules.size());
         }
         ServiceHttpSecurity rules = declaredRules.isEmpty() ? null : declaredRules.get(0);
+        ServiceTokens tokens = serviceTokens.getIfAvailable();
         JwtAuthenticationProvider jwtProvider = new JwtAuthenticationProvider(jwtDecoder);
         jwtProvider.setJwtAuthenticationConverter(new PlatformJwtAuthenticationConverter());
         PermissiveAccessTokenFilter tokenFilter = new PermissiveAccessTokenFilter(
@@ -124,6 +135,9 @@ public class PlatformSecurityAutoConfiguration {
                     }
                 })
                 .authorizeHttpRequests(requests -> {
+                    requests.requestMatchers(INTERNAL_ROUTES).access((caller, request) ->
+                            new AuthorizationDecision(tokens != null && tokens.verify(
+                                    request.getRequest().getHeader(ServiceTokens.HEADER)).isPresent()));
                     if (rules != null) {
                         // The service owns the route table (and ends it with anyRequest()); see ServiceHttpSecurity.
                         rules.authorize(requests);

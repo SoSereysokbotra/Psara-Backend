@@ -1,0 +1,23 @@
+{
+  "categories": [
+    {
+      "id": "018f0000-0000-7000-8000-0000000000c1",
+      "storeId": "018f0000-0000-7000-8000-000000000001",
+      "name": "Scarves",
+      "slug": "scarves",
+      "description": "Light and warm",
+      "imageUrl": "https://cdn.test/scarves.webp",
+      "visible": true,
+      "sortOrder": 1,
+      "subcategories": [
+        {
+          "id": "018f0000-0000-7000-8000-0000000000c2",
+          "name": "Silk",
+          "slug": "silk",
+          "visible": true,
+          "sortOrder": 1
+        }
+      ]
+    }
+  ]
+}

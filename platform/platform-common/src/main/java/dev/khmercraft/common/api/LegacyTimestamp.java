@@ -1,4 +1,4 @@
-package dev.khmercraft.catalog.api;
+package dev.khmercraft.common.api;
 
 import com.fasterxml.jackson.annotation.JacksonAnnotationsInside;
 import com.fasterxml.jackson.annotation.JsonFormat;

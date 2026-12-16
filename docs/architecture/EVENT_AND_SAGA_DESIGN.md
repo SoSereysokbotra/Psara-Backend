@@ -102,7 +102,9 @@ Full payload keys: spec §19.8. Summary by producer:
 
 *(all `.v1`)*
 
-**Seller intent (Q-26, Q-58).** `user.registered.v1` published by `POST /auth/register-seller` carries an additional `sellerIntent {storeId, slug, storeName, category, description}`; buyer registrations omit it. store-service must create the store with that `storeId` and may suffix `slug`. Upgrading an existing buyer publishes the event a second time for the same `userId` with role `SELLER`, so consumers upsert on `userId`.
+**Seller intent (Q-26, Q-58).** `user.registered.v1` published by `POST /auth/register-seller` carries an additional `sellerIntent {storeId, slug, storeName, category, description}`; buyer registrations omit it. store-service must create the store with that `storeId` and may suffix `slug`. Upgrading an existing buyer publishes the event a second time for the same `userId` with role `SELLER`, so consumers upsert on `userId`. store-service does this since P3 (queue `store.seller-registered`): it creates the store with the given id and publishes `store.created.v1 {storeId, ownerId, name, slug}` in the same transaction. A person who already has a store keeps it unchanged. Sellers registered before the queue existed: [`../ops/store-migration.md`](../ops/store-migration.md) §3.
+
+**Store ratings.** `review.aggregate.updated.v1` carries the rating of a product, not of a store, so store-service has no handler for it yet. P8 must define how a store rating arrives.
 
 **Consumption matrix (minimum required)**
 

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "STORE_NOT_FOUND",
+    "message": "Store not found"
+  }
+}

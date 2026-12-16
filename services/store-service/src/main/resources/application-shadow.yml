@@ -1,0 +1,12 @@
+# One-off job: sends the same reads to the legacy API and to this service and compares them (PHASE-P3 §6).
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+
+khmercraft:
+  store:
+    shadow:
+      legacy-base-url: ${LEGACY_API_BASE_URL}
+      report-file: ${STORE_SHADOW_REPORT:target/store-shadow-report.json}

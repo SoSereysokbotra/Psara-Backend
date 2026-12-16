@@ -1,6 +1,7 @@
 package dev.khmercraft.catalog.api;
 
 import dev.khmercraft.catalog.domain.Product;
+import dev.khmercraft.common.api.MoneyResponse;
 import java.math.BigDecimal;
 import java.util.UUID;
 

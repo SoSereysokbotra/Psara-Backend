@@ -1,0 +1,17 @@
+# One-off job: legacy stores and what belongs to them -> store schema (P3-T2). Writes a report and exits.
+spring:
+  main:
+    web-application-type: none
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+
+khmercraft:
+  store:
+    migration:
+      mongo-uri: ${LEGACY_MONGO_URI}
+      mongo-database: ${LEGACY_MONGO_DATABASE}
+      media-output-dir: ${STORE_MEDIA_OUTPUT_DIR}
+      media-base-url: ${STORE_MEDIA_BASE_URL}
+      report-file: ${STORE_MIGRATION_REPORT:target/store-migration-report.json}

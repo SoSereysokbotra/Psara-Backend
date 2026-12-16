@@ -1,0 +1,12 @@
+{
+  "stores": [
+    {
+      "id": "018f0000-0000-7000-8000-000000000001",
+      "name": "Angkor Silk Studio",
+      "slug": "angkor-silk-studio",
+      "ownerId": "018f0000-0000-7000-8000-000000000011",
+      "logoUrl": "https://cdn.test/logo.webp",
+      "verified": true
+    }
+  ]
+}

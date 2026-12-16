@@ -1,0 +1,32 @@
+{
+  "products": [
+    {
+      "id": "018f0000-0000-7000-8000-0000000000a1",
+      "name": "Silk Krama",
+      "slug": "silk-krama",
+      "price": 42.00,
+      "image": "https://cdn.test/full.webp",
+      "stock": 8,
+      "status": "ACTIVE",
+      "sellerId": "018f0000-0000-7000-8000-000000000001",
+      "sellerName": "Angkor Silk",
+      "storeName": "Angkor Silk Studio",
+      "category": "Weaving",
+      "description": "Made by hand"
+    },
+    {
+      "id": "018f0000-0000-7000-8000-0000000000a2",
+      "name": "Draft Scarf",
+      "slug": "draft-scarf",
+      "price": 18.50,
+      "image": "https://cdn.test/full.webp",
+      "stock": 8,
+      "status": "DRAFT",
+      "sellerId": "018f0000-0000-7000-8000-000000000001",
+      "sellerName": "Angkor Silk",
+      "storeName": "Angkor Silk Studio",
+      "category": "Weaving",
+      "description": "Made by hand"
+    }
+  ]
+}

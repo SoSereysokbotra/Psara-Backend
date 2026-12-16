@@ -1,4 +1,4 @@
-package dev.khmercraft.catalog.migration;
+package dev.khmercraft.common.migration;
 
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -17,6 +17,8 @@ public final class LegacyIds {
     public static final int WAREHOUSE = 3;
     public static final int STORE_CATEGORY = 4;
     public static final int STORE_SUBCATEGORY = 5;
+    public static final int STORE_COLLECTION = 6;
+    public static final int SELLER_APPLICATION = 7;
     private static final int FIRST_IMAGE = 256;
     private static final int FIRST_VARIANT = 512;
     private static final int MAX_CHILDREN = 256;

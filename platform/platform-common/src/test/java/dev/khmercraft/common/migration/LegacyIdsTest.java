@@ -1,4 +1,4 @@
-package dev.khmercraft.catalog.migration;
+package dev.khmercraft.common.migration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,7 +26,7 @@ class LegacyIdsTest {
     @ParameterizedTest
     @ValueSource(strings = {ID, "000000000000000000000000", "ffffffffffffffffffffffff", "65a1b2c34000000000000001"})
     void everyIdIsAUuidV7AndCanBeReversed(String objectId) {
-        for (int kind = LegacyIds.PRODUCT; kind <= LegacyIds.STORE_SUBCATEGORY; kind++) {
+        for (int kind = LegacyIds.PRODUCT; kind <= LegacyIds.SELLER_APPLICATION; kind++) {
             UUID id = LegacyIds.toUuid(objectId, kind);
             assertThat(id.version()).isEqualTo(7);
             assertThat(id.variant()).isEqualTo(2);
@@ -37,14 +37,14 @@ class LegacyIdsTest {
     @Test
     void theSameObjectIdGivesAnotherUuidForEachKindImageAndVariant() {
         Set<UUID> ids = new HashSet<>();
-        for (int kind = LegacyIds.PRODUCT; kind <= LegacyIds.STORE_SUBCATEGORY; kind++) {
+        for (int kind = LegacyIds.PRODUCT; kind <= LegacyIds.SELLER_APPLICATION; kind++) {
             ids.add(LegacyIds.toUuid(ID, kind));
         }
         for (int i = 0; i < 256; i++) {
             ids.add(LegacyIds.imageId(ID, i));
             ids.add(LegacyIds.variantId(ID, i));
         }
-        assertThat(ids).hasSize(6 + 512);
+        assertThat(ids).hasSize(8 + 512);
         assertThatThrownBy(() -> LegacyIds.imageId(ID, 256)).isInstanceOf(IllegalArgumentException.class);
     }
 

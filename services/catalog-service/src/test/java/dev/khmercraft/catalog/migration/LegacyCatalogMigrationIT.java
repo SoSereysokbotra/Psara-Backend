@@ -8,6 +8,7 @@ import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
 import dev.khmercraft.common.domain.IdGenerator;
+import dev.khmercraft.common.migration.LegacyIds;
 import dev.khmercraft.test.AbstractIntegrationTest;
 import java.nio.file.Files;
 import java.nio.file.Path;

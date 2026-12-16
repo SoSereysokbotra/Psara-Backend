@@ -77,3 +77,5 @@ khmercraft:
       issuer: ${JWT_ISSUER}
       audience: ${JWT_AUDIENCE}
       jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}

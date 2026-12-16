@@ -1,4 +1,4 @@
-package dev.khmercraft.catalog.migration;
+package dev.khmercraft.common.migration;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Writes the image inside a data URI to a file, so that media-service can import it in P7. */
-public final class CatalogDataUriExtractor {
+public final class DataUriExtractor {
 
     private static final Map<String, String> EXTENSIONS = Map.of(
             "image/jpeg", ".jpg",
@@ -19,7 +19,7 @@ public final class CatalogDataUriExtractor {
             "image/webp", ".webp");
     private static final Pattern HEADER = Pattern.compile("^data:([^;,]+);base64,");
 
-    private CatalogDataUriExtractor() {
+    private DataUriExtractor() {
     }
 
     /**
@@ -44,7 +44,7 @@ public final class CatalogDataUriExtractor {
             Files.write(file, bytes);
             return new ExtractedImage(file, mediaType);
         } catch (IOException failed) {
-            throw new UncheckedIOException("Could not write a catalog image", failed);
+            throw new UncheckedIOException("Could not write an image", failed);
         }
     }
 

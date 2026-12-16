@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import dev.khmercraft.common.domain.IdGenerator;
+import dev.khmercraft.common.migration.LegacyMedia;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -82,8 +83,8 @@ class LegacyCatalogMigration implements ApplicationRunner {
     MigrationReport migrate() {
         List<String> rejected = new ArrayList<>();
         List<String> skippedMedia = new ArrayList<>();
-        LegacyProductMapper mapper = new LegacyProductMapper(
-                Path.of(properties.mediaOutputDir()), properties.mediaBaseUrl(), skippedMedia::add);
+        LegacyProductMapper mapper = new LegacyProductMapper(new LegacyMedia(
+                Path.of(properties.mediaOutputDir()), properties.mediaBaseUrl(), skippedMedia::add));
         LegacyProductWriter writer = new LegacyProductWriter(jdbc);
         SourceTotals totals = new SourceTotals();
         int imported = 0;

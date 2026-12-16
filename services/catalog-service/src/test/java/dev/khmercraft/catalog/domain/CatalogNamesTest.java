@@ -2,6 +2,7 @@ package dev.khmercraft.catalog.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.khmercraft.common.domain.MediaUrl;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
