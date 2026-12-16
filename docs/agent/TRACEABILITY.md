@@ -56,9 +56,9 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | 22 | Store Detail Page | store + catalog | P3 | STORE-2 | DONE (`StoreReadIT`, `StorefrontIT`, `StoreResponseContractIT`, S058) |
 | 23 | Product Detail Page | catalog (+ review, store) | P2 | CAT-8, CAT-9 | PARTIAL: catalog half done (`CatalogReadIT`, `CatalogResponseContractIT`, S056); store half done (S058); reviews await P8 |
 | 24 | Wishlist Management | auth | P1 | — (per-user isolation test; Q-53 for the product summary) | PARTIAL: `WishlistIT` 8 green; §19.6 product summary awaits P2 |
-| 25 | Add to Cart | cart + catalog | P4 | CART-2, CART-5 | NOT STARTED |
-| 26 | Cart Management | cart | P4 | CART-4, CART-8 | NOT STARTED |
-| 27 | Cart Summary Calculation | cart | P4 | CART-1, CART-2, CART-3, CART-7 | NOT STARTED |
+| 25 | Add to Cart | cart + catalog | P4 | CART-2, CART-5 | DONE (S061) |
+| 26 | Cart Management | cart | P4 | CART-4, CART-8 | DONE (S061) |
+| 27 | Cart Summary Calculation | cart | P4 | CART-1, CART-2, CART-3, CART-7 | DONE (S061) |
 | 28 | Checkout Shipping Details | order | P5 | ORD-1, ORD-3 | NOT STARTED |
 | 29 | Checkout Payment Method | payment | P6 | PAY-1, PAY-2 | NOT STARTED |
 | 30 | Place Order | order | P5 | ORD-1, ORD-2, ORD-4, ORD-13 | NOT STARTED |

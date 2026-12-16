@@ -1,0 +1,840 @@
+openapi: 3.1.0
+info:
+  title: KhmerCraft Cart Service
+  description: Server-side cart; all prices are read from catalog-service for each
+    request.
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: KhmerCraft API gateway
+paths:
+  /api/v1/cart/items:
+    post:
+      tags:
+      - Cart
+      summary: Add or merge a product in the cart
+      description: "Adds or merges a product. Errors: 401 INVALID_CREDENTIALS, 404\
+        \ PRODUCT_NOT_FOUND, 409 OUT_OF_STOCK, 409 INSUFFICIENT_STOCK, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: add
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/cart/items
+                    code: INVALID_CREDENTIALS
+        "404":
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/product-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Product not found
+                    instance: /api/v1/cart/items
+                    code: PRODUCT_NOT_FOUND
+        "409":
+          description: "INSUFFICIENT_STOCK, OUT_OF_STOCK"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INSUFFICIENT_STOCK:
+                  value:
+                    type: https://khmercraft.com/errors/insufficient-stock
+                    title: Not enough stock
+                    status: 409
+                    detail: Insufficient stock
+                    instance: /api/v1/cart/items
+                    code: INSUFFICIENT_STOCK
+                OUT_OF_STOCK:
+                  value:
+                    type: https://khmercraft.com/errors/out-of-stock
+                    title: Conflict
+                    status: 409
+                    detail: Out of stock
+                    instance: /api/v1/cart/items
+                    code: OUT_OF_STOCK
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/cart/items
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/cart/items
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/cart/items:
+    post:
+      tags:
+      - Cart
+      summary: Add or merge a product in the cart
+      description: "Adds or merges a product. Errors: 401 INVALID_CREDENTIALS, 404\
+        \ PRODUCT_NOT_FOUND, 409 OUT_OF_STOCK, 409 INSUFFICIENT_STOCK, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: add_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "404":
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PRODUCT_NOT_FOUND
+                      message: Product not found
+        "409":
+          description: "INSUFFICIENT_STOCK, OUT_OF_STOCK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INSUFFICIENT_STOCK:
+                  value:
+                    error:
+                      code: INSUFFICIENT_STOCK
+                      message: Insufficient stock
+                OUT_OF_STOCK:
+                  value:
+                    error:
+                      code: OUT_OF_STOCK
+                      message: Out of stock
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/cart/items/{itemId}:
+    delete:
+      tags:
+      - Cart
+      summary: Remove a cart line
+      description: "Removes a cart line. Errors: 401 INVALID_CREDENTIALS, 404 CART_ITEM_NOT_FOUND."
+      operationId: remove
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/cart/items/itemId
+                    code: INVALID_CREDENTIALS
+        "404":
+          description: CART_ITEM_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                CART_ITEM_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/cart-item-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Cart item not found
+                    instance: /api/v1/cart/items/itemId
+                    code: CART_ITEM_NOT_FOUND
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Cart
+      summary: Set a cart line quantity
+      description: "Sets a cart line quantity. Errors: 401 INVALID_CREDENTIALS, 404\
+        \ CART_ITEM_NOT_FOUND, 404 PRODUCT_NOT_FOUND, 409 INSUFFICIENT_STOCK, 422\
+        \ VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: update
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCartItemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/cart/items/itemId
+                    code: INVALID_CREDENTIALS
+        "404":
+          description: "PRODUCT_NOT_FOUND, CART_ITEM_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/product-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Product not found
+                    instance: /api/v1/cart/items/itemId
+                    code: PRODUCT_NOT_FOUND
+                CART_ITEM_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/cart-item-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Cart item not found
+                    instance: /api/v1/cart/items/itemId
+                    code: CART_ITEM_NOT_FOUND
+        "409":
+          description: INSUFFICIENT_STOCK
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INSUFFICIENT_STOCK:
+                  value:
+                    type: https://khmercraft.com/errors/insufficient-stock
+                    title: Not enough stock
+                    status: 409
+                    detail: Insufficient stock
+                    instance: /api/v1/cart/items/itemId
+                    code: INSUFFICIENT_STOCK
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/cart/items/itemId
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/cart/items/itemId
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/cart/items/{itemId}:
+    delete:
+      tags:
+      - Cart
+      summary: Remove a cart line
+      description: "Removes a cart line. Errors: 401 INVALID_CREDENTIALS, 404 CART_ITEM_NOT_FOUND."
+      operationId: remove_1
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "404":
+          description: CART_ITEM_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                CART_ITEM_NOT_FOUND:
+                  value:
+                    error:
+                      code: CART_ITEM_NOT_FOUND
+                      message: Cart item not found
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Cart
+      summary: Set a cart line quantity
+      description: "Sets a cart line quantity. Errors: 401 INVALID_CREDENTIALS, 404\
+        \ CART_ITEM_NOT_FOUND, 404 PRODUCT_NOT_FOUND, 409 INSUFFICIENT_STOCK, 422\
+        \ VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: update_1
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCartItemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "404":
+          description: "PRODUCT_NOT_FOUND, CART_ITEM_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PRODUCT_NOT_FOUND
+                      message: Product not found
+                CART_ITEM_NOT_FOUND:
+                  value:
+                    error:
+                      code: CART_ITEM_NOT_FOUND
+                      message: Cart item not found
+        "409":
+          description: INSUFFICIENT_STOCK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INSUFFICIENT_STOCK:
+                  value:
+                    error:
+                      code: INSUFFICIENT_STOCK
+                      message: Insufficient stock
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/cart:
+    get:
+      tags:
+      - Cart
+      summary: Get the caller's current cart
+      description: "The caller's current cart, priced from catalog on every read.\
+        \ Errors: 401 INVALID_CREDENTIALS."
+      operationId: get
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/cart
+                    code: INVALID_CREDENTIALS
+      security:
+      - bearerAuth: []
+  /api/cart:
+    get:
+      tags:
+      - Cart
+      summary: Get the caller's current cart
+      description: "The caller's current cart, priced from catalog on every read.\
+        \ Errors: 401 INVALID_CREDENTIALS."
+      operationId: get_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+      security:
+      - bearerAuth: []
+  /api/v1/cart/clear:
+    delete:
+      tags:
+      - Cart
+      summary: Clear the caller's cart
+      description: "Clears the caller's cart. Errors: 401 INVALID_CREDENTIALS."
+      operationId: clear
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/cart/clear
+                    code: INVALID_CREDENTIALS
+      security:
+      - bearerAuth: []
+  /api/cart/clear:
+    delete:
+      tags:
+      - Cart
+      summary: Clear the caller's cart
+      description: "Clears the caller's cart. Errors: 401 INVALID_CREDENTIALS."
+      operationId: clear_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    AddCartItemRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 1
+      required:
+      - productId
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    V1CartItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productSlug:
+          type: string
+        productImage:
+          type: string
+        sellerId:
+          type: string
+          format: uuid
+        sellerName:
+          type: string
+        storeName:
+          type: string
+        price:
+          $ref: "#/components/schemas/MoneyResponse"
+        quantity:
+          type: integer
+          format: int32
+        subtotal:
+          $ref: "#/components/schemas/MoneyResponse"
+        stock:
+          type: integer
+          format: int32
+        status:
+          type: string
+    V1CartResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1CartItemResponse"
+        subtotal:
+          $ref: "#/components/schemas/MoneyResponse"
+        deliveryFee:
+          $ref: "#/components/schemas/MoneyResponse"
+        total:
+          $ref: "#/components/schemas/MoneyResponse"
+        itemCount:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CartItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productSlug:
+          type: string
+        productImage:
+          type: string
+        sellerId:
+          type: string
+          format: uuid
+        sellerName:
+          type: string
+        storeName:
+          type: string
+        price:
+          type: number
+        quantity:
+          type: integer
+          format: int32
+        subtotal:
+          type: number
+        stock:
+          type: integer
+          format: int32
+        status:
+          type: string
+    CartResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartItemResponse"
+        subtotal:
+          type: number
+        deliveryFee:
+          type: number
+        total:
+          type: number
+        itemCount:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UpdateCartItemRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 1
+      required:
+      - quantity
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,98 @@
+server:
+  port: ${PORT:8086}
+  shutdown: graceful
+
+spring:
+  application:
+    name: cart-service
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DB_CART_URL}
+    username: ${DB_CART_USER}
+    password: ${DB_CART_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      connection-init-sql: SET search_path TO cart, public
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: cart
+  flyway:
+    locations: classpath:db/platform,classpath:db/migration
+    schemas: cart
+    default-schema: cart
+    create-schemas: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      cart-catalog:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  tracing:
+    propagation:
+      type: W3C
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+khmercraft:
+  cart:
+    catalog:
+      base-url: ${CATALOG_SERVICE_URI:http://localhost:8084}
+    product-updates:
+      enabled: ${CART_PRODUCT_UPDATES_ENABLED:false}
+  platform:
+    messaging:
+      exchange: kc.events
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}

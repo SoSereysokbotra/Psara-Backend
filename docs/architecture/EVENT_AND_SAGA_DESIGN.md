@@ -121,6 +121,11 @@ Full payload keys: spec §19.8. Summary by producer:
 | analytics | `order.*`, `payment.*`, `review.*`, `product.*`, `user.*`, `pos.*` |
 | promotion | `payment.succeeded` |
 
+cart-service's consumer is implemented in P4 behind `CART_PRODUCT_UPDATES_ENABLED=false`; the
+catalog producer is not expected until P7. The `product.updated.v1` schema and cart receive operation
+are already present in the AsyncAPI contract so the consumer is contract-tested before production
+events exist.
+
 ---
 
 ## 6. The checkout saga (the highest-risk flow)

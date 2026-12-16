@@ -60,6 +60,8 @@
     <module>services/notification-service</module>
     <module>services/catalog-service</module>
     <module>services/store-service</module>
+    <!-- P4 cart-service is added when its phase starts. -->
+    <module>services/cart-service</module>
   </modules>
 
   <dependencyManagement>

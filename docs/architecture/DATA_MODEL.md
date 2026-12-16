@@ -158,6 +158,8 @@ Per-service, reversible, verified (spec §6.5). Non-negotiables:
 
 **store-service (P3-T2).** The `migration` profile loads `sellers` into `stores`, and `sellerapplications`, `storecategories` with their subcategories, `storecollections` and `warehouses`. It works and fails in the same way as the catalog job. A second store of one person is refused (Q-66). Procedure: [`../ops/store-migration.md`](../ops/store-migration.md).
 
+**cart-service (P4-T11).** Rehearse the legacy `userId` plus `items[{productId, quantity}]` mapping with fabricated Mongo documents; map user/product ObjectIds with `LegacyIds` and make re-import idempotent by the cart's unique `user_id` and each `(cart_id, product_id)`. Do not use real customer data in P4; the production snapshot, migration and reconciliation remain a P13 cutover task.
+
 Migration-specific tests are listed in [`../quality/TEST_STRATEGY.md`](../quality/TEST_STRATEGY.md) §8.
 
 ---

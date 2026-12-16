@@ -1,0 +1,27 @@
+{
+  "id": "01937b3c-7d2e-7c3a-9a1f-000000000101",
+  "userId": "01937b3c-7d2e-7c3a-9a1f-0000000000c1",
+  "items": [
+    {
+      "id": "01937b3c-7d2e-7c3a-9a1f-000000000103",
+      "productId": "01937b3c-7d2e-7c3a-9a1f-0000000000a5",
+      "productName": "Handwoven Silk Krama",
+      "productSlug": "handwoven-silk-krama",
+      "productImage": "https://cdn.test/handwoven-silk-krama.webp",
+      "sellerId": "01937b3c-7d2e-7c3a-9a1f-0000000000b1",
+      "sellerName": "Angkor Silk",
+      "storeName": "Angkor Silk Studio",
+      "price": 42.00,
+      "quantity": 2,
+      "subtotal": 84.00,
+      "stock": 8,
+      "status": "ACTIVE"
+    }
+  ],
+  "subtotal": 84.00,
+  "deliveryFee": 0.00,
+  "total": 84.00,
+  "itemCount": 2,
+  "createdAt": "2026-12-01T10:00:00Z",
+  "updatedAt": "2026-12-02T10:00:00Z"
+}

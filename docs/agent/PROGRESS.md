@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0 to P3 closed, G0 and G1 MET; P4 READY (S058)
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0 to P4 closed; G0 and G1 MET; G2 and G3 remain open
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
@@ -10,12 +10,12 @@
 | Field | Value |
 |---|---|
 | Project status | `IN PROGRESS` |
-| Current phase | P4 — Cart (not claimed yet) |
-| Phase status | P4 `READY` (P3 closed 2026-12-16) |
+| Current phase | P4 — Cart |
+| Phase status | P4 `DONE` (S061, Copilot, 2026-12-16; P4-T1…P4-T11 complete; local exit checks green) |
 | Last completed phase | P3 — Store read path (2026-12-16). G2 also needs P7-media |
 | Current milestone | M3 (P4 to P6); M2 closes with P7-media |
 | Next milestone gate | G3; G2 stays open until P7-media |
-| Blocking issues | none for P4; ISS-019 and TD-014 before a gateway route to catalog or store; ISS-012 mitigated |
+| Blocking issues | None for P4; ISS-019 and TD-014 remain before a gateway route to catalog or store; ISS-012 mitigated |
 
 ---
 
@@ -29,7 +29,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P1 | Edge and identity (`auth-service`) | DONE | 100 | G1 | `./mvnw -q -pl services/auth-service -am verify` (`test` skips `*IT`; use `verify`) | 2026-12-15 (S051): full reactor `./mvnw verify` 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17; BUILD SUCCESS; CI green on `a779ce1` |
 | P2 | Catalog read path | DONE | 100 | G2 | `./mvnw -q -pl services/catalog-service -am verify` | 2026-12-16 (S057): Linux/JDK 21 `./mvnw verify` Maven exit 0; 585 tests, 0 failures/errors/skips; CI green on `d3768e2`, run 49709861044; demo-data reconciliation 154/154, 834 reads, 0 mismatches |
 | P3 | Store read path | DONE | 100 | G2 | `./mvnw -q -pl services/store-service -am verify` | 2026-12-16 (S058): local, 681 tests, 0 failures/errors/skips, in two runs (`PHASE-P3.md` §6); migration 25/25, 96 reads compared, 0 mismatches; CI green on `cb7bff6`, run 49737469936 |
-| P4 | Cart | READY | 0 | G3 | `./mvnw -q -pl services/cart-service -am test` | — |
+| P4 | Cart | DONE | 100 | G3 | `.\mvnw.cmd clean verify` | 2026-12-16 (S061): BUILD SUCCESS, 715 tests, 0 failures/errors/skips; cart 34 tests green; contract checks passed; packaged service readiness UP |
 | P5 | Orders | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/order-service -am test` | — |
 | P6 | Payments and subscriptions | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/payment-service -am test` | — |
 | P7 | Store writes and media | NOT STARTED | 0 | G2/G4 | `./mvnw -q -pl services/media-service,services/store-service,services/catalog-service -am test` | — |
@@ -105,6 +105,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P2 | P2-T4, P2-T14 | Legacy Mongo ETL and shadow-read harness | complete and run on the legacy application with demo data (S056, `PHASE-P2.md` §6); production-data run moved to the cutover (ADR-0024) |
 | P2 | P2-T11 | `/api/sellers` directory projection | moved to P3-T13 (Q-15, ISS-020), done |
 | P3 | P3-T1 … P3-T17 | Store schema, migration, reads, seller directory, registration consumer, service tokens, comparison | complete (S058): evidence in `PHASE-P3.md` §6 |
+| P4 | P4-T1 … P4-T11 | Cart schema, API, pricing, catalog enrichment, cache, event consumer, contract, legacy-data rehearsal | complete (S061): full clean verify, contract validation, packaged-service readiness, and P4 exit checks green |
 
 ---
 
@@ -226,6 +227,24 @@ CI: green on main at cb7bff6 (GitHub Actions run 49737469936, the full build in 
 Handoff written: yes
 ```
 
+```text
+Phase: P4 — Cart (cart-service)
+Endpoints: 12 operations — 5 public endpoints on legacy and /api/v1 paths; 2 internal endpoints
+  GET /api/cart, POST /api/cart/items, PATCH /api/cart/items/{itemId},
+  DELETE /api/cart/items/{itemId}, DELETE /api/cart/clear; internal GET/DELETE /internal/carts/{userId}
+BRs covered: BR-02, BR-03, BR-04, BR-13
+Tests: 34 in cart-service (8 unit/architecture + 26 integration), green (`.\mvnw.cmd -pl services/cart-service -am verify`)
+Test IDs green: CART-1, CART-2, CART-3, CART-4, CART-5, CART-6, CART-7, CART-8
+Migrations: V2__cart_schema.sql
+Events published: none
+Events consumed: product.updated.v1 (consumer tested; publisher starts in P7)
+Deviations: Q-71 default applied (unknown catalog data returns UNKNOWN lines, null prices/totals, and retained itemCount); fabricated-data import rehearsal only, production migration/reconciliation at P13 (ISS-022); owner accepted the existing 15-minute revoked-token window (TD-014); no gateway route approved. G3 remains open until P5/P6.
+Contract diff: new cart-service.yaml validated; no cart baseline exists on main to diff; auth/catalog/store contracts show 0 major, 0 minor, 0 patch changes; AsyncAPI validates.
+Docs updated: PHASE-P4.md, PROGRESS.md, HANDOFF.md, SESSION_LOG.md, ISSUES.md, BUGS.md, TECH_DEBT.md, TRACEABILITY.md, DATA_MODEL.md, EVENT_AND_SAGA_DESIGN.md, SECURITY_ARCHITECTURE.md, open-questions.md, contracts/openapi/cart-service.yaml, contracts/asyncapi/khmercraft-events.yaml, contracts/fixtures/cart/
+Verification: .\mvnw.cmd clean verify -> exit 0, BUILD SUCCESS, 715 tests, 0 failures/errors/skips, 20:36; contract validation and packaged-service readiness also passed.
+Handoff written: yes
+```
+
 ---
 
 ## 6. Blockers and risks snapshot
@@ -233,7 +252,7 @@ Handoff written: yes
 | Type | Item | Impact | Reference |
 |---|---|---|---|
 | Environment | Java 11 is the default; JDK 24 is available and platform-common sources/tests compile with release 21 | use JDK 21 in CI; JDK 24 is the verified local fallback | ISS-001 |
-| Dependency | Docker engine reachable; compose stack runs (Postgres, Redis, RabbitMQ, Mailpit, MinIO healthy) | MinIO is a third-party rebuild (digest-pinned) | ISS-002, ISS-010 (mitigated) |
+| Dependency | Docker engine reachable; P4 compose dependencies were healthy for verification and stopped afterwards | MinIO is a third-party rebuild (digest-pinned) | ISS-002 (closed for P4), ISS-010 (mitigated) |
 | Decision | Q-01 contract tool, Q-02 frontend scope; Q-27…Q-32 security/messaging interpretations (defaults applied) | not blocking P0 | [`../decisions/open-questions.md`](../decisions/open-questions.md) |
 | Documented | Spec self-inconsistencies reconciled (ADMIN-8, PROMO-8, SEC-2 vs §8.6) | none — defaults applied | Q-23, Q-24, Q-25 |
 
@@ -245,13 +264,13 @@ Full register: [`ISSUES.md`](ISSUES.md).
 
 | Metric | Value |
 |---|---:|
-| Phases closed | 4 / 14 |
+| Phases closed | 5 / 14 |
 | Milestone gates met | 2 / 7 |
-| Acceptance ids green | 24 / ~130 (AUTH-1…12; CAT-1…10; STORE-1, 2; STORE-4 in part) |
-| Services implemented | 3 / 19 (auth-service, read sides of catalog-service and store-service; gateway, config-server, discovery-server and notification-service in part) |
-| Migrations applied | 7 (platform `V1`; auth `V2`, `V3`, `V4`; catalog `V2`, `V3`; store `V2`; S058) |
-| Events wired | 7 published, 2 consumed, 1 more behind a flag / ~40 |
-| Open Q-entries | Q-01…Q-18, Q-23…Q-32, Q-34…Q-36, Q-38…Q-70 open; Q-33 and Q-37 answered |
+| Acceptance ids green | 32 / ~130 (AUTH-1…12; CAT-1…10; STORE-1, 2; STORE-4 in part; CART-1…8) |
+| Services implemented | 4 / 19 (auth-service, read sides of catalog-service and store-service, cart-service; gateway, config-server, discovery-server and notification-service in part) |
+| Migrations applied | 8 (platform `V1`; auth `V2`, `V3`, `V4`; catalog `V2`, `V3`; store `V2`; cart `V2`; P4) |
+| Events wired | 7 published, 2 consumed, 2 more behind flags / ~40 |
+| Open Q-entries | Q-01…Q-18, Q-23…Q-32, Q-34…Q-36, Q-38…Q-71 open; Q-33 and Q-37 answered |
 | Open bugs | 0 |
 | Technical debt items | 15 open (TD-001…TD-016, TD-010 repaid, TD-012 in part) |
 

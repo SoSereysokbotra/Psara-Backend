@@ -1,5 +1,17 @@
 # Session Log
 
+## S059 — 2026-12-16 — P4 cart-service — Copilot
+
+**Documents read:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, docs/agent/PROGRESS.md, docs/agent/HANDOFF.md, docs/agent/EXECUTION_RULES.md, docs/agent/ISSUES.md, docs/phases/PHASE-P4.md, docs/architecture/SERVICE_CATALOG.md, DATA_MODEL.md, API_CONTRACT_STRATEGY.md, EVENT_AND_SAGA_DESIGN.md, SECURITY_ARCHITECTURE.md, docs/agent/MISTAKES.md (MIS-015, MIS-018, MIS-019, MIS-020), docs/agent/LESSONS_LEARNED.md (LL-020), docs/quality/TEST_STRATEGY.md, docs/decisions/open-questions.md, spring-boot-microservices-migration.md §§5.4, 6.2, 19.2, 19.3, 19.5, 19.6, 20.3, 20.17, 22.2.
+
+**Scope claimed:** P4-T1 through P4-T10 only. Baseline and findings to be appended below; no commit, merge, or push authorized.
+
+**S059 update:** Confirmed the configured Temurin JDK 21 (`21.0.13.1`) and Docker Engine (`29.5.2`) are available. The required baseline command, `.\mvnw.cmd -pl services/cart-service -am verify`, exited 1 because `services/cart-service` is not in the Maven reactor; its directory contains only `.gitkeep`. The legacy `Cart` model and service confirm server-side MongoDB persistence with product IDs and quantities, and no stored price; the legacy application was not run. Opened ISS-022 for the missing cart-migration/comparison task. No P4 source implementation has started.
+
+**S059 decision update:** Owner chose a fabricated-data migration rehearsal in P4 and production migration/reconciliation at P13 (ISS-022 closed; P4-T11 added). Owner also accepted the existing maximum 15-minute revoked-token window for P4 cart writes, with no gateway route; Q-50 and TD-014 were updated. The unknown-catalog totals default is recorded as Q-71: return null line prices and null cart totals if any line is unknown, while retaining the stored quantity count.
+
+**S059 early verification:** `.\mvnw.cmd -pl services/cart-service -am verify` exited 1 after the shared platform modules passed. The new CartArchitectureTest failed because the initial service skeleton had no `api` or `domain` classes for two inherited ArchUnit rules to check. The architecture checks remain enabled; implementation is adding the required layers before the next verification.
+
 > **Status:** APPEND-ONLY · **Rule:** never rewrite or delete an entry. Corrections are new entries that reference the earlier one.
 > **Purpose:** the project's memory. `HANDOFF.md` is a snapshot; this is the history.
 
@@ -1755,3 +1767,54 @@
 
 **State on exit**
 - P3: DONE, on `main`, CI green · P4: READY, not started · G2: NOT MET (needs P7-media)
+
+## S060 — 2026-12-16 — P4 cart-service — Copilot continuation
+
+**Documents read:** S059's recorded required document set; re-read `PHASE-P4.md` §§2–6, `PROGRESS.md`, `HANDOFF.md`, `ISSUES.md`, `BUGS.md`, and the session-log tail. Inspected the cart-service POM and focused tests.
+
+**Scope:** Continue P4 only. No commit, merge, push, or P5 work.
+
+**Work done**
+- Verified P4-T4 with its pure totals and delivery-fee unit tests; marked that task complete.
+- Strengthened the fabricated Mongo import rehearsal to read the seeded cart back from Mongo before importing, and added a shared fixture assertion for the internal cart response.
+- Removed three unused imports reported by Checkstyle and recorded the first-add stock and validation-response defects in `BUGS.md`.
+- Updated P4 progress, handoff, phase status, and ISS-002 for the unavailable Docker engine.
+- Left `.kilo/` untouched.
+
+**Verification**
+- `.\mvnw.cmd -pl services/cart-service -am '-Dtest=CartExceptionHandlerTest,CartTotalsTest,DeliveryFeeTest,CartArchitectureTest' '-Dsurefire.failIfNoSpecifiedTests=false' test` → BUILD SUCCESS; 8 tests, 0 failures/errors/skips. All production and test sources compiled.
+- `.\mvnw.cmd -pl services/cart-service -am org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check` → BUILD SUCCESS; 0 violations.
+- `git diff --check` was clean before the final documentation updates; rerun before handoff.
+- Docker-dependent tests, full clean verify, OpenAPI export/contract checks, and packaged service startup were not run in this continuation. Docker Desktop's Linux engine had returned HTTP 500 and `com.docker.service` was stopped; the owner paused the other project and will notify when Docker is ready.
+- Initial malformed Maven invocations stopped before tests; corrected invocations produced the results above. Checkstyle's first real run found three unused imports; they were fixed and the final run passed.
+
+**State on exit**
+- P4 remains IN_PROGRESS; only P4-T4 is verified complete. G3 is not met.
+- Work is uncommitted on `feat/p4-cart-service`; no CI run.
+- **Next exact action:** wait for the owner to confirm Docker is ready, then run `.\mvnw.cmd clean verify`. Do not start P5.
+
+## S061 — 2026-12-16 — P4 cart-service — Copilot continuation
+
+**Documents read:** re-read `PHASE-P4.md` §2–6, `docs/agent/PROGRESS.md`, `HANDOFF.md`, `ISSUES.md`, the `SESSION_LOG.md` tail, and `TRACEABILITY.md`; checked cart configuration, controllers, migration, tests, and the development compose file. The required AGENTS, standards, architecture, mistakes/lessons, and specification set is recorded by S060.
+
+**Scope:** Complete P4 verification and project records only. No commit, merge, push, or P5 work.
+
+**Work done**
+- Ran cart-service verification and the clean full reactor build successfully; confirmed all 8 CART acceptance IDs and P4 exit checks.
+- Validated the exported cart OpenAPI contract and the updated AsyncAPI document. Closed ISS-002 for P4 after Docker-backed verification succeeded.
+- Started the packaged cart JAR against disposable local PostgreSQL, RabbitMQ, and Redis instances. Readiness returned `{"status":"UP"}`; stopped the Java process and all containers started for this check.
+- Marked P4 tasks and traceability complete; updated phase, progress, handoff, issue, and session records.
+- Left `.kilo/`, applied migrations, the specification, and the legacy repository untouched.
+
+**Verification**
+- `.\mvnw.cmd -pl services/cart-service -am verify` with Java 21 and `OPENAPI_CONTRACT_EXPORT=true` -> exit 0, BUILD SUCCESS; 34 cart tests (8 unit/architecture + 26 integration), 0 failures/errors/skips.
+- `.\mvnw.cmd clean verify` -> exit 0, BUILD SUCCESS; 715 reactor tests, 0 failures/errors/skips, 20:36. Coverage, Checkstyle, and SpotBugs checks passed.
+- The literal `bash scripts/ci/verify-contracts.sh main HEAD` failed because WSL Bash read CRLF in the checked-out script (`set: pipefail\r`). Passing the same CR-stripped contents to `bash -s -- main HEAD` exited 0. Cart OpenAPI lint passed; existing auth/catalog/store contract diffs had 0 major, minor, or patch changes. Cart has no baseline on `main`.
+- `bash -c 'npx --yes @asyncapi/cli@6.2.2 validate contracts/asyncapi/khmercraft-events.yaml'` -> exit 0; valid with one informational version recommendation.
+- `curl.exe -fsS --max-time 5 http://localhost:8086/actuator/health/readiness` -> `{"status":"UP"}`. The app process was stopped with its exact PID; all containers started for verification were stopped.
+- `git diff --check` -> exit 0, no whitespace errors. Git emitted line-ending normalization warnings for unchanged existing OpenAPI files.
+- CI was not run because no commit or push was made.
+
+**State on exit**
+- P4 is DONE locally; G3 remains open until P5/P6. Work remains uncommitted on `feat/p4-cart-service`; no CI run.
+- **Next exact action:** await the owner's decision on commit, merge, and push. Do not start P5.

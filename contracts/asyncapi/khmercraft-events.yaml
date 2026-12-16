@@ -33,6 +33,8 @@ channels:
         $ref: '#/components/messages/email.requested.v1'
       review.aggregate.updated.v1:
         $ref: '#/components/messages/review.aggregate.updated.v1'
+      product.updated.v1:
+        $ref: '#/components/messages/product.updated.v1'
       store.created.v1:
         $ref: '#/components/messages/store.created.v1'
       platform.reference.pinged.v1:
@@ -87,6 +89,13 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/user.registered.v1'
+  cartServiceReceives:
+    action: receive
+    x-service: cart-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/product.updated.v1'
   storeServiceSends:
     action: send
     x-service: store-service
@@ -339,6 +348,33 @@ components:
               storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
               rating: 4.5
               reviewCount: 12
+    product.updated.v1:
+      name: product.updated.v1
+      title: A product changed
+      summary: Catalog changes used by consumers to invalidate product-derived cache entries.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: product.updated.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ProductUpdatedData'
+      examples:
+        - name: priceChanged
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f61
+            type: product.updated.v1
+            source: catalog-service
+            subject: product/01937b3c-7d2e-7c3a-9a1f-000000000061
+            time: '2026-12-01T04:05:00Z'
+            version: 1
+            data:
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000061
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
+              changed: [price]
     store.created.v1:
       name: store.created.v1
       title: A store was opened
@@ -610,6 +646,23 @@ components:
         reviewCount:
           type: integer
           minimum: 0
+
+    ProductUpdatedData:
+      type: object
+      required: [productId, storeId, changed]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        changed:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
 
     StoreCreatedData:
       type: object

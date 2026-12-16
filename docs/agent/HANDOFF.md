@@ -1,61 +1,55 @@
 # HANDOFF — KhmerCraft (rewritten each session, AGENTS.md §7)
 
-> **Session:** S058 · 2026-12-16 · Agent: Claude Code · Branch: `main`
+> **Session:** S061 · 2026-12-16 · Agent: Copilot · Branch: `feat/p4-cart-service`
 
 ## 1. Phase state
 
-- **Current phase:** none in progress. P3 is `DONE` (2026-12-16) and on `main` as `cb7bff6`; P4, cart, is `READY` but not started.
-- **Last completed task:** P3-T17 and the P3 exit gate.
-- **Next exact action:** start P4 when the owner says so: claim it in `PROGRESS.md`, then read `PHASE-P4.md`.
-- G2 is NOT MET: it also needs the media part of P7.
+- **Current phase:** P4 — Cart, `DONE` locally. P4-T1…T11 and the P4 exit checks are complete.
+- **Last completed task:** P4-T11 — fabricated-data legacy cart import rehearsal, verified in the full cart suite.
+- **Next exact action:** wait for the owner to decide whether to authorize a commit, merge, and push; do not start P5.
+- G3 remains open and is joint with P5 and P6.
 
 ## 2. Verification status
 
-- 681 tests, 0 failures/errors/skips, in two runs on the same code: `./mvnw clean verify -fae` passed 13 of 14 modules; in store-service the test database did not start in time on a busy machine, and `./mvnw clean verify -pl services/store-service -am` then passed, coverage check included. store-service 71, catalog-service 118. CI then passed the full build in one run on Linux: run 49737469936 on `cb7bff6`.
-- Store migration on the legacy demo data: 25 of 25 documents, 24 of 24 totals equal, 0 changes on the second run.
-- Comparison with the legacy application: 96 reads, 0 mismatches; fails as it should when two values are changed.
-- Contracts: auth-service and catalog-service 0 changes; store-service and AsyncAPI valid. Gitleaks on the change: no leaks. `git diff --check`: clean.
-- The Linux container build before the push did not finish: Docker was overloaded by another project and restarted. The owner asked to merge without waiting; CI did that check afterwards.
-- **Not run:** any production data.
+- `.\mvnw.cmd -pl services/cart-service -am verify` with `OPENAPI_CONTRACT_EXPORT=true` — exit 0, **BUILD SUCCESS**; 34 cart tests (8 unit/architecture + 26 integration), 0 failures/errors/skips.
+- `.\mvnw.cmd clean verify` — exit 0, **BUILD SUCCESS**; 715 reactor tests, 0 failures/errors/skips, 20:36. Coverage, Checkstyle, and SpotBugs checks passed.
+- `bash scripts/ci/verify-contracts.sh main HEAD` could not run directly because the Windows checkout gives WSL Bash a CRLF script (`set: pipefail\r`). Passing the CR-stripped script contents to `bash -s -- main HEAD` exited 0: cart OpenAPI lint passed; existing auth/catalog/store diffs had 0 major, minor, or patch changes. The new cart contract has no baseline on `main`.
+- `bash -c 'npx --yes @asyncapi/cli@6.2.2 validate contracts/asyncapi/khmercraft-events.yaml'` — exit 0; valid, with one informational recommendation to use AsyncAPI 3.1.0.
+- Packaged JAR started with `debugJavaApplication` using the existing JAR and `skipBuild=true`; `curl.exe -fsS --max-time 5 http://localhost:8086/actuator/health/readiness` returned `{"status":"UP"}`. The Java process and all containers started for this check were stopped.
+- **Not run:** CI, because nothing was committed or pushed. `git diff --check` exited 0 with no whitespace errors; Git emitted only LF/CRLF normalization warnings for unchanged existing OpenAPI files.
+- The first debugger attempt failed because `mvn` is not on PATH; a later attempt exposed the workspace path-space quoting issue. Both causes were worked around using the already-packaged JAR at a temporary no-space path; no source changes were needed.
 
 ## 3. Files touched
 
-- `services/store-service/`: the new service, and its entry in the root `pom.xml`.
-- `services/catalog-service/`: two internal endpoints; imports of the moved classes.
-- `platform/platform-common/`: five classes from catalog-service, `LegacyMedia`, error code `COLLECTION_NOT_FOUND`.
-- `platform/platform-security/`: `ServiceTokens`, `ServiceTokenAutoConfiguration`, and the rule for `/internal/**`.
-- `platform/platform-test/`: a service-token secret for tests.
-- `contracts/`: store-service OpenAPI, fixtures `store/` and `internal/`, `store.created.v1`.
-- `docs/`: see the completion report in `PHASE-P3.md` §9.
+- `pom.xml`, `services/cart-service/` — Maven module, schema, API, cart logic, catalog enrichment, cache, event consumer, importer, and tests.
+- `contracts/fixtures/cart/`, `contracts/openapi/cart-service.yaml`, `contracts/asyncapi/khmercraft-events.yaml` — fixtures and API/event contracts.
+- `docs/phases/PHASE-P4.md`, `docs/agent/PROGRESS.md`, `HANDOFF.md`, `SESSION_LOG.md`, `ISSUES.md`, `BUGS.md`, `TECH_DEBT.md`, `TRACEABILITY.md` — phase completion, verification, blockers, and defect records.
+- `docs/architecture/DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `SECURITY_ARCHITECTURE.md`, `docs/decisions/open-questions.md` — cart data/event/security decisions and Q-71 default.
 
 ## 4. Open decisions
 
-- TD-014 / Q-50: the owner views of store-service accept a signed-out or suspended user's token for up to 15 minutes. Decide before a gateway route leads there.
-- ISS-019: route catalog and store through the gateway now, behind a switch, or in P13.
-- ADR-0025: signed service tokens for internal calls; confirm, or choose mTLS before production.
-- Q-66 second store of one person, Q-67 two schema differences, Q-68 suspended sellers in the directory, Q-69 drafts in collections, Q-70 unknown store. Defaults are applied.
-- Still open from P2: Q-62, Q-63, Q-65, ISS-021.
+- Q-71 default is applied: if catalog data is unknown, line prices and cart totals are null; item count remains available.
+- The owner accepted the existing 15-minute revoked-token window for P4 writes; no gateway route was approved.
+- ISS-022 is closed: P4 uses fabricated-data import rehearsal; production migration/reconciliation remains P13.
 
 ## 5. Known broken / partial
 
-- Nothing known is broken.
-- The two comparison jobs have no automated test (TD-015).
-- Opening hours have a table but no endpoint (TD-016).
-- The gateway has no route to catalog-service or store-service (ISS-019).
+- Nothing is broken in the verified P4 scope. G3 remains open until P5/P6; CI remains unrun until an authorized push.
+- The AsyncAPI validator reports one informational version recommendation (no errors).
+- `.kilo/` is untracked and was not modified.
 
 ## 6. Do not touch
 
-- `.kilo/`: untracked, not part of this work; leave untouched.
-- `D:\khmer-craft-share`: read only. Copy it before running anything.
+- `.kilo/`.
+- `D:\khmer-craft-share`; read-only and do not run the legacy app.
 - Applied migrations and the specification.
-- Commits, merges and pushes need the owner's approval.
+- P5 or later phases.
+- Do not commit, merge, or push without the owner's approval.
+- Never stop or alter `edl-*` containers; do not open `deploy/compose/.env`.
 
 ## 7. Environment notes
 
-- JDK: Temurin 21 at `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`; set `JAVA_HOME`, the default Java is older.
-- Docker Desktop must run. Containers named `edl-*` belong to another project of the owner.
-- catalog-service and store-service need `SERVICE_TOKEN_SECRET` (at least 32 bytes, the same value in both). store-service listens on 8085.
-- Build one service with `-am`, and do not use `-rf` after a platform change; otherwise Maven uses an outdated platform jar (MIS-020).
-- Contract export: `API_CONTRACT_STRATEGY.md` §6; run `scripts/ci/verify-contracts.sh` right after it.
-- `deploy/compose/.env` holds local secrets. Do not print it, and do not run a plain recursive `grep` over `deploy/`.
-- No service or container of S058 is still running.
+- Windows; use `JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`.
+- Java 21 is available and the focused Maven build passed.
+- Docker was available for verification. The five Compose dependencies and three disposable smoke-test containers were stopped afterwards; the packaged Java process is stopped.
+- Always use `-am` for the one-service build. Do not use `-rf` after platform changes (MIS-020).
