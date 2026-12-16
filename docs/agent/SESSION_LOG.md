@@ -1818,3 +1818,27 @@
 **State on exit**
 - P4 is DONE locally; G3 remains open until P5/P6. Work remains uncommitted on `feat/p4-cart-service`; no CI run.
 - **Next exact action:** await the owner's decision on commit, merge, and push. Do not start P5.
+
+## S062 — 2026-12-16 — P4 publication closeout — Copilot
+
+**Documents read:** `ADR-0020-branch-and-commit-discipline.md`, `PHASE-P4.md` §9, `PROGRESS.md`, `HANDOFF.md`, and the `SESSION_LOG.md` tail.
+
+**Scope:** Publish the owner-approved P4 work and record the result. No P5 work.
+
+**Work done**
+- Reviewed the staged P4 files and whitespace check; confirmed `.kilo/` remained untracked and untouched.
+- Committed the P4 cart implementation and its tests/contracts/docs on `feat/p4-cart-service`, then committed the P4 handoff records.
+- Fetched `origin`; `origin/main` had not moved from `5bdf8a1`. Squash-merged the branch onto `main` and pushed successfully.
+- GitHub reported that the repository moved to `SoSereysokbotra/Psara-Backend`; the push through the existing remote URL succeeded.
+- Updated the P4 phase/progress/handoff records with the verified CI result. G3 remains open; P5 was not started.
+
+**Commits and verification**
+- Branch commits: `2b2e6d4` (P4 cart service) and `9b4d6af` (P4 docs).
+- Main squash commit: `1763a1ac68d871fd0149badf2d8588e4ec27f3ae`, pushed to `origin/main`.
+- GitHub Actions CI run `49767505194` for the main commit completed with conclusion `success`. Maven verification, contract validation, secret scan, and whitespace checks passed; dependency review was skipped for the push event.
+- P4 local verification remains as recorded in S061: `.\mvnw.cmd clean verify` -> BUILD SUCCESS, 715 tests, 0 failures/errors/skips; packaged readiness and contract checks passed.
+
+**State on exit**
+- P4 is complete and published on `main`; CI is green. G3 remains open until P5/P6.
+- `.kilo/` remains untracked and untouched. No P5 work was started.
+- **Next exact action:** wait for the owner before starting P5.

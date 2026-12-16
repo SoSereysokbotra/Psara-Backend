@@ -1,12 +1,12 @@
 # HANDOFF — KhmerCraft (rewritten each session, AGENTS.md §7)
 
-> **Session:** S061 · 2026-12-16 · Agent: Copilot · Branch: `feat/p4-cart-service`
+> **Session:** S062 · 2026-12-16 · Agent: Copilot · Branch: `main` at `1763a1a`
 
 ## 1. Phase state
 
 - **Current phase:** P4 — Cart, `DONE` locally. P4-T1…T11 and the P4 exit checks are complete.
 - **Last completed task:** P4-T11 — fabricated-data legacy cart import rehearsal, verified in the full cart suite.
-- **Next exact action:** wait for the owner to decide whether to authorize a commit, merge, and push; do not start P5.
+- **Next exact action:** wait for the owner to authorize P5; do not start it.
 - G3 remains open and is joint with P5 and P6.
 
 ## 2. Verification status
@@ -16,7 +16,8 @@
 - `bash scripts/ci/verify-contracts.sh main HEAD` could not run directly because the Windows checkout gives WSL Bash a CRLF script (`set: pipefail\r`). Passing the CR-stripped script contents to `bash -s -- main HEAD` exited 0: cart OpenAPI lint passed; existing auth/catalog/store diffs had 0 major, minor, or patch changes. The new cart contract has no baseline on `main`.
 - `bash -c 'npx --yes @asyncapi/cli@6.2.2 validate contracts/asyncapi/khmercraft-events.yaml'` — exit 0; valid, with one informational recommendation to use AsyncAPI 3.1.0.
 - Packaged JAR started with `debugJavaApplication` using the existing JAR and `skipBuild=true`; `curl.exe -fsS --max-time 5 http://localhost:8086/actuator/health/readiness` returned `{"status":"UP"}`. The Java process and all containers started for this check were stopped.
-- **Not run:** CI, because nothing was committed or pushed. `git diff --check` exited 0 with no whitespace errors; Git emitted only LF/CRLF normalization warnings for unchanged existing OpenAPI files.
+- GitHub Actions CI run `49767505194` for `1763a1a` on `main` — completed successfully; build/tests/coverage/static analysis, contract validation, secret scan, and whitespace checks passed.
+- `git diff --check` exited 0 with no whitespace errors; Git emitted only LF/CRLF normalization warnings for unchanged existing OpenAPI files.
 - The first debugger attempt failed because `mvn` is not on PATH; a later attempt exposed the workspace path-space quoting issue. Both causes were worked around using the already-packaged JAR at a temporary no-space path; no source changes were needed.
 
 ## 3. Files touched
@@ -34,7 +35,7 @@
 
 ## 5. Known broken / partial
 
-- Nothing is broken in the verified P4 scope. G3 remains open until P5/P6; CI remains unrun until an authorized push.
+- Nothing is broken in the verified P4 scope. G3 remains open until P5/P6.
 - The AsyncAPI validator reports one informational version recommendation (no errors).
 - `.kilo/` is untracked and was not modified.
 
@@ -44,7 +45,7 @@
 - `D:\khmer-craft-share`; read-only and do not run the legacy app.
 - Applied migrations and the specification.
 - P5 or later phases.
-- Do not commit, merge, or push without the owner's approval.
+- Do not start P5 without the owner's approval.
 - Never stop or alter `edl-*` containers; do not open `deploy/compose/.env`.
 
 ## 7. Environment notes

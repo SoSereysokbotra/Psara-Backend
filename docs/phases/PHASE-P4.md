@@ -123,5 +123,6 @@ Deviations: Q-71 default applied (unknown catalog data returns UNKNOWN lines, nu
 Contract diff: new cart-service.yaml validated; no cart baseline exists on main to diff; auth/catalog/store contracts show 0 major, 0 minor, 0 patch changes; AsyncAPI validates.
 Docs updated: PHASE-P4.md, PROGRESS.md, HANDOFF.md, SESSION_LOG.md, ISSUES.md, BUGS.md, TECH_DEBT.md, TRACEABILITY.md, DATA_MODEL.md, EVENT_AND_SAGA_DESIGN.md, SECURITY_ARCHITECTURE.md, open-questions.md, contracts/openapi/cart-service.yaml, contracts/asyncapi/khmercraft-events.yaml, contracts/fixtures/cart/
 Verification: .\mvnw.cmd clean verify -> exit 0, BUILD SUCCESS, 715 tests, 0 failures/errors/skips, 20:36; contract validation and packaged-service readiness also passed.
+CI: green on main commit 1763a1ac68d871fd0149badf2d8588e4ec27f3ae, run 49767505194.
 Handoff written: yes
 ```
