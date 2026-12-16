@@ -1,6 +1,6 @@
 # Phase P3 — Store Read Path (`store-service`)
 
-> **Status:** BLOCKED (P1) · **Milestone:** M2 · **Gate:** G2 · **Depends on:** P1 · **Effort:** ~6 person-weeks
+> **Status:** READY (P1 and P2 DONE; settle ISS-015 and ISS-020 first) · **Milestone:** M2 · **Gate:** G2 · **Depends on:** P1 · **Effort:** ~6 person-weeks
 > **Spec:** §5.2, §19.3 (BR-31, BR-56), §20.7, §20.8 (read endpoints), §21.2, §22.1 (P3), §22.2 (STORE-1…STORE-4)
 > **Services:** `store-service` (read side)
 
@@ -18,6 +18,7 @@ Serve the public storefront: store directory, store detail and the read side of 
 
 | Method | Path | Notes |
 |---|---|---|
+| GET | `/api/sellers` | directory derived from active products, sorted by `soldCount` (§20.2; moved from P2-T11, Q-15) |
 | GET | `/api/sellers/stores` | paginated; every store with `onboardingStatus=COMPLETED`; `isVerified` badge, not a filter |
 | GET | `/api/sellers/stores/{idOrSlug}` | public shape only: no products, no payout data, no email |
 | GET | `/api/sellers/my-stores` | owner view (requires auth; returns `[]` when none) |
@@ -59,6 +60,7 @@ None inbound. `catalog-service` will call `/internal/stores/{id}` from P7 onward
 | P3-T10 | Internal store summary + by-owner endpoints with contract tests |
 | P3-T11 | Seed stores from §22.3 |
 | P3-T12 | OpenAPI export + public-shape fixture test |
+| P3-T13 | `GET /api/sellers` directory (moved from P2-T11). It needs product and sales numbers that catalog-service owns, so decide first how they arrive: an internal catalog endpoint or an event (A-5, ISS-020) |
 
 ---
 

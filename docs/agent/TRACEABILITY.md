@@ -47,14 +47,14 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | # | Feature | Owner | Phase | Acceptance | Status |
 |---:|---|---|---|---|---|
 | 15 | Buyer Homepage | catalog + promotion + store (BFF compose) | P2 | CAT-1, PROMO-7 | NOT STARTED |
-| 16 | Product Listing Page | catalog | P2 | CAT-1, CAT-2, CAT-10 | NOT STARTED |
-| 17 | Product Search | catalog | P2 | CAT-3, CAT-4, SEC-1 | NOT STARTED |
-| 18 | Product Filtering | catalog | P2 | CAT-7 | NOT STARTED |
-| 19 | Product Sorting | catalog | P2 | CAT-5, CAT-6 | NOT STARTED |
-| 20 | Category Browsing | catalog | P2 | — | NOT STARTED |
+| 16 | Product Listing Page | catalog | P2 | CAT-1, CAT-2, CAT-10 | DONE: read side (`CatalogReadIT`, `CatalogResponseContractIT`, S056) |
+| 17 | Product Search | catalog | P2 | CAT-3, CAT-4, SEC-1 | DONE: read side (`CatalogReadIT` golden searches, S056) |
+| 18 | Product Filtering | catalog | P2 | CAT-7 | DONE: read side (`CatalogReadIT`, `ProductQueryTest`, S056) |
+| 19 | Product Sorting | catalog | P2 | CAT-5, CAT-6 | DONE: read side (`CatalogReadIT`, `CatalogSearchServiceTest`, S056) |
+| 20 | Category Browsing | catalog | P2 | — | DONE: read side (`CategoryTreeServiceTest`, `CatalogSeedIT`, S056) |
 | 21 | Store Directory | store | P3 | STORE-1, STORE-2 | NOT STARTED |
 | 22 | Store Detail Page | store + catalog | P3 | STORE-2 | NOT STARTED |
-| 23 | Product Detail Page | catalog (+ review, store) | P2 | CAT-8, CAT-9 | NOT STARTED |
+| 23 | Product Detail Page | catalog (+ review, store) | P2 | CAT-8, CAT-9 | PARTIAL: catalog half done (`CatalogReadIT`, `CatalogResponseContractIT`, S056); store and reviews await P3 and P8 |
 | 24 | Wishlist Management | auth | P1 | — (per-user isolation test; Q-53 for the product summary) | PARTIAL: `WishlistIT` 8 green; §19.6 product summary awaits P2 |
 | 25 | Add to Cart | cart + catalog | P4 | CART-2, CART-5 | NOT STARTED |
 | 26 | Cart Management | cart | P4 | CART-4, CART-8 | NOT STARTED |

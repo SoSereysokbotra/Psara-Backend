@@ -1,1 +1,2 @@
 dev.khmercraft.security.config.PlatformSecurityAutoConfiguration
+dev.khmercraft.security.config.PlatformOpenApiAutoConfiguration

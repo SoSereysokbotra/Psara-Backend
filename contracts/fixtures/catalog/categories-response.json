@@ -1,0 +1,17 @@
+{
+  "categories": [
+    {
+      "name": "Weaving",
+      "slug": "weaving",
+      "productCount": 2,
+      "subcategories": [
+        {
+          "name": "Silk",
+          "slug": "silk",
+          "productCount": 2
+        }
+      ]
+    }
+  ],
+  "total": 1
+}

@@ -52,6 +52,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MergedResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/v1/wishlist/merge:
@@ -75,6 +87,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MergedResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/wishlist/merge
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
   /api/wishlist:
@@ -114,6 +141,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddedResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/v1/wishlist:
@@ -153,6 +192,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddedResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/wishlist
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
   /api/auth/verify-email:
@@ -178,6 +232,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthSuccessResponse"
+        "400":
+          description: INVALID_CODE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CODE:
+                  value:
+                    error:
+                      code: INVALID_CODE
+                      message: Invalid code
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/v1/auth/verify-email:
     post:
@@ -202,6 +292,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthSuccessResponse"
+        "400":
+          description: INVALID_CODE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CODE:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-code
+                    title: Bad Request
+                    status: 400
+                    detail: Invalid code
+                    instance: /api/v1/auth/verify-email
+                    code: INVALID_CODE
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/verify-email
+                    code: VALIDATION_ERROR
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    type: https://khmercraft.com/errors/rate-limited
+                    title: Too Many Requests
+                    status: 429
+                    detail: Rate limited
+                    instance: /api/v1/auth/verify-email
+                    code: RATE_LIMITED
       security: []
   /auth/verify-email:
     post:
@@ -226,6 +361,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthSuccessResponse"
+        "400":
+          description: INVALID_CODE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CODE:
+                  value:
+                    error:
+                      code: INVALID_CODE
+                      message: Invalid code
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/v1/auth/reset-password:
     post:
@@ -250,6 +421,66 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: INVALID_RESET_TOKEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_RESET_TOKEN:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-reset-token
+                    title: Bad Request
+                    status: 400
+                    detail: Invalid reset token
+                    instance: /api/v1/auth/reset-password
+                    code: INVALID_RESET_TOKEN
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    type: https://khmercraft.com/errors/token-stale
+                    title: Unauthorized
+                    status: 401
+                    detail: Token stale
+                    instance: /api/v1/auth/reset-password
+                    code: TOKEN_STALE
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/reset-password
+                    code: VALIDATION_ERROR
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    type: https://khmercraft.com/errors/rate-limited
+                    title: Too Many Requests
+                    status: 429
+                    detail: Rate limited
+                    instance: /api/v1/auth/reset-password
+                    code: RATE_LIMITED
       security: []
   /api/auth/reset-password:
     post:
@@ -274,6 +505,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: INVALID_RESET_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_RESET_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_RESET_TOKEN
+                      message: Invalid reset token
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /auth/reset-password:
     post:
@@ -298,6 +577,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: INVALID_RESET_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_RESET_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_RESET_TOKEN
+                      message: Invalid reset token
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/auth/resend-code:
     post:
@@ -321,6 +648,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /auth/resend-code:
     post:
@@ -344,6 +695,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/v1/auth/resend-code:
     post:
@@ -367,6 +742,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/resend-code
+                    code: VALIDATION_ERROR
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    type: https://khmercraft.com/errors/rate-limited
+                    title: Too Many Requests
+                    status: 429
+                    detail: Rate limited
+                    instance: /api/v1/auth/resend-code
+                    code: RATE_LIMITED
       security: []
   /api/auth/register-seller:
     post:
@@ -394,6 +799,66 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RegisterSellerResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "409":
+          description: EMAIL_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                EMAIL_IN_USE:
+                  value:
+                    error:
+                      code: EMAIL_IN_USE
+                      message: Email in use
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "423":
+          description: ACCOUNT_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ACCOUNT_LOCKED:
+                  value:
+                    error:
+                      code: ACCOUNT_LOCKED
+                      message: Account locked
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /auth/register-seller:
     post:
@@ -421,6 +886,66 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RegisterSellerResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "409":
+          description: EMAIL_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                EMAIL_IN_USE:
+                  value:
+                    error:
+                      code: EMAIL_IN_USE
+                      message: Email in use
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "423":
+          description: ACCOUNT_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ACCOUNT_LOCKED:
+                  value:
+                    error:
+                      code: ACCOUNT_LOCKED
+                      message: Account locked
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/v1/auth/register-seller:
     post:
@@ -448,6 +973,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RegisterSellerResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/auth/register-seller
+                    code: INVALID_CREDENTIALS
+        "409":
+          description: EMAIL_IN_USE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                EMAIL_IN_USE:
+                  value:
+                    type: https://khmercraft.com/errors/email-in-use
+                    title: Conflict
+                    status: 409
+                    detail: Email in use
+                    instance: /api/v1/auth/register-seller
+                    code: EMAIL_IN_USE
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/register-seller
+                    code: VALIDATION_ERROR
+        "423":
+          description: ACCOUNT_LOCKED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ACCOUNT_LOCKED:
+                  value:
+                    type: https://khmercraft.com/errors/account-locked
+                    title: Locked
+                    status: 423
+                    detail: Account locked
+                    instance: /api/v1/auth/register-seller
+                    code: ACCOUNT_LOCKED
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    type: https://khmercraft.com/errors/rate-limited
+                    title: Too Many Requests
+                    status: 429
+                    detail: Rate limited
+                    instance: /api/v1/auth/register-seller
+                    code: RATE_LIMITED
       security: []
   /api/auth/register:
     post:
@@ -471,6 +1071,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RegisterResponse"
+        "409":
+          description: EMAIL_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                EMAIL_IN_USE:
+                  value:
+                    error:
+                      code: EMAIL_IN_USE
+                      message: Email in use
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /auth/register:
     post:
@@ -494,6 +1130,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RegisterResponse"
+        "409":
+          description: EMAIL_IN_USE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                EMAIL_IN_USE:
+                  value:
+                    error:
+                      code: EMAIL_IN_USE
+                      message: Email in use
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/v1/auth/register:
     post:
@@ -517,6 +1189,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RegisterResponse"
+        "409":
+          description: EMAIL_IN_USE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                EMAIL_IN_USE:
+                  value:
+                    type: https://khmercraft.com/errors/email-in-use
+                    title: Conflict
+                    status: 409
+                    detail: Email in use
+                    instance: /api/v1/auth/register
+                    code: EMAIL_IN_USE
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/register
+                    code: VALIDATION_ERROR
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    type: https://khmercraft.com/errors/rate-limited
+                    title: Too Many Requests
+                    status: 429
+                    detail: Rate limited
+                    instance: /api/v1/auth/register
+                    code: RATE_LIMITED
       security: []
   /api/v1/auth/refresh:
     post:
@@ -542,6 +1259,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RefreshResponse"
+        "401":
+          description: INVALID_REFRESH_TOKEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_REFRESH_TOKEN:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-refresh-token
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid refresh token
+                    instance: /api/v1/auth/refresh
+                    code: INVALID_REFRESH_TOKEN
       security: []
   /auth/refresh:
     post:
@@ -567,6 +1299,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RefreshResponse"
+        "401":
+          description: INVALID_REFRESH_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_REFRESH_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_REFRESH_TOKEN
+                      message: Invalid refresh token
       security: []
   /api/auth/refresh:
     post:
@@ -592,6 +1336,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RefreshResponse"
+        "401":
+          description: INVALID_REFRESH_TOKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_REFRESH_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_REFRESH_TOKEN
+                      message: Invalid refresh token
       security: []
   /api/v1/auth/logout:
     post:
@@ -690,6 +1446,71 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthSuccessResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "403":
+          description: "ACCOUNT_INACTIVE, EMAIL_NOT_VERIFIED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ACCOUNT_INACTIVE:
+                  value:
+                    error:
+                      code: ACCOUNT_INACTIVE
+                      message: Account inactive
+                EMAIL_NOT_VERIFIED:
+                  value:
+                    error:
+                      code: EMAIL_NOT_VERIFIED
+                      message: Email not verified
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "423":
+          description: ACCOUNT_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ACCOUNT_LOCKED:
+                  value:
+                    error:
+                      code: ACCOUNT_LOCKED
+                      message: Account locked
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/auth/login:
     post:
@@ -716,6 +1537,71 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthSuccessResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "403":
+          description: "ACCOUNT_INACTIVE, EMAIL_NOT_VERIFIED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ACCOUNT_INACTIVE:
+                  value:
+                    error:
+                      code: ACCOUNT_INACTIVE
+                      message: Account inactive
+                EMAIL_NOT_VERIFIED:
+                  value:
+                    error:
+                      code: EMAIL_NOT_VERIFIED
+                      message: Email not verified
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "423":
+          description: ACCOUNT_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ACCOUNT_LOCKED:
+                  value:
+                    error:
+                      code: ACCOUNT_LOCKED
+                      message: Account locked
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/v1/auth/login:
     post:
@@ -742,6 +1628,89 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthSuccessResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/auth/login
+                    code: INVALID_CREDENTIALS
+        "403":
+          description: "ACCOUNT_INACTIVE, EMAIL_NOT_VERIFIED"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ACCOUNT_INACTIVE:
+                  value:
+                    type: https://khmercraft.com/errors/account-inactive
+                    title: Forbidden
+                    status: 403
+                    detail: Account inactive
+                    instance: /api/v1/auth/login
+                    code: ACCOUNT_INACTIVE
+                EMAIL_NOT_VERIFIED:
+                  value:
+                    type: https://khmercraft.com/errors/email-not-verified
+                    title: Forbidden
+                    status: 403
+                    detail: Email not verified
+                    instance: /api/v1/auth/login
+                    code: EMAIL_NOT_VERIFIED
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/login
+                    code: VALIDATION_ERROR
+        "423":
+          description: ACCOUNT_LOCKED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ACCOUNT_LOCKED:
+                  value:
+                    type: https://khmercraft.com/errors/account-locked
+                    title: Locked
+                    status: 423
+                    detail: Account locked
+                    instance: /api/v1/auth/login
+                    code: ACCOUNT_LOCKED
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    type: https://khmercraft.com/errors/rate-limited
+                    title: Too Many Requests
+                    status: 429
+                    detail: Rate limited
+                    instance: /api/v1/auth/login
+                    code: RATE_LIMITED
       security: []
   /api/v1/auth/forgot-password:
     post:
@@ -766,6 +1735,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/forgot-password
+                    code: VALIDATION_ERROR
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    type: https://khmercraft.com/errors/rate-limited
+                    title: Too Many Requests
+                    status: 429
+                    detail: Rate limited
+                    instance: /api/v1/auth/forgot-password
+                    code: RATE_LIMITED
       security: []
   /api/auth/forgot-password:
     post:
@@ -790,6 +1789,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /auth/forgot-password:
     post:
@@ -814,6 +1837,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
       security: []
   /api/addresses/{id}/default:
     post:
@@ -836,6 +1883,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddressResponse"
+        "404":
+          description: ADDRESS_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ADDRESS_NOT_FOUND:
+                  value:
+                    error:
+                      code: ADDRESS_NOT_FOUND
+                      message: Address not found
       security:
       - bearerAuth: []
   /api/v1/addresses/{id}/default:
@@ -859,6 +1918,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddressResponse"
+        "404":
+          description: ADDRESS_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ADDRESS_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/address-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Address not found
+                    instance: /api/v1/addresses/id/default
+                    code: ADDRESS_NOT_FOUND
       security:
       - bearerAuth: []
   /api/addresses:
@@ -898,6 +1972,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddressResponse"
+        "409":
+          description: ADDRESS_LIMIT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ADDRESS_LIMIT:
+                  value:
+                    error:
+                      code: ADDRESS_LIMIT
+                      message: Address limit
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/v1/addresses:
@@ -937,6 +2035,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddressResponse"
+        "409":
+          description: ADDRESS_LIMIT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ADDRESS_LIMIT:
+                  value:
+                    type: https://khmercraft.com/errors/address-limit
+                    title: Conflict
+                    status: 409
+                    detail: Address limit
+                    instance: /api/v1/addresses
+                    code: ADDRESS_LIMIT
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/addresses
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
   /api/v1/auth/me:
@@ -955,6 +2083,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    type: https://khmercraft.com/errors/token-stale
+                    title: Unauthorized
+                    status: 401
+                    detail: Token stale
+                    instance: /api/v1/auth/me
+                    code: TOKEN_STALE
       security:
       - bearerAuth: []
     patch:
@@ -978,6 +2121,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    type: https://khmercraft.com/errors/token-stale
+                    title: Unauthorized
+                    status: 401
+                    detail: Token stale
+                    instance: /api/v1/auth/me
+                    code: TOKEN_STALE
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/me
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
   /auth/me:
@@ -996,6 +2169,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
       security:
       - bearerAuth: []
     patch:
@@ -1019,6 +2204,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/auth/me:
@@ -1037,6 +2246,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
       security:
       - bearerAuth: []
     patch:
@@ -1060,6 +2281,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/v1/auth/change-password:
@@ -1086,6 +2331,74 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: WRONG_PASSWORD
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                WRONG_PASSWORD:
+                  value:
+                    type: https://khmercraft.com/errors/wrong-password
+                    title: Bad Request
+                    status: 400
+                    detail: Wrong password
+                    instance: /api/v1/auth/change-password
+                    code: WRONG_PASSWORD
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    type: https://khmercraft.com/errors/token-stale
+                    title: Unauthorized
+                    status: 401
+                    detail: Token stale
+                    instance: /api/v1/auth/change-password
+                    code: TOKEN_STALE
+        "403":
+          description: "ACCOUNT_INACTIVE, FORBIDDEN"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ACCOUNT_INACTIVE:
+                  value:
+                    type: https://khmercraft.com/errors/account-inactive
+                    title: Forbidden
+                    status: 403
+                    detail: Account inactive
+                    instance: /api/v1/auth/change-password
+                    code: ACCOUNT_INACTIVE
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/auth/change-password
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/auth/change-password
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
   /auth/change-password:
@@ -1112,6 +2425,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: WRONG_PASSWORD
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                WRONG_PASSWORD:
+                  value:
+                    error:
+                      code: WRONG_PASSWORD
+                      message: Wrong password
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
+        "403":
+          description: "ACCOUNT_INACTIVE, FORBIDDEN"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ACCOUNT_INACTIVE:
+                  value:
+                    error:
+                      code: ACCOUNT_INACTIVE
+                      message: Account inactive
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/auth/change-password:
@@ -1138,6 +2504,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: WRONG_PASSWORD
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                WRONG_PASSWORD:
+                  value:
+                    error:
+                      code: WRONG_PASSWORD
+                      message: Wrong password
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
+        "403":
+          description: "ACCOUNT_INACTIVE, FORBIDDEN"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ACCOUNT_INACTIVE:
+                  value:
+                    error:
+                      code: ACCOUNT_INACTIVE
+                      message: Account inactive
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/admin/users/{userId}/status:
@@ -1171,6 +2590,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    error:
+                      code: TOKEN_STALE
+                      message: Token stale
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: USER_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                USER_NOT_FOUND:
+                  value:
+                    error:
+                      code: USER_NOT_FOUND
+                      message: User not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/v1/admin/users/{userId}/status:
@@ -1204,6 +2671,66 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: TOKEN_STALE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                TOKEN_STALE:
+                  value:
+                    type: https://khmercraft.com/errors/token-stale
+                    title: Unauthorized
+                    status: 401
+                    detail: Token stale
+                    instance: /api/v1/admin/users/userId/status
+                    code: TOKEN_STALE
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/users/userId/status
+                    code: FORBIDDEN
+        "404":
+          description: USER_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                USER_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/user-not-found
+                    title: Not Found
+                    status: 404
+                    detail: User not found
+                    instance: /api/v1/admin/users/userId/status
+                    code: USER_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/admin/users/userId/status
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
   /api/v1/addresses/{id}:
@@ -1224,6 +2751,21 @@ paths:
       responses:
         "204":
           description: No content
+        "404":
+          description: ADDRESS_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ADDRESS_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/address-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Address not found
+                    instance: /api/v1/addresses/id
+                    code: ADDRESS_NOT_FOUND
       security:
       - bearerAuth: []
     patch:
@@ -1253,6 +2795,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddressResponse"
+        "404":
+          description: ADDRESS_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ADDRESS_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/address-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Address not found
+                    instance: /api/v1/addresses/id
+                    code: ADDRESS_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/addresses/id
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
   /api/addresses/{id}:
@@ -1273,6 +2845,18 @@ paths:
       responses:
         "204":
           description: No content
+        "404":
+          description: ADDRESS_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ADDRESS_NOT_FOUND:
+                  value:
+                    error:
+                      code: ADDRESS_NOT_FOUND
+                      message: Address not found
       security:
       - bearerAuth: []
     patch:
@@ -1302,6 +2886,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AddressResponse"
+        "404":
+          description: ADDRESS_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ADDRESS_NOT_FOUND:
+                  value:
+                    error:
+                      code: ADDRESS_NOT_FOUND
+                      message: Address not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/v1/users/me/wishlist:
@@ -1428,6 +3036,18 @@ paths:
       responses:
         "302":
           description: Redirect
+        "503":
+          description: OAUTH_NOT_CONFIGURED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                OAUTH_NOT_CONFIGURED:
+                  value:
+                    error:
+                      code: OAUTH_NOT_CONFIGURED
+                      message: Oauth not configured
       security: []
   /auth/telegram:
     get:
@@ -1446,6 +3066,18 @@ paths:
       responses:
         "302":
           description: Redirect
+        "503":
+          description: OAUTH_NOT_CONFIGURED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                OAUTH_NOT_CONFIGURED:
+                  value:
+                    error:
+                      code: OAUTH_NOT_CONFIGURED
+                      message: Oauth not configured
       security: []
   /api/v1/auth/telegram:
     get:
@@ -1464,6 +3096,21 @@ paths:
       responses:
         "302":
           description: Redirect
+        "503":
+          description: OAUTH_NOT_CONFIGURED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                OAUTH_NOT_CONFIGURED:
+                  value:
+                    type: https://khmercraft.com/errors/oauth-not-configured
+                    title: Service Unavailable
+                    status: 503
+                    detail: Oauth not configured
+                    instance: /api/v1/auth/telegram
+                    code: OAUTH_NOT_CONFIGURED
       security: []
   /api/auth/google/callback:
     get:
@@ -1555,6 +3202,21 @@ paths:
       responses:
         "302":
           description: Redirect
+        "503":
+          description: OAUTH_NOT_CONFIGURED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                OAUTH_NOT_CONFIGURED:
+                  value:
+                    type: https://khmercraft.com/errors/oauth-not-configured
+                    title: Service Unavailable
+                    status: 503
+                    detail: Oauth not configured
+                    instance: /api/v1/auth/google
+                    code: OAUTH_NOT_CONFIGURED
       security: []
   /api/auth/google:
     get:
@@ -1574,6 +3236,18 @@ paths:
       responses:
         "302":
           description: Redirect
+        "503":
+          description: OAUTH_NOT_CONFIGURED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                OAUTH_NOT_CONFIGURED:
+                  value:
+                    error:
+                      code: OAUTH_NOT_CONFIGURED
+                      message: Oauth not configured
       security: []
   /auth/google:
     get:
@@ -1593,6 +3267,18 @@ paths:
       responses:
         "302":
           description: Redirect
+        "503":
+          description: OAUTH_NOT_CONFIGURED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                OAUTH_NOT_CONFIGURED:
+                  value:
+                    error:
+                      code: OAUTH_NOT_CONFIGURED
+                      message: Oauth not configured
       security: []
   /api/admin/users:
     get:
@@ -1648,6 +3334,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminUserListResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/v1/admin/users:
@@ -1704,6 +3414,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminUserListResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/users
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/admin/users
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
   /.well-known/jwks.json:
@@ -1744,6 +3484,18 @@ paths:
       responses:
         "204":
           description: No content
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
       security:
       - bearerAuth: []
   /api/v1/wishlist/{productId}:
@@ -1764,6 +3516,21 @@ paths:
       responses:
         "204":
           description: No content
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/wishlist/productId
+                    code: VALIDATION_ERROR
       security:
       - bearerAuth: []
 components:
@@ -2204,6 +3971,49 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AddressResponse"
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
   securitySchemes:
     bearerAuth:
       type: http

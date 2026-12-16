@@ -1,0 +1,14 @@
+# One-off job: legacy products and categories -> catalog schema (P2-T4). Writes a report and exits.
+spring:
+  main:
+    web-application-type: none
+
+khmercraft:
+  catalog:
+    migration:
+      mongo-uri: ${LEGACY_MONGO_URI}
+      mongo-database: ${LEGACY_MONGO_DATABASE}
+      mongo-collection: ${LEGACY_MONGO_COLLECTION:products}
+      media-output-dir: ${CATALOG_MEDIA_OUTPUT_DIR}
+      media-base-url: ${CATALOG_MEDIA_BASE_URL}
+      report-file: ${CATALOG_MIGRATION_REPORT:target/catalog-migration-report.json}

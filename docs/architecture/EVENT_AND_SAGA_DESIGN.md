@@ -109,7 +109,7 @@ Full payload keys: spec §19.8. Summary by producer:
 | Consumer | Must react to |
 |---|---|
 | notification | `user.registered`, `user.verified`, `user.password.changed`, `order.placed`, `order.status.changed`, `order.cancelled`, `payment.succeeded`, `payment.failed`, `subscription.paid`, `payout.paid`, `review.replied`, `slide.approved`, `slide.rejected`, `store.approved`, `store.rejected`, `support.message.added`, `email.requested` |
-| catalog | `review.aggregate.updated`, `store.updated`, `media.ready` |
+| catalog | `review.aggregate.updated` (built in P2 behind `CATALOG_REVIEW_AGGREGATES_ENABLED`, off until P8 publishes it), `store.updated`, `media.ready` |
 | store | `user.registered` (seller intent → create draft store), `subscription.paid`, `review.aggregate.updated` |
 | cart | `product.updated` |
 | order | `payment.succeeded`, `payment.failed`, `payment.refunded` |

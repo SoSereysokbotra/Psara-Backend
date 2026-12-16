@@ -31,6 +31,8 @@ channels:
         $ref: '#/components/messages/user.profile.updated.v1'
       email.requested.v1:
         $ref: '#/components/messages/email.requested.v1'
+      review.aggregate.updated.v1:
+        $ref: '#/components/messages/review.aggregate.updated.v1'
       platform.reference.pinged.v1:
         $ref: '#/components/messages/platform.reference.pinged.v1'
     bindings:
@@ -69,6 +71,13 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/email.requested.v1'
+  catalogServiceReceives:
+    action: receive
+    x-service: catalog-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/review.aggregate.updated.v1'
 
 components:
   messages:
@@ -284,6 +293,36 @@ components:
                 name: Sokha Chan
                 resetUrl: http://localhost:4200/reset-password?token=example
                 expiresInMinutes: 30
+    review.aggregate.updated.v1:
+      name: review.aggregate.updated.v1
+      title: The rating of a product was recomputed
+      summary: |
+        Average and number of the approved reviews of one product (BR-36). The values replace the
+        stored ones. review-service publishes it from P8; catalog-service consumes it behind a flag.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: review.aggregate.updated.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ReviewAggregateUpdatedData'
+      examples:
+        - name: rated
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f60
+            type: review.aggregate.updated.v1
+            source: review-service
+            subject: product/01937b3c-7d2e-7c3a-9a1f-000000000060
+            time: '2026-12-01T04:00:00Z'
+            version: 1
+            data:
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000060
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
+              rating: 4.5
+              reviewCount: 12
     platform.reference.pinged.v1:
       name: platform.reference.pinged.v1
       title: The reference service was pinged
@@ -506,6 +545,24 @@ components:
           type: integer
           minimum: 1
 
+    ReviewAggregateUpdatedData:
+      type: object
+      required: [productId, storeId, rating, reviewCount]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        rating:
+          type: number
+          minimum: 0
+          maximum: 5
+          description: Average with one decimal; 0 when there are no approved reviews.
+        reviewCount:
+          type: integer
+          minimum: 0
     ReferencePingedData:
       type: object
       required: [id, occurredAt]

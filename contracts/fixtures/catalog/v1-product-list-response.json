@@ -1,0 +1,25 @@
+{
+  "items": [
+    {
+      "id": "01937b3c-7d2e-7c3a-9a1f-000000000001",
+      "name": "Handwoven Silk Krama",
+      "slug": "handwoven-silk-krama",
+      "category": "Weaving",
+      "subcategory": "Silk",
+      "image": null,
+      "hasImage": true,
+      "rating": 4.6,
+      "reviewCount": 12,
+      "stock": 8,
+      "soldCount": 31,
+      "price": {
+        "amount": "42.00",
+        "currency": "USD"
+      }
+    }
+  ],
+  "page": 1,
+  "limit": 12,
+  "total": 1,
+  "hasNext": false
+}

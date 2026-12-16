@@ -141,7 +141,7 @@ Each gate is signed off in the phase file that closes it, with evidence pasted i
 
 ### G2 — Read parity (closes M2 / P2, P3, P7-media)
 - `CAT-1 … CAT-10` and `STORE-1 … STORE-4`, `MEDIA-1 … MEDIA-5` green.
-- Shadow-diff of catalog and store reads against legacy: mismatch < 0.1%, every remaining diff explained.
+- Shadow-diff of catalog and store reads against legacy: mismatch < 0.1%, every remaining diff explained. *(Catalog: done on demo data; the production-data run is at the cutover, [ADR-0024](../decisions/ADR-0024-catalog-production-data-at-cutover.md).)*
 - 24-item product page < 250 KB; no base64 anywhere (measured).
 - Image URLs resolve from object storage/CDN with correct cache headers.
 

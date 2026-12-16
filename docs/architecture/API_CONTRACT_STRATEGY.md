@@ -62,10 +62,10 @@ Rules:
 
 | Status | Meaning | Examples |
 |---:|---|---|
-| 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED`, `WRONG_PASSWORD` (change-password, §20.1; P1-T9) |
+| 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED`, `WRONG_PASSWORD` (change-password, §20.1; P1-T9), `INVALID_SORT_FIELD` (product list; P2) |
 | 401 | no/invalid token, or credentials failed | `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `TOKEN_STALE` |
 | 403 | authenticated, wrong role, or inactive/unverified account | `ACCOUNT_INACTIVE`, `EMAIL_NOT_VERIFIED`, `FORBIDDEN` (wrong role; platform-security, Q-28) |
-| 404 | missing **or** not owned | `ORDER_NOT_FOUND`, `STORE_NOT_FOUND`, `PRODUCT_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `ORDER_ITEM_NOT_FOUND`, `ADDRESS_NOT_FOUND`, `USER_NOT_FOUND` |
+| 404 | missing **or** not owned | `ORDER_NOT_FOUND`, `STORE_NOT_FOUND`, `PRODUCT_NOT_FOUND`, `IMAGE_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `ORDER_ITEM_NOT_FOUND`, `ADDRESS_NOT_FOUND`, `USER_NOT_FOUND` |
 | 409 | domain conflict | `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `ILLEGAL_TRANSITION`, `ALREADY_IN_STATUS`, `ALREADY_REVIEWED`, `ORDER_NOT_DELIVERED`, `PRODUCT_IN_OPEN_ORDERS`, `SLUG_TAKEN`, `EMAIL_IN_USE`, `ALREADY_REPLIED`, `ORDER_NOT_PAYABLE`, `CASE_CLOSED`, `MEDIA_IN_USE`, `ADDRESS_LIMIT` |
 | 413/415 | upload rejected | `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
 | 422 | validation | `VALIDATION_ERROR` |
@@ -120,7 +120,11 @@ These look like bugs. They are the contract. Changing them silently breaks the c
 | Auth token in the body twice | return the JWT as both `token` and `accessToken`, plus set `khmercraft_access` / `khmercraft_refresh` cookies | §19.6 |
 | Registration starts no session | `POST /register` → `201 {message,email}` only; the session begins at `verify-email` | §20.1 |
 | Seller registration does start a session | and returns the created store so the dashboard can redirect | §20.1 |
-| Product list item | `image: null` with `hasImage: true`, no `images` array in list responses | §19.6, CAT-10 |
+| Product list item | `image: null` with `hasImage`; `images` and `variants` are present and always empty | §19.6, CAT-10, Q-62 |
+| Product detail variant | `image` and `imageUrl` with the same value on legacy paths | Q-62 |
+| Product list `totalPages` | `1`, not `0`, when nothing is found | legacy source |
+| `appliedFilters` | echoes the requested `sort` even when a collection decides the order; `priceMax` shows the `under-5` cap | legacy source, CAT-7 |
+| `collection=handmade-crafts` or `agro-products` | replaces a `category` filter in the same request | legacy source |
 | Order creation always `201` | including COD; the client then calls the payment checkout for `ABA_PAYWAY` | §20.4 |
 | Order id lookup | `:id` accepts the UUID **or** the `KC-…` order number, in both `GET` and `PATCH` | §20.4 |
 | Seller order rows | include `myItems[]`, `myTotal`, `availableActions[]`; buyer rows omit them | §20.4 |
@@ -144,7 +148,8 @@ Recording a change to any of these requires an ADR and a frontend coordination n
 - Tags per bounded context; every operation documents: auth requirement, idempotency header, error codes with examples, and whether it is legacy, `/api/v1`, or both.
 - Exports are committed to `contracts/openapi/`. The CI diff fails a breaking change (removed path, removed/renamed field, narrowed type, new required request field, changed status) unless the PR carries `breaking-api`.
 - The export is generated from the running service, not hand-written: `OPENAPI_CONTRACT_EXPORT=true ./mvnw -pl services/auth-service -am verify -Dit.test=OpenApiContractIT -Dtest=NoSuchUnitTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false -Djacoco.skip=true` rewrites `contracts/openapi/auth-service.yaml`. Without that variable the same test compares the committed file with the served `/v3/api-docs` document and fails when they differ, so a controller change cannot land without its contract. `servers` is replaced by the gateway URL (it would otherwise carry the random test port); paths, operations, schemas and descriptions are compared. springdoc assumes `200` for a `ResponseEntity` handler, so any other success status needs `@ApiResponse`; `successStatusesFollowTheSpec` pins those operations.
-- Golden response fixtures live in `contracts/fixtures/<service>/` and are asserted field by field against live responses (key sets and JSON types, values ignored). `contracts/fixtures/auth/` covers every auth response shape: register, register-seller, session, refresh, message, profile, address, address list, wishlist list/add/merge, admin user list, JWKS and both error envelopes.
+- Golden response fixtures live in `contracts/fixtures/<service>/` and are asserted field by field against live responses (key sets and JSON types, values ignored). `contracts/fixtures/auth/` covers every auth response shape: register, register-seller, session, refresh, message, profile, address, address list, wishlist list/add/merge, admin user list, JWKS and both error envelopes. `contracts/fixtures/catalog/` covers the product list and detail in both path families, the category tree and both error envelopes.
+- Error responses are added to the document by `platform-security` (`ErrorResponseDocumentation`): name the `ErrorCode` in the `description` of an operation, and the export gets that status, the error schema of the path family and an example made by the renderer that answers real requests. A public operation needs `@SecurityRequirements`, or the CI lint fails.
 - TypeScript client generation from the aggregated spec is permitted once the contract is stable; it never becomes the source of truth.
 - Async contracts (events) live in `contracts/asyncapi/khmercraft-events.yaml` as JSON Schema inside an AsyncAPI document; producer and consumer tests check against it (`EVENT_AND_SAGA_DESIGN.md` §13).
 

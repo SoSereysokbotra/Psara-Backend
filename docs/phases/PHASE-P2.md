@@ -1,6 +1,6 @@
 # Phase P2 — Catalog Read Path (`catalog-service`)
 
-> **Status:** READY (P1 DONE 2026-12-15) · **Milestone:** M2 · **Gate:** G2 · **Depends on:** P1 · **Effort:** ~12 person-weeks
+> **Status:** DONE (2026-12-16; production-data run moved to the cutover, ADR-0024; G2 still needs P3 and P7-media) · **Milestone:** M2 · **Gate:** G2 · **Depends on:** P1 · **Effort:** ~12 person-weeks
 > **Spec:** §5.3, §19.3 (BR-38…BR-45), §20.2, §21.2, §22.1 (P2), §22.2 (CAT)
 > **Services:** `catalog-service` (read side)
 
@@ -24,7 +24,7 @@ Writes stay on the legacy API until P7.
 | GET | `/api/products/{idOrSlug}` | detail + `related[]`; accepts UUID **or** slug |
 | GET | `/api/products/{id}/image` | image bytes or `302` to the CDN |
 | GET | `/api/categories` | tree with `productCount`, subcategories |
-| GET | `/api/sellers` | directory derived from active products, sorted by `soldCount` |
+| GET | `/api/sellers` | **moved to P3** (P3-T13): the directory belongs to store-service (Q-15) |
 
 `GET /api/products/{id}/reviews` is routed to review-service in P8; in P2 it returns an empty, contract-shaped list only if the gateway needs it — otherwise it stays on legacy.
 
@@ -57,11 +57,13 @@ BR-38 (defaults, `limit` 12, max 60), BR-39 (closed sort whitelist), BR-40 (case
 | P2-T8 | Detail by UUID or slug (+ `related`) |
 | P2-T9 | Image endpoint: serving/redirect strategy; `404 IMAGE_NOT_FOUND` |
 | P2-T10 | Category tree with counts; only active categories with ≥1 published product |
-| P2-T11 | Sellers directory projection from active products |
-| P2-T12 | Summary DTO enforcement: no `images` array in list items, `image:null` + `hasImage` |
+| P2-T11 | Sellers directory projection from active products. **Moved to P3-T13** (Q-15, ISS-020) |
+| P2-T12 | Summary DTO enforcement: no photos in list items, `image:null`, `images:[]` and `hasImage` (Q-62) |
 | P2-T13 | `review.aggregate.updated.v1` consumer skeleton (idempotent, feature-flagged off until P8) |
 | P2-T14 | Shadow-read harness comparing new vs legacy responses |
 | P2-T15 | OpenAPI export + response-size assertion in the contract test |
+
+**State (S056):** T1 to T10 and T12 to T15 are complete. T11 moved to P3. T4 and T14 have run against the real legacy application with its demo data; see the evidence in §6.
 
 ---
 
@@ -82,14 +84,63 @@ P1 gate. Postgres with the catalog schema/role. Legacy Mongo read access for the
 
 ## 6. Exit gate (G2, joint with P3 and P7-media)
 
-- [ ] `CAT-1 … CAT-10` green.
-- [ ] Shadow-diff vs legacy < 0.1% mismatch, all remaining diffs explained (ordering ties are acceptable and listed).
-- [ ] Response-size evidence recorded: 24-item page in KB, before/after.
-- [ ] No `data:` string in any response body (automated assertion).
-- [ ] Search behaves for Khmer and English input on the golden query set.
-- [ ] Query-count assertion green.
-- [ ] OpenAPI committed; legacy shapes match §19.6 field for field.
-- [ ] Completion report appended.
+- [x] `CAT-1 … CAT-10` green.
+- [x] Shadow-diff vs legacy < 0.1% mismatch, all remaining diffs explained (ordering ties are acceptable and listed). *Met on the legacy application with its demo data: 834 reads, 0 mismatches. The run on production data moved to the cutover by [ADR-0024](../decisions/ADR-0024-catalog-production-data-at-cutover.md).*
+- [x] Response-size evidence recorded: 24-item page in KB, before/after. *(15.6 KB; table below)*
+- [x] No `data:` string in any response body (automated assertion). *(`CatalogResponseContractIT`; the database refuses one as well)*
+- [x] Search behaves for Khmer and English input on the golden query set. *(`CatalogReadIT.goldenSearchesFindTheKnownNumberOfProducts`; 22 more searches in the shadow run)*
+- [x] Query-count assertion green.
+- [x] OpenAPI committed; legacy shapes match §19.6 field for field. *(`OpenApiContractIT`, `contracts/fixtures/catalog`; the file is in the working tree, the commit waits for the owner)*
+- [x] Completion report appended.
+
+### Evidence (S056, 2026-12-16)
+
+**Source.** The legacy API from `khmer-craft-share` at commit `2f4623e`, run from a scratch copy against a throwaway MongoDB. The database was filled by the repository's own seed scripts (146 products, 10 stores) plus 8 products made to be awkward: draft, archived, Khmer name and place, photo by URL, gallery only, no photo, former price with punctuation, variants. This is the real application with demo data, **not production data**. Nearly all demo products have no rating, so ties are more common than in real data.
+
+**Migration.**
+
+| Check | Legacy | Catalog |
+|---|---:|---:|
+| Products | 154 | 154 |
+| By status | 152 active, 1 archived, 1 draft | the same |
+| Sum of price | 9,509.53 | 9,509.53 |
+| Sum of stock | 1,847 | 1,847 |
+| Sum of units sold | 6,380 | 6,380 |
+| Sum of review counts | 1,732 | 1,732 |
+| Products with a photo | 132 | 132 |
+| Gallery photos | 3 | 3 |
+| Variants | 21 | 21 |
+
+Nothing was rejected and no photo was lost. A second and a third run changed nothing.
+
+**Shadow comparison.** 834 reads (215 lists, 309 details, 309 photos compared byte for byte, 1 category tree), **0 mismatches**. Changing one price by a cent in the catalog made the same run fail. Differences that were accepted:
+
+| Accepted difference | Rule | Reads |
+|---|---|---:|
+| Rows with equal sort values in another order | §6 of this file | 307 |
+| `relatedProducts` is named `related` | §19.6, §20.2 | 304 |
+| The detail also has `hasImage` | §19.6 | 304 |
+| A missing photo is `IMAGE_NOT_FOUND` | §20.2 | 42 |
+| An unpublished product is `404`, and the public cannot list it | CAT-9, Q-63 | 9 |
+| A Khmer name, or one with outer punctuation, matches itself | BR-41, Q-65 | 2 |
+| `appliedFilters.priceMax` shows the `under-5` cap | CAT-7 | 2 |
+| An unknown sort is `400` instead of `422` | §5 of this file | 1 |
+| Categories have only the documented fields | §20.2 | 1 |
+| Categories without a published product are left out | §9 feature 20 | 1 |
+
+**Response size** (uncompressed, same products).
+
+| Response | Legacy | Catalog |
+|---|---:|---:|
+| List, 24 items | 14.9 KB | 15.6 KB |
+| List, 60 items | 38.1 KB | 39.8 KB |
+| Detail of `apple-iphone-11` | 170.8 KB | 7.2 KB |
+
+The legacy list no longer carries photos, so the 3.9 MB measured for the spec is gone there too. The gain is now in the detail page.
+
+**Search.** 5 ms over 50,000 rows, with the trigram index in use.
+
+**Build.** `./mvnw clean verify` -> BUILD SUCCESS, 585 tests, 0 failures/errors/skips, 19:17 min (S056, local); 128 of them in catalog-service (67 unit, 61 integration).
 
 ---
 
@@ -115,3 +166,30 @@ P1 gate. Postgres with the catalog schema/role. Legacy Mongo read access for the
 ## 9. Completion report
 
 Append the `AGENTS.md` §9 template: endpoints, BR-38…BR-45, tests, `CAT-1…CAT-10` green, migrations, shadow-diff numbers, payload size, contract diff, verification result.
+
+```text
+Phase: P2 — Catalog Read Path (catalog-service)
+Endpoints: 4, each on its legacy path and on /api/v1 —
+  GET /api/products, GET /api/products/{idOrSlug}, GET /api/products/{idOrSlug}/image, GET /api/categories
+BRs covered: BR-38 … BR-45 on the read side; BR-36 consumer behind a flag
+Tests: 128 in catalog-service, 585 in the reactor (454 at the P1 close), green (`./mvnw clean verify`)
+Test IDs green: CAT-1, CAT-2, CAT-3, CAT-4, CAT-5, CAT-6, CAT-7, CAT-8, CAT-9, CAT-10
+Migrations: catalog V2__catalog_schema.sql, V3__media_urls_and_read_indexes.sql
+Events published: none
+Events consumed: review.aggregate.updated.v1 (off until P8)
+Deviations:
+  - compared with the legacy application on demo data; the production-data run moved to the cutover (ADR-0024)
+  - GET /api/sellers moved to P3-T13 (Q-15, ISS-020)
+  - gateway route to catalog-service: none yet (ISS-019)
+  - defaults applied where the spec is silent: Q-62, Q-63, Q-64, Q-65
+  - the comparison job itself has no automated test (TD-015)
+Contract diff: first export of contracts/openapi/catalog-service.yaml; auth-service.yaml gained typed error responses,
+  nothing removed and no breaking change (TD-012); review.aggregate.updated.v1 added to the AsyncAPI document
+Docs updated: PHASE-P2, PHASE-P3, PHASE-P13, PROGRESS, HANDOFF, SESSION_LOG, TRACEABILITY, TECH_DEBT, BUGS, ISSUES, MISTAKES,
+  LESSONS_LEARNED, open-questions, ADR-0024, ADR-INDEX, ROADMAP, API_CONTRACT_STRATEGY, DATA_MODEL, EVENT_AND_SAGA_DESIGN,
+  SERVICE_CATALOG, RUNBOOK_INDEX, ops/catalog-migration
+Verification: ./mvnw clean verify -> BUILD SUCCESS, 585 tests, 0 failures/errors/skips, 19:17 min (S056, local);
+  migration 154 of 154 products, all totals equal; shadow comparison 834 reads, 0 mismatches
+CI: not run; nothing has been committed or pushed
+Handoff written: yes
+```

@@ -1,0 +1,175 @@
+[
+  {
+    "slug": "handmade-crafts",
+    "name": "Handmade Crafts",
+    "subcategories": [
+      {
+        "slug": "kitchen-utensils",
+        "name": "Kitchen & Utensils",
+        "subcategories": []
+      },
+      {
+        "slug": "candles-decor",
+        "name": "Candles & Decor",
+        "subcategories": []
+      },
+      {
+        "slug": "souvenirs",
+        "name": "Souvenirs",
+        "subcategories": []
+      }
+    ]
+  },
+  {
+    "slug": "pottery",
+    "name": "Pottery",
+    "subcategories": [
+      {
+        "slug": "bowls-plates",
+        "name": "Bowls & Plates",
+        "subcategories": []
+      },
+      {
+        "slug": "cups-mugs",
+        "name": "Cups & Mugs",
+        "subcategories": []
+      },
+      {
+        "slug": "storage-jars",
+        "name": "Storage Jars",
+        "subcategories": []
+      },
+      {
+        "slug": "vases",
+        "name": "Vases",
+        "subcategories": []
+      }
+    ]
+  },
+  {
+    "slug": "weaving",
+    "name": "Weaving",
+    "subcategories": [
+      {
+        "slug": "scarves",
+        "name": "Scarves",
+        "subcategories": []
+      },
+      {
+        "slug": "table-linen",
+        "name": "Table Linen",
+        "subcategories": []
+      },
+      {
+        "slug": "bags-pouches",
+        "name": "Bags & Pouches",
+        "subcategories": []
+      }
+    ]
+  },
+  {
+    "slug": "palm-sugar",
+    "name": "Palm Sugar",
+    "subcategories": [
+      {
+        "slug": "blocks-paste",
+        "name": "Blocks & Paste",
+        "subcategories": []
+      },
+      {
+        "slug": "granulated",
+        "name": "Granulated",
+        "subcategories": []
+      },
+      {
+        "slug": "syrup",
+        "name": "Syrup",
+        "subcategories": []
+      }
+    ]
+  },
+  {
+    "slug": "rice-products",
+    "name": "Rice Products",
+    "subcategories": [
+      {
+        "slug": "white-rice",
+        "name": "White Rice",
+        "subcategories": []
+      },
+      {
+        "slug": "brown-red-rice",
+        "name": "Brown & Red Rice",
+        "subcategories": []
+      },
+      {
+        "slug": "sticky-rice",
+        "name": "Sticky Rice",
+        "subcategories": []
+      }
+    ]
+  },
+  {
+    "slug": "local-food",
+    "name": "Local Food",
+    "subcategories": [
+      {
+        "slug": "spices-pepper",
+        "name": "Spices & Pepper",
+        "subcategories": []
+      },
+      {
+        "slug": "sweets-snacks",
+        "name": "Sweets & Snacks",
+        "subcategories": []
+      },
+      {
+        "slug": "sauces-pastes",
+        "name": "Sauces & Pastes",
+        "subcategories": []
+      }
+    ]
+  },
+  {
+    "slug": "bamboo-products",
+    "name": "Bamboo Products",
+    "subcategories": [
+      {
+        "slug": "baskets",
+        "name": "Baskets",
+        "subcategories": []
+      },
+      {
+        "slug": "kitchen-steamers",
+        "name": "Kitchen & Steamers",
+        "subcategories": []
+      },
+      {
+        "slug": "bowls-trays",
+        "name": "Bowls & Trays",
+        "subcategories": []
+      }
+    ]
+  },
+  {
+    "slug": "dried-fruits",
+    "name": "Dried Fruits",
+    "subcategories": [
+      {
+        "slug": "dried-mango",
+        "name": "Dried Mango",
+        "subcategories": []
+      },
+      {
+        "slug": "chips-crisps",
+        "name": "Chips & Crisps",
+        "subcategories": []
+      },
+      {
+        "slug": "mixed-fruit",
+        "name": "Mixed Fruit",
+        "subcategories": []
+      }
+    ]
+  }
+]

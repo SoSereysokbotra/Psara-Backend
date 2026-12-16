@@ -1,0 +1,8 @@
+{
+  "type": "https://khmercraft.com/errors/product-not-found",
+  "title": "Product not found",
+  "status": 404,
+  "detail": "Product not found",
+  "instance": "/api/v1/products/no-such-product",
+  "code": "PRODUCT_NOT_FOUND"
+}

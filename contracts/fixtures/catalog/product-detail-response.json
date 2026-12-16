@@ -1,0 +1,62 @@
+{
+  "id": "01937b3c-7d2e-7c3a-9a1f-000000000001",
+  "name": "Handwoven Silk Krama",
+  "slug": "handwoven-silk-krama",
+  "description": "...",
+  "price": 42.0,
+  "compareAtPrice": 48.0,
+  "category": "Weaving",
+  "subcategory": "Silk",
+  "sellerId": "01937b3c-7d2e-7c3a-9a1f-000000000001",
+  "sellerName": "Angkor Silk",
+  "storeName": "Angkor Silk Studio",
+  "location": "Siem Reap",
+  "image": "https://cdn.khmercraft.dev/products/krama.webp",
+  "images": [
+    "https://cdn.khmercraft.dev/products/krama.webp"
+  ],
+  "variants": [
+    {
+      "label": "Red",
+      "image": "https://cdn.khmercraft.dev/products/krama.webp",
+      "imageUrl": "https://cdn.khmercraft.dev/products/krama.webp"
+    }
+  ],
+  "rating": 4.6,
+  "reviewCount": 12,
+  "stock": 8,
+  "warehouseId": "01937b3c-7d2e-7c3a-9a1f-000000000001",
+  "soldCount": 31,
+  "status": "ACTIVE",
+  "hasImage": true,
+  "createdAt": "2026-11-02T08:00:00.000Z",
+  "updatedAt": "2026-12-01T09:30:00.000Z",
+  "related": [
+    {
+      "id": "01937b3c-7d2e-7c3a-9a1f-000000000001",
+      "name": "Handwoven Silk Krama",
+      "slug": "handwoven-silk-krama",
+      "description": "...",
+      "price": 42.0,
+      "compareAtPrice": 48.0,
+      "category": "Weaving",
+      "subcategory": "Silk",
+      "sellerId": "01937b3c-7d2e-7c3a-9a1f-000000000001",
+      "sellerName": "Angkor Silk",
+      "storeName": "Angkor Silk Studio",
+      "location": "Siem Reap",
+      "image": null,
+      "images": [],
+      "variants": [],
+      "rating": 4.6,
+      "reviewCount": 12,
+      "stock": 8,
+      "warehouseId": "01937b3c-7d2e-7c3a-9a1f-000000000001",
+      "soldCount": 31,
+      "status": "ACTIVE",
+      "hasImage": true,
+      "createdAt": "2026-11-02T08:00:00.000Z",
+      "updatedAt": "2026-12-01T09:30:00.000Z"
+    }
+  ]
+}

@@ -20,6 +20,7 @@ public enum ErrorCode {
     ORDER_NOT_FOUND(404),
     STORE_NOT_FOUND(404),
     PRODUCT_NOT_FOUND(404),
+    IMAGE_NOT_FOUND(404),
     CART_ITEM_NOT_FOUND(404),
     ORDER_ITEM_NOT_FOUND(404),
     /** Address book, owner-scoped: a foreign or missing address is 404 (spec §20.16, A-7). */
@@ -43,6 +44,7 @@ public enum ErrorCode {
     FILE_TOO_LARGE(413),
     UNSUPPORTED_MEDIA_TYPE(415),
     VALIDATION_ERROR(422),
+    INVALID_SORT_FIELD(400),
     ACCOUNT_LOCKED(423),
     RATE_LIMITED(429),
     INTERNAL_ERROR(500),

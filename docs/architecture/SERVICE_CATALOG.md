@@ -80,7 +80,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 **Owns:** `products`, `product_images`, `product_variants`, `categories`, optional `inventory_reservations`.
 
-**Endpoints:** spec §20.2 (list, mine, detail, image, create, patch, delete, categories, sellers directory), §20.16 admin categories.
+**Endpoints:** spec §20.2 (list, mine, detail, image, create, patch, delete, categories; the sellers directory belongs to store-service, Q-15), §20.16 admin categories.
 **Internal:** `POST /internal/products/batch`, `POST /internal/stock/reserve`, `POST /internal/stock/release`, `GET /internal/products/{id}`.
 
 **Publishes:** `product.created.v1`, `product.updated.v1`, `product.archived.v1`, `stock.decremented.v1`, `stock.restored.v1`.

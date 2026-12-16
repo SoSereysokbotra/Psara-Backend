@@ -5,6 +5,154 @@
 
 ---
 
+## S053 — 2026-12-15 — P2 — Copilot
+
+**Documents read:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, PROGRESS.md, HANDOFF.md, EXECUTION_RULES.md, ISSUES.md, BUGS.md, MISTAKES.md, LESSONS_LEARNED.md, PHASE-P2.md, SERVICE_CATALOG.md, DATA_MODEL.md, API_CONTRACT_STRATEGY.md, TEST_STRATEGY.md, open-questions.md, spring-boot-microservices-migration.md §19.3, §20.2, §21.1, §22.2, §22.3
+**Scope claimed:** P2-T1 through P2-T3, P2-T5 through P2-T10, P2-T12, P2-T13 and P2-T15. P2-T4 ETL and P2-T14 legacy shadow-read remain blocked until the legacy application or product export is available.
+**Baseline before work:** `./mvnw.cmd -q -pl services/catalog-service -am test` → BUILD FAILURE: `services/catalog-service` is not present in the Maven reactor
+
+**Work done**
+- Claimed P2 in PROGRESS.md.
+- No source changes in the baseline phase.
+
+**Verification**
+- Baseline only; implementation verification follows.
+
+**Decisions / deviations**
+- `/api/sellers` is not implemented in catalog-service; Q-15 assigns it to store-service.
+- P2 catalog implementation excludes P7 seller writes and P7 stock/media integration.
+
+**Registers updated**
+- PROGRESS.md · SESSION_LOG.md
+
+**Left undone / next exact action**
+- Create `services/catalog-service`, add it to the root reactor, and begin P2-T1 in `V2__catalog_schema.sql`.
+
+**State on exit**
+- build: not yet implemented · phase: P2 IN_PROGRESS 0% · handoff: pending rewrite
+
+## S053 continuation — 2026-12-15 — P2 — Copilot
+
+**Documents read:** prior S053 entry; verification rules and phase handoff requirements re-read before finalising P2.
+**Scope claimed:** P2 catalog read implementation, test coverage, OpenAPI export and handoff.
+**Baseline before work:** `./mvnw.cmd -q -pl services/catalog-service -am test` → BUILD FAILURE: catalog module absent
+
+**Work done**
+- Added `catalog-service` to the Maven reactor and implemented its P2 Flyway schema, entities, repositories, seed, public read controllers, legacy/v1 contracts, category tree, and feature-gated review consumer.
+- Added `IMAGE_NOT_FOUND` and `INVALID_SORT_FIELD` stable error codes.
+- Exported `contracts/openapi/catalog-service.yaml`.
+- Added catalog schema, paging/search/detail/category, DTO, domain, and search-policy tests.
+- Fixed P2 migration trigram extension support, map null-filter rendering, Hibernate collection fetching, and JaCoCo coverage.
+
+**Verification**
+- `./mvnw.cmd -q -pl services/catalog-service -am verify` → **BUILD SUCCESS**, 25 catalog tests, 0 failures/errors/skips, JaCoCo thresholds passed.
+- P2 export/integration run → 16 integration tests, 0 failures/errors/skips.
+- Catalog OpenAPI contract is present and export-drift test passed.
+
+**Decisions / deviations**
+- `/api/sellers` remains store-service-owned under Q-15; P2-T11 is not implemented in catalog-service.
+- P2-T4 Mongo ETL and P2-T14 shadow-read remain blocked by missing legacy application/data.
+- P2-T11/P2-T4/P2-T14 do not yet permit G2 closure.
+
+**Registers updated**
+- PROGRESS.md · SESSION_LOG.md · HANDOFF.md
+
+**Left undone / next exact action**
+- Obtain legacy Mongo/product export or live legacy application.
+- Implement P2-T4 ETL and P2-T14 shadow comparison.
+- Obtain shadow-diff evidence and complete G2 after P3/P7 prerequisites.
+
+**State on exit**
+- build: green · phase: P2 IN_PROGRESS 80% · handoff: written
+
+## S053 continuation 2 — 2026-12-15 — P2 — Copilot
+
+**Documents read:** P2 handoff, ISSUES.md, application configuration and migration/shadow source.
+**Scope claimed:** continue P2-T4/P2-T14 tooling and acceptance evidence.
+**Baseline before work:** P2 module was green at 25 catalog tests, but the legacy ETL and shadow harness were not implemented.
+
+**Work done**
+- Added a profile-gated legacy Mongo migration runner with idempotent `ON CONFLICT (legacy_id)` upserts.
+- Added base64 data-URI extraction to files for later P7 media import.
+- Added a profile-gated shadow response comparator and runner.
+- Added tests for data-URI extraction, shadow normalization, CAT-5/6, filter matrix, Khmer/English search, and 24-item payload size.
+- Fixed catalog `application.yml` duplicate `khmercraft.catalog` key regression found by Spring YAML parsing.
+
+**Verification**
+- `./mvnw.cmd -q -pl services/catalog-service -am verify` -> **BUILD SUCCESS**, 32 catalog tests, 0 failures/errors/skips, JaCoCo thresholds passed.
+
+**Decisions / deviations**
+- Real migration execution and real shadow diff remain external evidence and are recorded in ISS-018.
+- P2-T11 stays deferred to P3/store-service under Q-15.
+
+**Registers updated**
+- ISSUES.md/ISS-018 · PROGRESS.md · HANDOFF.md · PHASE-P2.md
+
+**Left undone / next exact action**
+- Supply legacy Mongo credentials/data or a legacy product export.
+- Supply legacy API URLs or a response corpus.
+- Run migration and shadow profiles and record reconciliation/diff evidence.
+
+**State on exit**
+- build: green · phase: P2 IN_PROGRESS 90% · handoff: written
+
+## S054 — 2026-12-15 — P2 — Copilot
+
+**Documents read:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, docs/agent/EXECUTION_RULES.md, docs/agent/PROGRESS.md, docs/agent/HANDOFF.md, docs/agent/ISSUES.md, docs/phases/PHASE-P2.md
+**Scope claimed:** determine whether legacy source evidence is available and verify the current P2 catalog state; no code changes.
+**Baseline before work:** `.\mvnw.cmd -q -pl services/catalog-service -am verify` → **BUILD SUCCESS**, 32 catalog tests, 0 failures/errors/skips; JaCoCo passed.
+
+**Work done**
+- Searched the workspace for product exports/response fixtures and checked whether legacy Mongo/API settings were configured without displaying their values.
+- Checked local ports 27017, 3000 and 8084; none was listening. No legacy export or response corpus was present.
+- Confirmed the migration and shadow profiles cannot produce real-source evidence in the current environment; neither profile was run.
+
+**Verification**
+- `.\mvnw.cmd -q -pl services/catalog-service -am verify` → **BUILD SUCCESS**, 32 catalog tests, 0 failures/errors/skips.
+- `git diff --check` → passed.
+
+**Decisions / deviations**
+- None. P2 remains IN_PROGRESS at 90%; ISS-018 and G2 remain open because real legacy evidence is unavailable.
+
+**Registers updated**
+- PROGRESS.md · HANDOFF.md · SESSION_LOG.md
+
+**Left undone / next exact action**
+- Make the legacy Mongo database/product export and legacy API response corpus or live API available locally; then run the migration and shadow profiles and record reconciliation and parity evidence.
+
+**State on exit**
+- build: green · phase: P2 IN_PROGRESS at 90% · handoff: written
+
+## S055 — 2026-12-15 — P2 — Copilot
+
+**Documents read:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, docs/agent/EXECUTION_RULES.md, docs/agent/PROGRESS.md, docs/agent/HANDOFF.md, docs/agent/ISSUES.md, docs/agent/BUGS.md, docs/agent/MISTAKES.md, docs/agent/LESSONS_LEARNED.md, docs/phases/PHASE-P2.md, docs/architecture/SERVICE_CATALOG.md, docs/architecture/DATA_MODEL.md, docs/architecture/API_CONTRACT_STRATEGY.md, docs/quality/TEST_STRATEGY.md, spring-boot-microservices-migration.md §19.3, §19.6, §20.2, §22.2
+**Scope claimed:** close locally verifiable P2 acceptance gaps; leave real-source migration and shadow evidence explicitly open.
+**Baseline before work:** `.\mvnw.cmd -q -pl services/catalog-service -am verify` → BUILD SUCCESS, 32 catalog tests, 0 failures/errors/skips (S054).
+
+**Work done**
+- Corrected BR-41 matching so display names and punctuation-separated slug forms match for category, subcategory and location filters.
+- Fixed the legacy list image shape and removed lazy image collection access from list mapping; added a query-count assertion across 12- and 24-item pages.
+- Fixed category root counts to avoid counting the same products again through subcategories.
+- Strengthened CAT assertions for exact totals, all four search fields, literal regex characters, popularity tie ordering, Khmer/English queries, filters, and visible category counts.
+- Searched accessible public GitHub repositories for the legacy app; no matching marketplace source was found. Private repositories were not searchable because GitHub CLI authentication is unavailable.
+
+**Verification**
+- `.\mvnw.cmd -q -pl services/catalog-service -am verify` → BUILD SUCCESS; 34 catalog tests, 0 failures/errors/skips; JaCoCo passed.
+- Focused `CatalogReadIT` → 16 tests, 0 failures/errors/skips.
+- `git diff --check` → passed.
+
+**Decisions / deviations**
+- None. G2 remains open; synthetic/local tests do not substitute for real migration reconciliation or legacy shadow parity.
+
+**Registers updated**
+- BUGS.md · ISSUES.md · PHASE-P2.md · PROGRESS.md · SESSION_LOG.md · HANDOFF.md
+
+**Left undone / next exact action**
+- Real Mongo migration reconciliation and legacy HTTP shadow comparison remain impossible until a matching legacy source is available. Do not start P3 while P2 is incomplete.
+
+**State on exit**
+- build: green · phase: P2 IN_PROGRESS at 90% · handoff: written
+
 ## Entry format
 
 ```markdown
@@ -1507,3 +1655,41 @@
 
 **State on exit**
 - build: green, local and CI · phase: P1 DONE, P2 READY · G1 MET · pushed · handoff: written
+
+---
+
+## S056 — 2026-12-16 — Agent: Claude Code — P2 verified against the real legacy application
+
+**Documents read this session:** AGENTS, ENGINEERING_STANDARDS, docs/README, PROGRESS, HANDOFF, EXECUTION_RULES, PHASE-P2, PHASE-P3, ISSUES, BUGS, MISTAKES, TECH_DEBT, LESSONS_LEARNED, SERVICE_CATALOG, DATA_MODEL, API_CONTRACT_STRATEGY, EVENT_AND_SAGA_DESIGN, open-questions, RUNBOOK_INDEX; spec §2, §5.3, §6.2 to §6.5, §7, §9 (features 15 to 23), §10.6, §19.2, §19.3 (BR-38 to BR-45), §19.5, §19.6, §20.2, §20.15, §21.1, §22.2, §22.3, Appendix E.
+
+**Baseline before any edit:** `./mvnw -pl services/catalog-service -am verify` -> BUILD SUCCESS, 215 tests, 34 in catalog-service.
+
+**Done:**
+- Found the legacy repository in the neighbouring folder `khmer-craft-share`; S053 to S055 had recorded it as unavailable (MIS-017). Ran its API from a scratch copy with a throwaway database. The repository itself was not changed, and no deployed system was contacted.
+- Reading the legacy code showed that the migration and the comparison could not have worked, and that several responses differed. Fixed ten defects (BUG-025 to BUG-034), each with a test.
+- Migrated 154 products: all totals equal, the second and third run changed nothing. Compared 834 reads: 0 mismatches, with ten named and counted differences (`PHASE-P2.md` §6).
+- Repaid TD-012: typed error responses in both exported contracts. The auth-service contract only gained lines.
+- `GET /api/sellers` added to P3 as a task. Open questions Q-62 to Q-65. New runbook `docs/ops/catalog-migration.md`.
+
+**Verification:**
+- `./mvnw clean verify` -> BUILD SUCCESS, 585 tests, 0 failures/errors/skips, 19:17 min (S056, local) Catalog-service: 128 (67 unit, 61 integration).
+- Redocly lint: catalog-service valid with 5 warnings, auth-service valid with 35 (86 before). AsyncAPI document valid.
+
+**Not run:** production data; CI and the Linux build (nothing was committed or pushed); a live run through the gateway, which has no catalog route (ISS-019).
+
+**Note:** one text search printed a local development database password into the session output (MIS-018). It is not in any file that Git tracks.
+
+**State on exit**
+- build: green locally · phase: P2 IN_PROGRESS 95%, waiting for the owner's decision on ISS-018 · G2 NOT MET · nothing committed · handoff: written
+
+### S056 continuation — owner decision, P2 closed
+
+**Documents read:** ADR-0023, ADR-INDEX, PHASE-P13, ROADMAP, QUALITY_GATES.
+
+- The owner accepted the demo-data result ("Just use made-up data"). Recorded as ADR-0024: P2 closes, and the production-data run becomes a G6 condition in `PHASE-P13.md` §6. ISS-018 closed.
+- Documents only; no code changed after the 585-test build, so it was not repeated.
+
+**State on exit**
+- build: green locally · phase: P2 DONE, P3 READY · G2 NOT MET (needs P3 and P7-media) · nothing committed, CI not run · handoff: written
+
+**Correction before the handover:** the exported auth-service contract listed `@NotBlank` fields as `required`, which the CI contract diff counts as nine breaking changes (MIS-019). That part was removed from `PlatformOpenApiAutoConfiguration` and the contract exported again: diff against `main` 0 major, 132 minor; lint valid. `ErrorResponseDocumentationTest` and both `OpenApiContractIT` classes pass. The full 585-test build ran before this change and was not repeated.

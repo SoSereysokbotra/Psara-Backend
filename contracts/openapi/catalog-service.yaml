@@ -1,0 +1,800 @@
+openapi: 3.1.0
+info:
+  title: KhmerCraft Catalog Service
+  description: |
+    Public product and category reads (spec §20.2). Legacy paths answer the legacy JSON with numeric money and the `{error:{code,message,details?}}` envelope; `/api/v1` answers string money with a currency and RFC 9457 problem+json with the same `code` (ADR-0019).
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: KhmerCraft API gateway
+paths:
+  /api/v1/products:
+    get:
+      tags:
+      - Products
+      summary: "List, search and filter products"
+      description: "A page of product summaries. Errors: 400 INVALID_SORT_FIELD (sort\
+        \ outside newest, price-low, price-high, rating, popular), 422 VALIDATION_ERROR."
+      operationId: listV1
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: subcategory
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: location
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: collection
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: priceMin
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: priceMax
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 12
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseV1ProductResponse"
+        "400":
+          description: INVALID_SORT_FIELD
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_SORT_FIELD:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-sort-field
+                    title: Bad Request
+                    status: 400
+                    detail: Invalid sort field
+                    instance: /api/v1/products
+                    code: INVALID_SORT_FIELD
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/products
+                    code: VALIDATION_ERROR
+      security: []
+  /api/v1/products/{idOrSlug}:
+    get:
+      tags:
+      - Products
+      summary: Get a product by id or slug
+      description: "The product with its photos, variants and related products. Errors:\
+        \ 404 PRODUCT_NOT_FOUND (unknown or not published)."
+      operationId: detailV1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ProductDetailResponse"
+        "404":
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/product-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Product not found
+                    instance: /api/v1/products/idOrSlug
+                    code: PRODUCT_NOT_FOUND
+      security: []
+  /api/v1/products/{idOrSlug}/image:
+    get:
+      tags:
+      - Products
+      summary: Redirect to the card photo of a product
+      description: "Errors: 404 PRODUCT_NOT_FOUND, 404 IMAGE_NOT_FOUND (the product\
+        \ has no photo)."
+      operationId: image
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect to the image on the CDN
+        "404":
+          description: "PRODUCT_NOT_FOUND, IMAGE_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/product-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Product not found
+                    instance: /api/v1/products/idOrSlug/image
+                    code: PRODUCT_NOT_FOUND
+                IMAGE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/image-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Image not found
+                    instance: /api/v1/products/idOrSlug/image
+                    code: IMAGE_NOT_FOUND
+      security: []
+  /api/products/{idOrSlug}/image:
+    get:
+      tags:
+      - Products
+      summary: Redirect to the card photo of a product
+      description: "Errors: 404 PRODUCT_NOT_FOUND, 404 IMAGE_NOT_FOUND (the product\
+        \ has no photo)."
+      operationId: image_1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect to the image on the CDN
+        "404":
+          description: "PRODUCT_NOT_FOUND, IMAGE_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PRODUCT_NOT_FOUND
+                      message: Product not found
+                IMAGE_NOT_FOUND:
+                  value:
+                    error:
+                      code: IMAGE_NOT_FOUND
+                      message: Image not found
+      security: []
+  /api/categories:
+    get:
+      tags:
+      - Categories
+      summary: Get the category tree
+      description: "Two levels, with the number of published products; empty categories\
+        \ are left out."
+      operationId: categories
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryListResponse"
+      security: []
+  /api/v1/categories:
+    get:
+      tags:
+      - Categories
+      summary: Get the category tree
+      description: "Two levels, with the number of published products; empty categories\
+        \ are left out."
+      operationId: categories_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryListResponse"
+      security: []
+  /api/products:
+    get:
+      tags:
+      - Products
+      summary: "List, search and filter products"
+      description: "A page of product summaries. Errors: 400 INVALID_SORT_FIELD (sort\
+        \ outside newest, price-low, price-high, rating, popular), 422 VALIDATION_ERROR."
+      operationId: list
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: subcategory
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: location
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: collection
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: priceMin
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: priceMax
+        in: query
+        required: false
+        schema:
+          type: number
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 12
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+        "400":
+          description: INVALID_SORT_FIELD
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_SORT_FIELD:
+                  value:
+                    error:
+                      code: INVALID_SORT_FIELD
+                      message: Invalid sort field
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security: []
+  /api/products/{idOrSlug}:
+    get:
+      tags:
+      - Products
+      summary: Get a product by id or slug
+      description: "The product with its photos, variants and related products. Errors:\
+        \ 404 PRODUCT_NOT_FOUND (unknown or not published)."
+      operationId: detail
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+        "404":
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PRODUCT_NOT_FOUND
+                      message: Product not found
+      security: []
+components:
+  schemas:
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    PageResponseV1ProductResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1ProductResponse"
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        hasNext:
+          type: boolean
+    V1ProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        subcategory:
+          type: string
+        price:
+          $ref: "#/components/schemas/MoneyResponse"
+        image:
+          type: string
+        hasImage:
+          type: boolean
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int32
+        stock:
+          type: integer
+          format: int32
+        soldCount:
+          type: integer
+          format: int32
+    V1ProductDetailResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        price:
+          $ref: "#/components/schemas/MoneyResponse"
+        compareAtPrice:
+          $ref: "#/components/schemas/MoneyResponse"
+        category:
+          type: string
+        subcategory:
+          type: string
+        sellerId:
+          type: string
+          format: uuid
+        sellerName:
+          type: string
+        storeName:
+          type: string
+        location:
+          type: string
+        image:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1ProductVariantResponse"
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int32
+        stock:
+          type: integer
+          format: int32
+        warehouseId:
+          type: string
+          format: uuid
+        soldCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+        hasImage:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        related:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1ProductResponse"
+    V1ProductVariantResponse:
+      type: object
+      properties:
+        label:
+          type: string
+        imageUrl:
+          type: string
+    CategoryListResponse:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryResponse"
+        total:
+          type: integer
+          format: int32
+    CategoryResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        productCount:
+          type: integer
+          format: int64
+        subcategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubcategoryResponse"
+    SubcategoryResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        productCount:
+          type: integer
+          format: int64
+    AppliedFilters:
+      type: object
+      properties:
+        search:
+          type: string
+        category:
+          type: string
+        subcategory:
+          type: string
+        storeId:
+          type: string
+          format: uuid
+        location:
+          type: string
+        collection:
+          type: string
+        priceMin:
+          type: number
+        priceMax:
+          type: number
+        sort:
+          type: string
+        status:
+          type: string
+    ProductListResponse:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        appliedFilters:
+          $ref: "#/components/schemas/AppliedFilters"
+    ProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        compareAtPrice:
+          type: number
+        category:
+          type: string
+        subcategory:
+          type: string
+        sellerId:
+          type: string
+          format: uuid
+        sellerName:
+          type: string
+        storeName:
+          type: string
+        location:
+          type: string
+        image:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariantResponse"
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int32
+        stock:
+          type: integer
+          format: int32
+        warehouseId:
+          type: string
+          format: uuid
+        soldCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+        hasImage:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ProductVariantResponse:
+      type: object
+      properties:
+        label:
+          type: string
+        image:
+          type: string
+        imageUrl:
+          type: string
+    ProductDetailResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        compareAtPrice:
+          type: number
+        category:
+          type: string
+        subcategory:
+          type: string
+        sellerId:
+          type: string
+          format: uuid
+        sellerName:
+          type: string
+        storeName:
+          type: string
+        location:
+          type: string
+        image:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariantResponse"
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int32
+        stock:
+          type: integer
+          format: int32
+        warehouseId:
+          type: string
+          format: uuid
+        soldCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+        hasImage:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        related:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code

@@ -1,0 +1,6 @@
+# One-off job: sends the same reads to the legacy API and to this service and compares them (P2-T14).
+khmercraft:
+  catalog:
+    shadow:
+      legacy-base-url: ${LEGACY_API_BASE_URL}
+      report-file: ${CATALOG_SHADOW_REPORT:target/catalog-shadow-report.json}

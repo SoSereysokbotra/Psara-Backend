@@ -58,6 +58,7 @@
     <!-- P1 services are added when their phase starts. -->
     <module>services/auth-service</module>
     <module>services/notification-service</module>
+    <module>services/catalog-service</module>
   </modules>
 
   <dependencyManagement>
