@@ -1,21 +1,22 @@
 # HANDOFF — KhmerCraft (rewritten each session, AGENTS.md §7)
 
-> **Session:** S058 · 2026-12-16 · Agent: Claude Code · Branch: `feat/p3-store-read-path` (nothing committed)
+> **Session:** S058 · 2026-12-16 · Agent: Claude Code · Branch: `main`
 
 ## 1. Phase state
 
-- **Current phase:** none in progress. P3 is `DONE` (2026-12-16, local verification); P4, cart, is `READY` but not started.
+- **Current phase:** none in progress. P3 is `DONE` (2026-12-16) and on `main` as `cb7bff6`; P4, cart, is `READY` but not started.
 - **Last completed task:** P3-T17 and the P3 exit gate.
-- **Next exact action:** get the owner's approval, then commit the branch, squash-merge it to `main`, push, and check CI (ADR-0020, ADR-0022). Before the push, run the build in a Linux container (MIS-015). P4 starts only when the owner says so.
+- **Next exact action:** start P4 when the owner says so: claim it in `PROGRESS.md`, then read `PHASE-P4.md`.
 - G2 is NOT MET: it also needs the media part of P7.
 
 ## 2. Verification status
 
-- 681 tests, 0 failures/errors/skips, in two runs on the same code: `./mvnw clean verify -fae` passed 13 of 14 modules; in store-service the test database did not start in time on a busy machine, and `./mvnw clean verify -pl services/store-service -am` then passed, coverage check included. store-service 71, catalog-service 118. A full build in one run has not succeeded yet; the Linux run before the push will show it.
+- 681 tests, 0 failures/errors/skips, in two runs on the same code: `./mvnw clean verify -fae` passed 13 of 14 modules; in store-service the test database did not start in time on a busy machine, and `./mvnw clean verify -pl services/store-service -am` then passed, coverage check included. store-service 71, catalog-service 118. CI then passed the full build in one run on Linux: run 49737469936 on `cb7bff6`.
 - Store migration on the legacy demo data: 25 of 25 documents, 24 of 24 totals equal, 0 changes on the second run.
 - Comparison with the legacy application: 96 reads, 0 mismatches; fails as it should when two values are changed.
 - Contracts: auth-service and catalog-service 0 changes; store-service and AsyncAPI valid. Gitleaks on the change: no leaks. `git diff --check`: clean.
-- **Not run:** CI, the Linux container build, the image scan, any production data.
+- The Linux container build before the push did not finish: Docker was overloaded by another project and restarted. The owner asked to merge without waiting; CI did that check afterwards.
+- **Not run:** any production data.
 
 ## 3. Files touched
 

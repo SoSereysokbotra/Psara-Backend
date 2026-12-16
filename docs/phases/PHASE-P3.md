@@ -163,6 +163,6 @@ Verification: 681 tests, 0 failures/errors/skips (S058, local), in two runs on t
   ./mvnw clean verify -fae -> 13 of 14 modules pass; store-service failed, its test database did not start in time on a busy machine;
   ./mvnw clean verify -pl services/store-service -am -> BUILD SUCCESS, coverage check included;
   migration 25 of 25 documents, 24 of 24 totals equal, 0 changes on the second run; comparison 96 reads, 0 mismatches
-CI: not run; nothing is committed
+CI: green on main at cb7bff6 (GitHub Actions run 49737469936, the full build in one run on Linux)
 Handoff written: yes
 ```

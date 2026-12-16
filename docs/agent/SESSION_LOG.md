@@ -1745,3 +1745,13 @@
 
 **State on exit**
 - P3: DONE locally · G2: NOT MET (needs P7-media) · nothing committed, CI not run · handoff: written
+
+### S058 continuation — P3 published
+
+- The owner approved commit, merge and push. Branch commit `c42fd9e`, squash-merged to `main` as `cb7bff6` and pushed.
+- Before the merge: `scripts/ci/verify-contracts.sh main HEAD` exit 0 (auth-service and catalog-service 0 changes), gitleaks no leaks, whitespace clean.
+- The Linux container build (MIS-015) did not finish. Docker was overloaded by another project and restarted; no test had failed until then. The owner asked to merge without waiting.
+- CI run 49737469936 on `cb7bff6`: success, including the full build in one run.
+
+**State on exit**
+- P3: DONE, on `main`, CI green · P4: READY, not started · G2: NOT MET (needs P7-media)

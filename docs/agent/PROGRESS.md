@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0 to P3 closed, G0 and G1 MET; P4 READY (S058, P3 not committed yet)
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0 to P3 closed, G0 and G1 MET; P4 READY (S058)
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
@@ -12,7 +12,7 @@
 | Project status | `IN PROGRESS` |
 | Current phase | P4 — Cart (not claimed yet) |
 | Phase status | P4 `READY` (P3 closed 2026-12-16) |
-| Last completed phase | P3 — Store read path (2026-12-16, local build; not committed). G2 also needs P7-media |
+| Last completed phase | P3 — Store read path (2026-12-16). G2 also needs P7-media |
 | Current milestone | M3 (P4 to P6); M2 closes with P7-media |
 | Next milestone gate | G3; G2 stays open until P7-media |
 | Blocking issues | none for P4; ISS-019 and TD-014 before a gateway route to catalog or store; ISS-012 mitigated |
@@ -28,7 +28,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P0 | Foundation and platform | DONE | 100 | G0 | `docker compose up` + `./mvnw -q verify` | 2026-12-09 (S024): 169 tests, 0 failures/errors/skips; G0 runtime drills green — trace gateway->service->DB in Tempo, deliberate 500 fired `High5xxErrorRate` with runbook, one-command rollback 18.5 s, 429 burst with `Retry-After` |
 | P1 | Edge and identity (`auth-service`) | DONE | 100 | G1 | `./mvnw -q -pl services/auth-service -am verify` (`test` skips `*IT`; use `verify`) | 2026-12-15 (S051): full reactor `./mvnw verify` 454 tests, 0 failures/errors/skips; gateway 52, auth-service 197, notification-service 17; BUILD SUCCESS; CI green on `a779ce1` |
 | P2 | Catalog read path | DONE | 100 | G2 | `./mvnw -q -pl services/catalog-service -am verify` | 2026-12-16 (S057): Linux/JDK 21 `./mvnw verify` Maven exit 0; 585 tests, 0 failures/errors/skips; CI green on `d3768e2`, run 49709861044; demo-data reconciliation 154/154, 834 reads, 0 mismatches |
-| P3 | Store read path | DONE | 100 | G2 | `./mvnw -q -pl services/store-service -am verify` | 2026-12-16 (S058): local, 681 tests, 0 failures/errors/skips, in two runs (`PHASE-P3.md` §6); migration 25/25, 96 reads compared, 0 mismatches; CI not run yet |
+| P3 | Store read path | DONE | 100 | G2 | `./mvnw -q -pl services/store-service -am verify` | 2026-12-16 (S058): local, 681 tests, 0 failures/errors/skips, in two runs (`PHASE-P3.md` §6); migration 25/25, 96 reads compared, 0 mismatches; CI green on `cb7bff6`, run 49737469936 |
 | P4 | Cart | READY | 0 | G3 | `./mvnw -q -pl services/cart-service -am test` | — |
 | P5 | Orders | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/order-service -am test` | — |
 | P6 | Payments and subscriptions | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/payment-service -am test` | — |
@@ -222,7 +222,7 @@ Verification: 681 tests, 0 failures/errors/skips (S058, local), in two runs on t
   ./mvnw clean verify -fae -> 13 of 14 modules pass; store-service failed, its test database did not start in time on a busy machine;
   ./mvnw clean verify -pl services/store-service -am -> BUILD SUCCESS, coverage check included;
   migration 25 of 25 documents, 24 of 24 totals equal, 0 changes on the second run; comparison 96 reads, 0 mismatches
-CI: not run; nothing is committed
+CI: green on main at cb7bff6 (GitHub Actions run 49737469936, the full build in one run on Linux)
 Handoff written: yes
 ```
 
