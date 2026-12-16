@@ -1,6 +1,6 @@
 # HANDOFF — KhmerCraft (rewritten each session, AGENTS.md §7)
 
-> **Session:** S062 · 2026-12-16 · Agent: Copilot · Branch: `main` at `1763a1a`
+> **Session:** S062 · 2026-12-16 · Agent: Copilot · Branch: `main`
 
 ## 1. Phase state
 
@@ -16,7 +16,8 @@
 - `bash scripts/ci/verify-contracts.sh main HEAD` could not run directly because the Windows checkout gives WSL Bash a CRLF script (`set: pipefail\r`). Passing the CR-stripped script contents to `bash -s -- main HEAD` exited 0: cart OpenAPI lint passed; existing auth/catalog/store diffs had 0 major, minor, or patch changes. The new cart contract has no baseline on `main`.
 - `bash -c 'npx --yes @asyncapi/cli@6.2.2 validate contracts/asyncapi/khmercraft-events.yaml'` — exit 0; valid, with one informational recommendation to use AsyncAPI 3.1.0.
 - Packaged JAR started with `debugJavaApplication` using the existing JAR and `skipBuild=true`; `curl.exe -fsS --max-time 5 http://localhost:8086/actuator/health/readiness` returned `{"status":"UP"}`. The Java process and all containers started for this check were stopped.
-- GitHub Actions CI run `49767505194` for `1763a1a` on `main` — completed successfully; build/tests/coverage/static analysis, contract validation, secret scan, and whitespace checks passed.
+- GitHub Actions CI run `49767505194` for P4 commit `1763a1a` — success; full Maven verification, contract validation, secret scan, and whitespace checks passed.
+- Documentation closeout commit `8d30283` — CI run `49769671987` succeeded; whitespace and secret scans passed, and build/contract jobs were skipped for the docs-only change.
 - `git diff --check` exited 0 with no whitespace errors; Git emitted only LF/CRLF normalization warnings for unchanged existing OpenAPI files.
 - The first debugger attempt failed because `mvn` is not on PATH; a later attempt exposed the workspace path-space quoting issue. Both causes were worked around using the already-packaged JAR at a temporary no-space path; no source changes were needed.
 

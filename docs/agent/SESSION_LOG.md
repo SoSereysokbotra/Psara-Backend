@@ -1836,6 +1836,7 @@
 - Branch commits: `2b2e6d4` (P4 cart service) and `9b4d6af` (P4 docs).
 - Main squash commit: `1763a1ac68d871fd0149badf2d8588e4ec27f3ae`, pushed to `origin/main`.
 - GitHub Actions CI run `49767505194` for the main commit completed with conclusion `success`. Maven verification, contract validation, secret scan, and whitespace checks passed; dependency review was skipped for the push event.
+- Documentation closeout commit: `8d302836f1d508becee13cb51048ea81812fdbfd`, pushed to `origin/main`; CI run `49769671987` completed successfully. Whitespace and secret scans passed; build, contract, and image jobs were skipped for the docs-only change.
 - P4 local verification remains as recorded in S061: `.\mvnw.cmd clean verify` -> BUILD SUCCESS, 715 tests, 0 failures/errors/skips; packaged readiness and contract checks passed.
 
 **State on exit**
