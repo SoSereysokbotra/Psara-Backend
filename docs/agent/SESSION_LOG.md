@@ -1884,3 +1884,7 @@
 **State on exit**
 - Both changes are on `main` and pushed. CI result for the push: recorded below once checked.
 - **Next exact action:** wait for the owner: P5, or the gateway changes the website needs (ISS-019, allowed origin, request limit). Deleting `D:\psara-rename` and `chore/rename-to-psara` also waits for the owner.
+
+**Addendum (S064, after the push)**
+- Pushed `ce25643..8c1910c` to `origin/main`. GitHub Actions CI run `49992891935` for `8c1910c` -> success (build/tests/coverage/static analysis, contract validation, image build and scan, secret scan, whitespace; dependency review skipped for push).
+- With the owner's approval, removed the `D:\psara-rename` worktree and deleted `chore/rename-to-psara` (`5bdf8a1`, already in `main`; its changes are in `3e0f8b2`).

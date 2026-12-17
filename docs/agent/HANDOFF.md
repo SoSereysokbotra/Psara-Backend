@@ -15,7 +15,7 @@
 - S064, before committing: `.\mvnw.cmd -B clean verify` with Java 21 on the combined working copy (rename + S063 documents) — exit 0, **BUILD SUCCESS**, 19:08; 716 reactor tests, 0 failures/errors/skips. That is P4's 715 plus one new `ShadowComparatorTest` case for `AcceptedDifference.PUBLIC_NAME`. Coverage, Checkstyle and SpotBugs passed. The rename commit's code is identical to what was built; the second commit is documents only.
 - S064: `git diff --check` — exit 0, no whitespace errors.
 - S064: the rename patch from `D:\psara-rename` applied cleanly on its own (`git apply --cached --check`). Every rename change was found in `main`'s working copy; the only lines unique to the rename copy were old Angular wording that S063 replaced.
-- CI for the S064 push: see `SESSION_LOG.md` S064 (checked after the push).
+- GitHub Actions CI run `49992891935` for `8c1910c` (both S064 commits) — success: build, tests, coverage and static analysis; OpenAPI and AsyncAPI validation; reference image build and scan; secret scan; whitespace. Dependency review was skipped for the push event.
 - P4 (S061/S062): cart suite 34 tests green; full build 715 tests green; contract checks passed; packaged readiness `UP`; CI runs `49767505194` and `49769671987` green.
 
 ## 3. Files touched
@@ -38,7 +38,6 @@
 
 ## 6. Do not touch
 
-- `D:\psara-rename` (branch `chore/rename-to-psara`): every change in it is now on `main` (`3e0f8b2`). It is kept only until the owner agrees to delete it and the branch.
 - `.kilo/` (untracked).
 - `D:\khmer-craft-share`; read-only and do not run the legacy app.
 - Applied migrations and the specification (except owner-approved amendments).
@@ -47,7 +46,7 @@
 
 ## 7. Environment notes
 
-- The repository moved from `D:\Java + Microservice` to `D:\Psara\Psara-Backend` (no spaces in the path any more). `git worktree repair` relinked `D:\psara-rename`.
+- The repository moved from `D:\Java + Microservice` to `D:\Psara\Psara-Backend` (no spaces in the path any more). With the owner's approval, the `D:\psara-rename` worktree and its branch `chore/rename-to-psara` were deleted after S064; their changes are on `main` in `3e0f8b2`.
 - `origin` is now `https://github.com/SoSereysokbotra/Psara-Backend.git` (GitHub renamed the repository).
 - Windows; use `JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`. `mvn` is not on PATH; use `.\mvnw.cmd`.
 - Docker 29.5.2 was available; the full build's Testcontainers were cleaned up by the build.
