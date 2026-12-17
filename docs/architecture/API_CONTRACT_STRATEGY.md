@@ -10,6 +10,8 @@
 
 An Angular 21 SPA already consumes this API. During migration it must keep working with **zero coordinated frontend release**. Therefore the legacy paths, field names, status codes, error codes and pagination keys are frozen; `/api/v1` is added alongside as the clean, versioned surface. Two contracts coexist temporarily, `/api/v1` is authoritative for new work, and legacy is retired only after telemetry shows no traffic.
 
+> **Since ADR-0028:** Psara's own website is new (Next.js) and uses `/api/v1` only. The legacy contract stays frozen as described here until a separate decision removes it.
+
 ---
 
 ## 2. Contract rules (normative)
@@ -175,7 +177,7 @@ Semantic versioning applies to the platform release, not to individual endpoints
 ## 8. Contract testing
 
 - **OpenAPI diff** on every PR: breaking change fails unless labelled and ADR-backed.
-- **Pact (or equivalent consumer-driven tests)** between the Angular client gateway interface and each service it calls, plus service-to-service pairs: `order → catalog`, `order → cart`, `order → payment`, `payment → order`, `notification` consumers. Provider verification runs in CI.
+- **Pact (or equivalent consumer-driven tests)** between the website's API client and each service it calls, plus service-to-service pairs: `order → catalog`, `order → cart`, `order → payment`, `payment → order`, `notification` consumers. Provider verification runs in CI.
 - **Route contract tests** at the gateway: every rewrite in §4 has a test asserting the target service, and `/internal/**` is rejected externally.
 - **Internal endpoints** are not in the OpenAPI export. `contracts/fixtures/internal/` holds one answer per internal endpoint. The owner is tested against it, and the caller's tests use the same file as the stand-in answer, so a change breaks one of the two builds.
 - **Golden response fixtures** for the legacy shapes in §5, compared field by field, so an accidental rename fails loudly.

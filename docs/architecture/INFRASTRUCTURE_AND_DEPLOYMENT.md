@@ -63,7 +63,7 @@ Java 21 (Temurin) is mandatory; the committed Maven wrapper is the only build en
 
 ```text
                  ┌──────────────┐
-  Internet ─────►│ Nginx / ALB  │  TLS, WAF, static Angular build, HSTS
+  Internet ─────►│ Nginx / ALB  │  TLS, WAF, HSTS; website = Next.js on Node.js (ADR-0028)
                  └──────┬───────┘
                         │
                  ┌──────▼───────┐

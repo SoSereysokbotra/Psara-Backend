@@ -1,57 +1,55 @@
-# HANDOFF — KhmerCraft (rewritten each session, AGENTS.md §7)
+# HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S062 · 2026-12-16 · Agent: Copilot · Branch: `main`
+> **Session:** S064 · 2026-12-17 · Agent: Claude · Branch: `main` (no phase work; the P4 details below are from S061/S062)
 
 ## 1. Phase state
 
-- **Current phase:** P4 — Cart, `DONE` locally. P4-T1…T11 and the P4 exit checks are complete.
-- **Last completed task:** P4-T11 — fabricated-data legacy cart import rehearsal, verified in the full cart suite.
-- **Next exact action:** wait for the owner to authorize P5; do not start it.
+- **Current phase:** P4 — Cart, `DONE`. P4-T1…T11 and the P4 exit checks are complete and published (S062).
+- **Last completed work:** S064 published two owner-approved changes to `main`: the public name Psara (ADR-0027, commit `3e0f8b2`) and the decision to build a new Next.js website (ADR-0028, the S063 documents), in the commit that carries this handoff.
+- **Website:** a separate project, `D:\Psara\Psara-Frontend`, with its own `AGENTS.md`. No website code exists in this repository.
+- **Next exact action:** wait for the owner, either to authorize P5 or to approve the gateway changes the website needs (§4). Start neither without approval.
 - G3 remains open and is joint with P5 and P6.
 
 ## 2. Verification status
 
-- `.\mvnw.cmd -pl services/cart-service -am verify` with `OPENAPI_CONTRACT_EXPORT=true` — exit 0, **BUILD SUCCESS**; 34 cart tests (8 unit/architecture + 26 integration), 0 failures/errors/skips.
-- `.\mvnw.cmd clean verify` — exit 0, **BUILD SUCCESS**; 715 reactor tests, 0 failures/errors/skips, 20:36. Coverage, Checkstyle, and SpotBugs checks passed.
-- `bash scripts/ci/verify-contracts.sh main HEAD` could not run directly because the Windows checkout gives WSL Bash a CRLF script (`set: pipefail\r`). Passing the CR-stripped script contents to `bash -s -- main HEAD` exited 0: cart OpenAPI lint passed; existing auth/catalog/store diffs had 0 major, minor, or patch changes. The new cart contract has no baseline on `main`.
-- `bash -c 'npx --yes @asyncapi/cli@6.2.2 validate contracts/asyncapi/khmercraft-events.yaml'` — exit 0; valid, with one informational recommendation to use AsyncAPI 3.1.0.
-- Packaged JAR started with `debugJavaApplication` using the existing JAR and `skipBuild=true`; `curl.exe -fsS --max-time 5 http://localhost:8086/actuator/health/readiness` returned `{"status":"UP"}`. The Java process and all containers started for this check were stopped.
-- GitHub Actions CI run `49767505194` for P4 commit `1763a1a` — success; full Maven verification, contract validation, secret scan, and whitespace checks passed.
-- Documentation closeout commit `8d30283` — CI run `49769671987` succeeded; whitespace and secret scans passed, and build/contract jobs were skipped for the docs-only change.
-- `git diff --check` exited 0 with no whitespace errors; Git emitted only LF/CRLF normalization warnings for unchanged existing OpenAPI files.
-- The first debugger attempt failed because `mvn` is not on PATH; a later attempt exposed the workspace path-space quoting issue. Both causes were worked around using the already-packaged JAR at a temporary no-space path; no source changes were needed.
+- S064, before committing: `.\mvnw.cmd -B clean verify` with Java 21 on the combined working copy (rename + S063 documents) — exit 0, **BUILD SUCCESS**, 19:08; 716 reactor tests, 0 failures/errors/skips. That is P4's 715 plus one new `ShadowComparatorTest` case for `AcceptedDifference.PUBLIC_NAME`. Coverage, Checkstyle and SpotBugs passed. The rename commit's code is identical to what was built; the second commit is documents only.
+- S064: `git diff --check` — exit 0, no whitespace errors.
+- S064: the rename patch from `D:\psara-rename` applied cleanly on its own (`git apply --cached --check`). Every rename change was found in `main`'s working copy; the only lines unique to the rename copy were old Angular wording that S063 replaced.
+- CI for the S064 push: see `SESSION_LOG.md` S064 (checked after the push).
+- P4 (S061/S062): cart suite 34 tests green; full build 715 tests green; contract checks passed; packaged readiness `UP`; CI runs `49767505194` and `49769671987` green.
 
 ## 3. Files touched
 
-- `pom.xml`, `services/cart-service/` — Maven module, schema, API, cart logic, catalog enrichment, cache, event consumer, importer, and tests.
-- `contracts/fixtures/cart/`, `contracts/openapi/cart-service.yaml`, `contracts/asyncapi/khmercraft-events.yaml` — fixtures and API/event contracts.
-- `docs/phases/PHASE-P4.md`, `docs/agent/PROGRESS.md`, `HANDOFF.md`, `SESSION_LOG.md`, `ISSUES.md`, `BUGS.md`, `TECH_DEBT.md`, `TRACEABILITY.md` — phase completion, verification, blockers, and defect records.
-- `docs/architecture/DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `SECURITY_ARCHITECTURE.md`, `docs/decisions/open-questions.md` — cart data/event/security decisions and Q-71 default.
+- Commit `3e0f8b2` (ADR-0027): `docs/decisions/ADR-0027-public-name-psara.md`, `ADR-INDEX.md`, `AGENTS.md`, `README.md`, `docs/README.md`, architecture wording, `scripts/seed/dev/README.md`, OpenAPI titles (auth, catalog, store, cart) and their contract tests, store fixtures, AsyncAPI title, four Grafana dashboards, the OAuth default user name, catalog demo descriptions, the verified-store text, `AcceptedDifference.PUBLIC_NAME` with its comparator and test, and notification migration `V3__public_name_psara.sql`.
+- Website commit (ADR-0028, S063 work): `docs/decisions/ADR-0028-new-nextjs-frontend.md`, `ADR-INDEX.md` (ADR-0008 superseded), `AGENTS.md` §1, spec §19.1 D8 (owner-approved), `SYSTEM_ARCHITECTURE.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `API_CONTRACT_STRATEGY.md`, `USER_FLOWS.md`.
+- S064 records: `HANDOFF.md`, `SESSION_LOG.md`, `PROGRESS.md`.
 
 ## 4. Open decisions
 
+- Needed by the website: gateway routes for catalog, store and cart (ISS-019); the allowed origin for Next.js (the default is still `http://localhost:4200`); and a per-address request limit that works when Next.js loads data on the server (otherwise all visitors share one limit). Nothing has been changed.
+- Emails still come from `no-reply@khmercraft.dev` until the owner has a domain for Psara (ADR-0027); then set `SMTP_FROM`.
 - Q-71 default is applied: if catalog data is unknown, line prices and cart totals are null; item count remains available.
-- The owner accepted the existing 15-minute revoked-token window for P4 writes; no gateway route was approved.
-- ISS-022 is closed: P4 uses fabricated-data import rehearsal; production migration/reconciliation remains P13.
+- The owner accepted the existing 15-minute revoked-token window for P4 writes (TD-014).
 
 ## 5. Known broken / partial
 
-- Nothing is broken in the verified P4 scope. G3 remains open until P5/P6.
+- Nothing is broken. G3 remains open until P5/P6.
 - The AsyncAPI validator reports one informational version recommendation (no errors).
-- `.kilo/` is untracked and was not modified.
 
 ## 6. Do not touch
 
-- `.kilo/`.
+- `D:\psara-rename` (branch `chore/rename-to-psara`): every change in it is now on `main` (`3e0f8b2`). It is kept only until the owner agrees to delete it and the branch.
+- `.kilo/` (untracked).
 - `D:\khmer-craft-share`; read-only and do not run the legacy app.
-- Applied migrations and the specification.
-- P5 or later phases.
-- Do not start P5 without the owner's approval.
+- Applied migrations and the specification (except owner-approved amendments).
+- P5 or later phases; do not start P5 without the owner's approval.
 - Never stop or alter `edl-*` containers; do not open `deploy/compose/.env`.
 
 ## 7. Environment notes
 
-- Windows; use `JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`.
-- Java 21 is available and the focused Maven build passed.
-- Docker was available for verification. The five Compose dependencies and three disposable smoke-test containers were stopped afterwards; the packaged Java process is stopped.
+- The repository moved from `D:\Java + Microservice` to `D:\Psara\Psara-Backend` (no spaces in the path any more). `git worktree repair` relinked `D:\psara-rename`.
+- `origin` is now `https://github.com/SoSereysokbotra/Psara-Backend.git` (GitHub renamed the repository).
+- Windows; use `JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`. `mvn` is not on PATH; use `.\mvnw.cmd`.
+- Docker 29.5.2 was available; the full build's Testcontainers were cleaned up by the build.
+- `core.autocrlf=true`: files are stored with LF and checked out with CRLF.
 - Always use `-am` for the one-service build. Do not use `-rf` after platform changes (MIS-020).

@@ -4354,7 +4354,7 @@ These were open in Appendix G. They are now fixed for v1 so the build is determi
 | D5 | IDs | **UUIDv7** in database and API; `legacy_id text` on migrated tables | ObjectId-shaped ids break existing bookmarked URLs |
 | D6 | Money | **USD only**, `numeric(14,2)`, HALF_UP | Multi-currency touches every money column and the payment adapter |
 | D7 | Time | Store **UTC**; render in `Asia/Phnom_Penh` | — |
-| D8 | Frontend | **Reuse the existing Angular app**; only `API_BASE` and image fields change | A rewrite is a separate project |
+| D8 | Frontend | **New Next.js + TypeScript website** in its own project, `Psara-Frontend`; the Angular app is not reused (amended 2026-12-16 by the owner, ADR-0028) | Returning to the Angular app would make the website a copy of another project |
 | D9 | Runtime | **Docker Compose on one VM** for v1; Kubernetes later | §14.3 applies unchanged |
 | D10 | Search | **PostgreSQL full-text/trigram** for v1; OpenSearch optional at 50k+ products | The `ProductSearch` port isolates the swap |
 | D11 | Media | **S3-compatible** object storage; MinIO locally | Local filesystem is acceptable only in dev |

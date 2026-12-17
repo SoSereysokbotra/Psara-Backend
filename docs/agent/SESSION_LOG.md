@@ -1843,3 +1843,44 @@
 - P4 is complete and published on `main`; CI is green. G3 remains open until P5/P6.
 - `.kilo/` remains untracked and untouched. No P5 work was started.
 - **Next exact action:** wait for the owner before starting P5.
+
+## S063 — 2026-12-16 — Frontend decision and standards (documents only) — Claude
+
+**Documents read:** `AGENTS.md`, `docs/README.md`, `ADR-INDEX.md`, `ADR-TEMPLATE.md`, `HANDOFF.md`; relevant parts of `API_CONTRACT_STRATEGY.md`, `SECURITY_ARCHITECTURE.md` and spec §19.1.
+
+**Scope:** Record the owner's decision to build a new, original website. No website code and no P5 work.
+
+**Work done**
+- Wrote the website rules (`FRONTEND_STANDARDS.md`, F-1…F-51). The owner chose a separate website project, so they were moved to `D:\Psara\Psara-Frontend` together with new agent instructions, an API summary, user flows and copies of the OpenAPI contracts.
+- Added ADR-0028: a new Next.js + TypeScript website replaces the Angular app; it supersedes ADR-0008. With the owner's approval, amended spec §19.1 D8.
+- Updated `AGENTS.md` §1, `ADR-INDEX.md` and the client wording in four architecture documents.
+
+**Verification:** `git diff --check` clean. Documents only, so no build was run.
+
+**State on exit**
+- All changes are uncommitted on `main`; the owner has not approved a commit.
+- ADR-0027 (public name Psara) is still uncommitted on `chore/rename-to-psara` in `D:\psara-rename`. Its patch now conflicts with this work in `SYSTEM_ARCHITECTURE.md` and `ADR-INDEX.md` only; keep both sides.
+- Found for the website: the gateway has no route for catalog, store or cart (ISS-019), its default allowed origin is `http://localhost:4200`, and its per-address request limit would be shared by all visitors when Next.js loads data on the server. Nothing was changed; the owner decides.
+- **Next exact action:** wait for the owner.
+
+## S064 — 2026-12-17 — Publish the Psara name and the website decision — Claude
+
+**Documents read:** `AGENTS.md` (§4, §7, §11), `HANDOFF.md`, the `SESSION_LOG.md` tail, `PROGRESS.md` §1, `ADR-0022`, `ADR-0027`.
+
+**Scope:** Verify and publish, with the owner's approval, the uncommitted Psara rename and the S063 website decision. No phase work.
+
+**Work done**
+- Found that the repository had moved from `D:\Java + Microservice` to `D:\Psara\Psara-Backend`, which broke the `D:\psara-rename` worktree link. Repaired it with `git worktree repair`.
+- Pointed `origin` at `https://github.com/SoSereysokbotra/Psara-Backend.git` after `git ls-remote` showed the same `main` (`ce25643`).
+- Confirmed every ADR-0027 change in `D:\psara-rename` was already in `main`'s working copy: 25 files identical, 2 different only in line endings, 5 holding newer S063/P4 edits. Lines unique to the rename copy were old Angular wording that S063 replaced.
+- Staged the rename patch alone (plus the cart API titles, which follow the same rule) on `chore/p4-psara-public-name` and squash-merged it to `main` as `3e0f8b2`.
+- Put the S063 website documents and these records on `docs/p4-nextjs-website` and squash-merged it to `main`.
+- Left `D:\psara-rename`, its branch and `.kilo/` untouched.
+
+**Verification**
+- `.\mvnw.cmd -B clean verify` with Java 21 on the combined working copy -> exit 0, BUILD SUCCESS, 19:08; 716 tests, 0 failures/errors/skips (P4's 715 plus one `ShadowComparatorTest` case for `PUBLIC_NAME`). Coverage, Checkstyle and SpotBugs passed.
+- `git diff --check` -> exit 0.
+
+**State on exit**
+- Both changes are on `main` and pushed. CI result for the push: recorded below once checked.
+- **Next exact action:** wait for the owner: P5, or the gateway changes the website needs (ISS-019, allowed origin, request limit). Deleting `D:\psara-rename` and `chore/rename-to-psara` also waits for the owner.

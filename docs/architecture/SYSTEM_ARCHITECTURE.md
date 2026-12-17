@@ -10,7 +10,7 @@
 
 Psara is a multi-vendor marketplace for Cambodian stores with three user surfaces — marketplace, seller portal, admin — served today by one Express process and one MongoDB database. This document describes the target runtime shape: **19 deployables = 16 domain services + 3 platform services** (`api-gateway`, `discovery-server`, `config-server`), each owning its data, communicating synchronously only where a user is waiting and asynchronously everywhere else. The count is authoritative in [`SERVICE_CATALOG.md`](SERVICE_CATALOG.md) §2 and matches spec §3.3.
 
-The migration is a **strangler fig**. The legacy Express API stays reachable until each capability is proven behind the gateway; the Angular client never learns which backend served a request.
+The migration is a **strangler fig**. The legacy Express API stays reachable until each capability is proven behind the gateway; the client never learns which backend served a request.
 
 ---
 
@@ -35,16 +35,16 @@ The migration is a **strangler fig**. The legacy Express API stays reachable unt
 ```mermaid
 flowchart TB
     subgraph Clients
-        WEB[Angular marketplace]
-        SELLER[Angular seller portal]
-        ADMIN[Angular admin]
+        WEB[Next.js marketplace]
+        SELLER[Next.js seller portal]
+        ADMIN[Next.js admin]
     end
 
     WEB --> EDGE
     SELLER --> EDGE
     ADMIN --> EDGE
 
-    EDGE[Nginx / ALB<br/>TLS · WAF · static Angular build]
+    EDGE[Nginx / ALB<br/>TLS · WAF · routes to website and API]
     EDGE --> GW[api-gateway :8080<br/>routing · CORS · rate limit · JWT pre-check · correlation id]
 
     subgraph Platform

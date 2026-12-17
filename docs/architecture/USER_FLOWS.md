@@ -44,7 +44,7 @@ flowchart LR
         AD[Admin]
     end
 
-    subgraph Clients["Angular clients (unchanged)"]
+    subgraph Clients["Psara website (Next.js)"]
         WEB[Marketplace web]
         SP["Seller portal + POS"]
         ADM[Admin console]

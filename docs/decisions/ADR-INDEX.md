@@ -27,7 +27,7 @@ Adding a decision: copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md), number it next in 
 | 0005 | IDs: UUIDv7 with `legacy_id` retention | Accepted (locked) | D5 |
 | 0006 | Money: USD only, `numeric(14,2)`, HALF_UP | Accepted (locked) | D6 |
 | 0007 | Time: store UTC, render `Asia/Phnom_Penh` | Accepted (locked) | D7 |
-| 0008 | Frontend: reuse the existing Angular app | Accepted (locked) | D8 |
+| 0008 | Frontend: reuse the existing Angular app | Superseded by 0028 | D8 (amended) |
 | 0009 | Runtime: Docker Compose on one VM for v1 | Accepted (locked) | D9 |
 | 0010 | Search: PostgreSQL FTS/trigram first, OpenSearch later | Accepted (locked) | D10 |
 | 0011 | Media: S3-compatible object storage + CDN | Accepted (locked) | D11 |
@@ -90,6 +90,8 @@ Adding a decision: copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md), number it next in 
 
 ### ADR-0008 — Frontend: reuse the existing Angular app
 
+> Superseded by [ADR-0028](ADR-0028-new-nextjs-frontend.md): the website is new, in Next.js. The text below is history.
+
 **Decision.** Only `API_BASE` and image field handling change; new screens for the 14 new endpoints are scoped separately.
 **Consequences.** Backend contract stability is a hard requirement (ADR-0003). A frontend rewrite is a separate project and must not be bundled into a phase.
 
@@ -150,6 +152,7 @@ Adding a decision: copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md), number it next in 
 | 0025 — Internal calls carry a short-lived signed service token | [`ADR-0025-service-tokens-for-internal-routes.md`](ADR-0025-service-tokens-for-internal-routes.md) |
 | 0026 — Five catalog classes move to `platform-common` | [`ADR-0026-shared-legacy-classes-in-platform-common.md`](ADR-0026-shared-legacy-classes-in-platform-common.md) |
 | 0027 — The marketplace is called Psara; the code keeps `khmercraft` | [`ADR-0027-public-name-psara.md`](ADR-0027-public-name-psara.md) |
+| 0028 — A new Next.js website replaces the Angular app | [`ADR-0028-new-nextjs-frontend.md`](ADR-0028-new-nextjs-frontend.md) |
 
 ---
 

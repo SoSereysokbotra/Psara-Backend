@@ -26,6 +26,7 @@ This file is the entry point; it is not sufficient on its own. Before your first
 | **Platform / infra / CI change** | + [`docs/architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md`](docs/architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md) → spec §13, §14 |
 | **Architecture decision** | + [`docs/decisions/ADR-INDEX.md`](docs/decisions/ADR-INDEX.md) → [`docs/decisions/ADR-TEMPLATE.md`](docs/decisions/ADR-TEMPLATE.md) |
 | **Fixing a defect** | + [`docs/agent/BUGS.md`](docs/agent/BUGS.md) → [`docs/agent/MISTAKES.md`](docs/agent/MISTAKES.md) → [`docs/agent/LESSONS_LEARNED.md`](docs/agent/LESSONS_LEARNED.md) |
+| **Any website (frontend) work** | Not in this repository. The website is a separate project, `Psara-Frontend` (locally `D:\Psara\Psara-Frontend`), with its own `AGENTS.md`. See [`ADR-0028`](docs/decisions/ADR-0028-new-nextjs-frontend.md). Never copy or port the old Angular app. |
 | **Adding a test** | + [`docs/quality/TEST_STRATEGY.md`](docs/quality/TEST_STRATEGY.md) → spec §22.2 |
 | **Ending a session** | → §7 of this file (non-optional) |
 

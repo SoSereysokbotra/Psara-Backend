@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-16 — P0 to P4 closed; G0 and G1 MET; G2 and G3 remain open
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-17 (S064) — P0 to P4 closed; G0 and G1 MET; G2 and G3 remain open. Public name Psara (ADR-0027) and the new Next.js website decision (ADR-0028) published; no phase work
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
