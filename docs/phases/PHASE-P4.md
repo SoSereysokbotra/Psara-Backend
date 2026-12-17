@@ -59,6 +59,7 @@ P4-T11 verifies the legacy `userId` and `items[{productId, quantity}]` mapping a
 | P4-T9 | `product.updated.v1` consumer (idempotent) | [x] |
 | P4-T10 | OpenAPI export + cart-shape fixture per §19.6 | [x] |
 | P4-T11 | Rehearse legacy cart mapping and idempotent import with fabricated Mongo data; production migration remains P13 | [x] |
+| P4-T12 | Gateway route for cart paths (`/api/cart/**` and `/api/v1/cart/**`) behind `GATEWAY_CART_ROUTE_ENABLED` (off by default, ISS-019) | [x] |
 
 ---
 

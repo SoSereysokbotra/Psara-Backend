@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-17 (S064) — P0 to P4 closed; G0 and G1 MET; G2 and G3 remain open. Public name Psara (ADR-0027) and the new Next.js website decision (ADR-0028) published; no phase work
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-17 (S065) — P0 to P4 closed; G0 and G1 MET; G2 and G3 remain open. Gateway routes for catalog, store and cart (`ISS-019`), CORS default for Next.js, and SSR client-IP forwarding implemented on `feat/gateway-nextjs-routes` (uncommitted)
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
@@ -15,7 +15,7 @@
 | Last completed phase | P3 — Store read path (2026-12-16). G2 also needs P7-media |
 | Current milestone | M3 (P4 to P6); M2 closes with P7-media |
 | Next milestone gate | G3; G2 stays open until P7-media |
-| Blocking issues | None for P4; ISS-019 and TD-014 remain before a gateway route to catalog or store; ISS-012 mitigated |
+| Blocking issues | None for P4; `ISS-019` closed in S065 (off-by-default switches); `TD-014` open before production routing of cart writes or store owner reads; `ISS-012` mitigated |
 
 ---
 
@@ -106,6 +106,9 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P2 | P2-T11 | `/api/sellers` directory projection | moved to P3-T13 (Q-15, ISS-020), done |
 | P3 | P3-T1 … P3-T17 | Store schema, migration, reads, seller directory, registration consumer, service tokens, comparison | complete (S058): evidence in `PHASE-P3.md` §6 |
 | P4 | P4-T1 … P4-T11 | Cart schema, API, pricing, catalog enrichment, cache, event consumer, contract, legacy-data rehearsal | complete (S061): full clean verify, contract validation, packaged-service readiness, and P4 exit checks green |
+| P2 | P2-T16 | Gateway route for catalog read paths behind `GATEWAY_CATALOG_ROUTE_ENABLED` (`ISS-019`) | complete (S065): `WebsiteRoutesEnabledIT`, `WebsiteRoutesDisabledIT` green |
+| P3 | P3-T18 | Gateway route for store read paths behind `GATEWAY_STORE_ROUTE_ENABLED` (`ISS-019`) | complete (S065): `WebsiteRoutesEnabledIT`, `WebsiteRoutesDisabledIT` green |
+| P4 | P4-T12 | Gateway route for cart paths behind `GATEWAY_CART_ROUTE_ENABLED` (`ISS-019`) | complete (S065): `WebsiteRoutesEnabledIT`, `WebsiteRoutesDisabledIT` green |
 
 ---
 

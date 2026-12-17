@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "khmercraft.gateway")
 public class GatewayProperties {
 
-    private List<String> allowedOrigins = new ArrayList<>(List.of("http://localhost:4200"));
+    private List<String> allowedOrigins = new ArrayList<>(List.of("http://localhost:4200", "http://localhost:3000"));
     private boolean trustProxy;
     private int globalRateLimit = 300;
     private Duration globalRateWindow = Duration.ofMinutes(15);

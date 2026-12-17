@@ -34,6 +34,9 @@ abstract class GatewayTestSupport {
     static final AtomicInteger DROPPED_CALLS = new AtomicInteger();
     static final DisposableServer LEGACY = upstream("legacy");
     static final DisposableServer AUTH = upstream("auth");
+    static final DisposableServer CATALOG = upstream("catalog");
+    static final DisposableServer STORE = upstream("store");
+    static final DisposableServer CART = upstream("cart");
 
     static {
         REDIS.start();
@@ -52,6 +55,9 @@ abstract class GatewayTestSupport {
         registry.add("spring.data.redis.password", () -> REDIS_PASSWORD);
         registry.add("khmercraft.gateway.legacy.uri", () -> "http://127.0.0.1:" + LEGACY.port());
         registry.add("khmercraft.gateway.auth.uri", () -> "http://127.0.0.1:" + AUTH.port());
+        registry.add("khmercraft.gateway.catalog.uri", () -> "http://127.0.0.1:" + CATALOG.port());
+        registry.add("khmercraft.gateway.store.uri", () -> "http://127.0.0.1:" + STORE.port());
+        registry.add("khmercraft.gateway.cart.uri", () -> "http://127.0.0.1:" + CART.port());
     }
 
     @BeforeEach

@@ -67,6 +67,7 @@ All tasks done in S058.
 | P3-T15 | Consumer of `user.registered.v1` with a seller intent, and how earlier sellers get their store (ISS-015) |
 | P3-T16 | Service identity for `/internal/**` in `platform-security` (ADR-0025) |
 | P3-T17 | Shared legacy classes move to `platform-common` (Q-64, ADR-0026) |
+| P3-T18 | Gateway route for store read paths (`/api/sellers`, `/stores`, `/my-stores`, `/store-categories`, `/store-collections` and `/api/v1` aliases) behind `GATEWAY_STORE_ROUTE_ENABLED` (off by default, ISS-019) |
 
 ---
 

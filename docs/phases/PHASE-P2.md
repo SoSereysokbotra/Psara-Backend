@@ -62,6 +62,7 @@ BR-38 (defaults, `limit` 12, max 60), BR-39 (closed sort whitelist), BR-40 (case
 | P2-T13 | `review.aggregate.updated.v1` consumer skeleton (idempotent, feature-flagged off until P8) |
 | P2-T14 | Shadow-read harness comparing new vs legacy responses |
 | P2-T15 | OpenAPI export + response-size assertion in the contract test |
+| P2-T16 | Gateway route for catalog read paths (`GET /api/products`, `/{idOrSlug}`, `/{idOrSlug}/image`, `/api/categories` and `/api/v1` aliases) behind `GATEWAY_CATALOG_ROUTE_ENABLED` (off by default, ISS-019) |
 
 **State (S056):** T1 to T10 and T12 to T15 are complete. T11 moved to P3. T4 and T14 have run against the real legacy application with its demo data; see the evidence in §6.
 

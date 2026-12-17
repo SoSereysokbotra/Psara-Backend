@@ -1888,3 +1888,24 @@
 **Addendum (S064, after the push)**
 - Pushed `ce25643..8c1910c` to `origin/main`. GitHub Actions CI run `49992891935` for `8c1910c` -> success (build/tests/coverage/static analysis, contract validation, image build and scan, secret scan, whitespace; dependency review skipped for push).
 - With the owner's approval, removed the `D:\psara-rename` worktree and deleted `chore/rename-to-psara` (`5bdf8a1`, already in `main`; its changes are in `3e0f8b2`).
+
+## S065 — 2026-12-17 — Gateway routes, CORS and SSR rate-limit forwarding for Next.js (Part A) — Antigravity
+
+**Documents read:** `AGENTS.md`, `ENGINEERING_STANDARDS.md`, `docs/README.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/EXECUTION_RULES.md`, `docs/agent/ISSUES.md`, `docs/architecture/SECURITY_ARCHITECTURE.md`, `docs/architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md`, `docs/architecture/API_CONTRACT_STRATEGY.md`, `docs/agent/TECH_DEBT.md`, `docs/decisions/open-questions.md`, `docs/phases/PHASE-P1.md`, `PHASE-P2.md`, `PHASE-P3.md`, `PHASE-P4.md`.
+
+**Scope:** Part A — Make `platform-services/gateway` usable by the Next.js website on branch `feat/gateway-nextjs-routes` after owner approval in A1. No P5 work started.
+
+**Work done**
+- Added off-by-default route switches `CatalogRouteProperties` (`P2-T16`), `StoreRouteProperties` (`P3-T18`), and `CartRouteProperties` (`P4-T12`) in `GatewayConfiguration` (`ISS-019` closed). Catalog and store routes match `HttpMethod.GET` on exact/single-segment paths so `/api/products/{id}/reviews`, `/api/sellers/my-stores/{id}/orders`, and P7 writes remain on legacy.
+- Updated `CORS_ALLOWED_ORIGINS` default in `application.yml` and `GatewayProperties` to `http://localhost:4200,http://localhost:3000`.
+- Added `SsrProxyProperties` (`GATEWAY_SSR_FORWARDING_ENABLED=false` by default; fails startup if enabled without literal `SSR_TRUSTED_IPS` or non-blank `SSR_PROXY_SECRET`), updated `ClientAddressResolver` to resolve `X-Psara-Client-IP` only from a trusted SSR peer IP with a constant-time secret match, and stripped both headers in `ClientAddressHeadersFilter`.
+- Added `WebsiteRoutesEnabledIT`, `WebsiteRoutesDisabledIT`, `CorsAndSsrProxyIT`, and `SsrProxyPropertiesTest`.
+- Updated `PHASE-P2.md`, `PHASE-P3.md`, `PHASE-P4.md`, `ISSUES.md`, `TECH_DEBT.md`, `SECURITY_ARCHITECTURE.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `API_CONTRACT_STRATEGY.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification**
+- Baseline: `.\mvnw.cmd -B clean verify` -> exit 0, `BUILD SUCCESS`, 20:39 min (all 15 modules green).
+- Focused gateway verify: `.\mvnw.cmd -pl platform-services/gateway -am verify` -> exit 0, `BUILD SUCCESS`, 02:11 min (`platform-common` 46 unit, `gateway` 7 unit + 98 ITs = 105 tests, 0 failures/errors/skips, Checkstyle/SpotBugs/JaCoCo green).
+- Full reactor verify: see `HANDOFF.md` §2.
+
+**State on exit**
+- All changes are uncommitted on branch `feat/gateway-nextjs-routes`. Waiting for owner approval to commit, squash-merge into `main`, push, and start Part B (Phase P5).
