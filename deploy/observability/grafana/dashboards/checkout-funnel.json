@@ -14,7 +14,7 @@
   "schemaVersion": 39,
   "tags": ["khmercraft", "checkout"],
   "time": {"from": "now-30m", "to": "now"},
-  "title": "KhmerCraft Checkout Funnel",
+  "title": "Psara Checkout Funnel",
   "uid": "khmercraft-checkout-funnel",
   "version": 1
 }

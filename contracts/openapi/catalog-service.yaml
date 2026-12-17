@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
-  title: KhmerCraft Catalog Service
+  title: Psara Catalog Service
   description: |
     Public product and category reads (spec §20.2). Legacy paths answer the legacy JSON with numeric money and the `{error:{code,message,details?}}` envelope; `/api/v1` answers string money with a currency and RFC 9457 problem+json with the same `code` (ADR-0019).
   version: 1.0.0
 servers:
 - url: https://api.khmercraft.com
-  description: KhmerCraft API gateway
+  description: Psara API gateway
 paths:
   /api/v1/products:
     get:

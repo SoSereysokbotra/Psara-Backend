@@ -105,7 +105,7 @@ public class CatalogSeed implements CommandLineRunner {
                 storeName,
                 name,
                 slug,
-                "KhmerCraft " + name,
+                "Psara " + name,
                 new BigDecimal(price),
                 compareAtPrice == null ? null : new BigDecimal(compareAtPrice),
                 category,

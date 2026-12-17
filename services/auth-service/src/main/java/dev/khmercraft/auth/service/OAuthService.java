@@ -248,7 +248,7 @@ public class OAuthService {
             return trimmed.length() <= 100 ? trimmed : trimmed.substring(0, 100);
         }
         String localPart = email.substring(0, email.indexOf('@'));
-        return localPart.length() >= 2 ? localPart : "KhmerCraft User";
+        return localPart.length() >= 2 ? localPart : "Psara User";
     }
 
     private static String stripTrailingSlash(String url) {

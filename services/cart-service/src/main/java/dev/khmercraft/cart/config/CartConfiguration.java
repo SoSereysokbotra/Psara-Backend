@@ -50,7 +50,7 @@ public class CartConfiguration {
                         .bearerFormat("JWT")
                         .description("RS256 access token of auth-service; the khmercraft_access cookie works too.")))
                 .info(new Info()
-                        .title("KhmerCraft Cart Service")
+                        .title("Psara Cart Service")
                         .version("1.0.0")
                         .description("Server-side cart; all prices are read from catalog-service for each request."));
     }

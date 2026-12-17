@@ -55,6 +55,19 @@ class ShadowComparatorTest {
     }
 
     @Test
+    void theNewNameIsTheOnlyTextThatMayDiffer() {
+        String id = LegacyIds.toUuid(ID, LegacyIds.STORE).toString();
+        String legacy = store(ID, "null", ",'verificationExplanation':'KhmerCraft has approved it'");
+
+        ShadowComparator.Result renamed = compare(ShadowCase.Kind.STORE, true, legacy,
+                store(id, "null", ",'verificationExplanation':'Psara has approved it'"));
+        assertThat(renamed.differences()).isEmpty();
+        assertThat(renamed.accepted()).containsExactly(AcceptedDifference.PUBLIC_NAME);
+        assertThat(compare(ShadowCase.Kind.STORE, true, legacy,
+                store(id, "null", ",'verificationExplanation':'Psara has seen it'")).matches()).isFalse();
+    }
+
+    @Test
     void errorsCompareTheirCodeAndMessage() {
         String notFound = "404 {'error':{'code':'STORE_NOT_FOUND','message':'Store not found'}}";
         assertThat(compare(ShadowCase.Kind.STORE, false, notFound, notFound).matches()).isTrue();

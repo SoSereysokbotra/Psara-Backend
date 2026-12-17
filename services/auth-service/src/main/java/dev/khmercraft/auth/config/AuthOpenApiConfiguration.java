@@ -30,7 +30,7 @@ class AuthOpenApiConfiguration {
     OpenAPI authOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("KhmerCraft Auth Service")
+                        .title("Psara Auth Service")
                         .version("1.0.0")
                         .description("""
                                 Authentication, profile, address book, wishlist and admin user \

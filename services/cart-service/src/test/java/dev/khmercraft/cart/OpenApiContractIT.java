@@ -48,7 +48,7 @@ class OpenApiContractIT extends CartIntegrationTest {
         copy.putArray("servers")
                 .addObject()
                 .put("url", "https://api.khmercraft.com")
-                .put("description", "KhmerCraft API gateway");
+                .put("description", "Psara API gateway");
         return copy;
     }
 

@@ -149,6 +149,7 @@ Adding a decision: copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md), number it next in 
 | 0024 — P2 closes on demo data; the production-data run moves to the cutover | [`ADR-0024-catalog-production-data-at-cutover.md`](ADR-0024-catalog-production-data-at-cutover.md) |
 | 0025 — Internal calls carry a short-lived signed service token | [`ADR-0025-service-tokens-for-internal-routes.md`](ADR-0025-service-tokens-for-internal-routes.md) |
 | 0026 — Five catalog classes move to `platform-common` | [`ADR-0026-shared-legacy-classes-in-platform-common.md`](ADR-0026-shared-legacy-classes-in-platform-common.md) |
+| 0027 — The marketplace is called Psara; the code keeps `khmercraft` | [`ADR-0027-public-name-psara.md`](ADR-0027-public-name-psara.md) |
 
 ---
 

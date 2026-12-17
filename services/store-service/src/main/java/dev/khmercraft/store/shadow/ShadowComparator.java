@@ -71,8 +71,8 @@ final class ShadowComparator {
                 compareSellers((ObjectNode) expected, actual.body(), accepted, differences);
                 return new Result(accepted, differences);
             }
-            case DIRECTORY -> expected.path("stores").forEach(ShadowComparator::convertStore);
-            case STORE -> convertStore(expected);
+            case DIRECTORY -> expected.path("stores").forEach(store -> convertStore(store, accepted));
+            case STORE -> convertStore(expected, accepted);
             case CATEGORIES -> expected.path("categories").forEach(ShadowComparator::convertCategory);
             case COLLECTIONS -> {
                 for (int i = 0; i < expected.path("collections").size(); i++) {
@@ -114,11 +114,16 @@ final class ShadowComparator {
         return factory.arrayNode().addAll(sellers.stream().sorted(BEST_SELLING).toList());
     }
 
-    private static void convertStore(JsonNode store) {
+    private static void convertStore(JsonNode store, Set<AcceptedDifference> accepted) {
         convertId(store, "id", LegacyIds.STORE);
         convertIds(store, "featuredProductIds");
         convertPhoto(store, "logoUrl");
         convertPhoto(store, "bannerUrl");
+        String explanation = store.path("verificationExplanation").asText();
+        if (explanation.contains("KhmerCraft")) {
+            ((ObjectNode) store).put("verificationExplanation", explanation.replace("KhmerCraft", "Psara"));
+            accepted.add(AcceptedDifference.PUBLIC_NAME);
+        }
     }
 
     private static void convertCategory(JsonNode category) {

@@ -1,4 +1,4 @@
-# KhmerCraft — User Flows and System Flow Diagrams
+# Psara — User Flows and System Flow Diagrams
 
 > **Status:** ACTIVE (descriptive) · **Owner:** Software Engineering Lead · **Last reviewed:** P1
 > **Derived from:** spec §9 (features), §19.2–§19.4 (enums, BRs, state machines), §19.8 (events), §20 (endpoints), §22.1 (phases).
@@ -603,7 +603,7 @@ flowchart TD
     Q -->|no| SKIP[Ignored]
     Q -->|yes| LINE["Ledger line per store<br/>base = storeGross − storeRefunded (BR-20)<br/>commission = base × 3% (BR-19)"]
     LINE --> WHO{"Who collected the money? (BR-21)"}
-    WHO -->|"KhmerCraft (ABA_PAYWAY)"| POS["net = base − commission<br/>positive: platform owes seller"]
+    WHO -->|"Psara (ABA_PAYWAY)"| POS["net = base − commission<br/>positive: platform owes seller"]
     WHO -->|"Seller (COD)"| NEG["net = − commission<br/>negative: seller owes platform"]
     POS --> HOLD{"deliveredAt + 7 days ≤ now? (BR-23)"}
     NEG --> HOLD

@@ -60,7 +60,7 @@ public class StoreConfiguration {
                         .bearerFormat("JWT")
                         .description("RS256 access token of auth-service; the khmercraft_access cookie works too.")))
                 .info(new Info()
-                        .title("KhmerCraft Store Service")
+                        .title("Psara Store Service")
                         .version("1.0.0")
                         .description("""
                                 Store directory, storefronts and the owner's view (spec §20.7, §20.8). Legacy paths \

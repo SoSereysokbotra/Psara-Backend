@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: KhmerCraft Auth Service
+  title: Psara Auth Service
   description: |
     Authentication, profile, address book, wishlist and admin user management.
 
@@ -12,7 +12,7 @@ info:
   version: 1.0.0
 servers:
 - url: https://api.khmercraft.com
-  description: KhmerCraft API gateway
+  description: Psara API gateway
 tags:
 - name: Admin users
   description: "Admin-only user management (spec §9 row 60, §20.13). Requires the\

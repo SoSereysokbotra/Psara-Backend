@@ -109,7 +109,8 @@ class EmailRequestedConsumerIT extends AbstractIntegrationTest {
             assertThat(logRowsFor("verify-email", "buyer@example.com")).isEqualTo(1);
             assertThat(sentTo("buyer@example.com")).hasSize(1);
             RenderedEmail sent = sentTo("buyer@example.com").getFirst();
-            assertThat(sent.subject()).contains("Verify your email");
+            assertThat(sent.subject()).isEqualTo("Verify your email — Psara");
+            assertThat(sent.html() + sent.text()).contains("Welcome to Psara").doesNotContain("KhmerCraft");
             assertThat(sent.html()).contains("123456");
             assertThat(sent.text()).contains("123456").contains("expires in 10 minutes");
         });
@@ -134,7 +135,8 @@ class EmailRequestedConsumerIT extends AbstractIntegrationTest {
             assertThat(logRowsFor("password-reset", "reset@example.com")).isEqualTo(1);
             assertThat(sentTo("reset@example.com")).hasSize(1);
             RenderedEmail sent = sentTo("reset@example.com").getFirst();
-            assertThat(sent.subject()).contains("Reset your password");
+            assertThat(sent.subject()).isEqualTo("Reset your password — Psara");
+            assertThat(sent.html() + sent.text()).contains("your Psara password").doesNotContain("KhmerCraft");
             assertThat(sent.html()).contains("token=tok-1");
             assertThat(sent.text()).contains("token=tok-1");
         });

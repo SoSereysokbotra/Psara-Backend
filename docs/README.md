@@ -1,4 +1,4 @@
-# KhmerCraft — Documentation Index
+# Psara — Documentation Index
 
 > **Status:** ACTIVE · **Owner:** Software Engineering Lead · **Last reviewed:** P0 planning
 > **This is the map.** `AGENTS.md` is the law; the specification is the source of truth; this index tells you where everything lives.
@@ -95,7 +95,7 @@
 
 ## 3. The 60-second orientation
 
-**What we are building.** A Java 21 / Spring Boot 3.5 re-platforming of an Express + MongoDB marketplace (KhmerCraft) into **19 deployables — 16 domain services plus 3 platform services (gateway, discovery, config)** — behind one Spring Cloud Gateway, with PostgreSQL-per-service, RabbitMQ events, and the existing Angular client unchanged.
+**What we are building.** A Java 21 / Spring Boot 3.5 re-platforming of an Express + MongoDB marketplace (Psara) into **19 deployables — 16 domain services plus 3 platform services (gateway, discovery, config)** — behind one Spring Cloud Gateway, with PostgreSQL-per-service, RabbitMQ events, and the existing Angular client unchanged.
 
 **How we build it.** Strangler-fig with gateway weights. Build strictly in the order of spec §22.1 (P0 → P13). Every phase has an exit gate, an acceptance-test set from §22.2, and a completion report. Nothing is "done" without green tests and updated docs.
 

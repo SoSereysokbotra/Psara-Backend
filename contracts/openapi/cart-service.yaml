@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
-  title: KhmerCraft Cart Service
+  title: Psara Cart Service
   description: Server-side cart; all prices are read from catalog-service for each
     request.
   version: 1.0.0
 servers:
 - url: https://api.khmercraft.com
-  description: KhmerCraft API gateway
+  description: Psara API gateway
 paths:
   /api/v1/cart/items:
     post:

@@ -18,7 +18,7 @@
   "schemaVersion": 39,
   "tags": ["khmercraft", "money"],
   "time": {"from": "now-30m", "to": "now"},
-  "title": "KhmerCraft Money",
+  "title": "Psara Money",
   "uid": "khmercraft-money",
   "version": 1
 }

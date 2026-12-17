@@ -1,6 +1,6 @@
 # Dev seed skeleton (P0-T16)
 
-Purpose: deterministic local/dev data for KhmerCraft (spec 22.3). This is a **skeleton** only.
+Purpose: deterministic local/dev data for Psara (spec 22.3). This is a **skeleton** only.
 Full seed data is added by the phase that owns each table (no domain tables exist in P0).
 
 ## Rules

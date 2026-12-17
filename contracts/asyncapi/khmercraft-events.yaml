@@ -1,9 +1,9 @@
 asyncapi: 3.0.0
 info:
-  title: KhmerCraft domain events
+  title: Psara domain events
   version: 1.0.0
   description: |
-    Every event a KhmerCraft service publishes (spec §19.8, Appendix A). Events go through the
+    Every event a Psara service publishes (spec §19.8, Appendix A). Events go through the
     transactional outbox to the RabbitMQ topic exchange `kc.events`; the routing key is the event
     type. Delivery is at least once and unordered, so a consumer de-duplicates on `id`.
 

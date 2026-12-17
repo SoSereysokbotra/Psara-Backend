@@ -39,7 +39,7 @@ public record PublicStoreResponse(
         @LegacyTimestamp Instant planExpiresAt,
         boolean isPaidPlan) {
 
-    private static final String VERIFIED_MEANING = "KhmerCraft has reviewed and approved this seller's profile, "
+    private static final String VERIFIED_MEANING = "Psara has reviewed and approved this seller's profile, "
             + "contact information and store information.";
 
     public static PublicStoreResponse from(Store store, Instant now) {

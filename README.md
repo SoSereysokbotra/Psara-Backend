@@ -1,6 +1,8 @@
-﻿# KhmerCraft
+﻿# Psara
 
-KhmerCraft is a Java 21 and Spring Boot marketplace migration built as a Maven monorepo. The implementation follows the normative requirements in [`AGENTS.md`](AGENTS.md), [`ENGINEERING_STANDARDS.md`](ENGINEERING_STANDARDS.md), and [`spring-boot-microservices-migration.md`](spring-boot-microservices-migration.md).
+Psara is a Java 21 and Spring Boot marketplace migration built as a Maven monorepo. The implementation follows the normative requirements in [`AGENTS.md`](AGENTS.md), [`ENGINEERING_STANDARDS.md`](ENGINEERING_STANDARDS.md), and [`spring-boot-microservices-migration.md`](spring-boot-microservices-migration.md).
+
+The project was called KhmerCraft. The code, the specification and the older records still use `khmercraft`; see [ADR-0027](docs/decisions/ADR-0027-public-name-psara.md).
 
 ## Build
 

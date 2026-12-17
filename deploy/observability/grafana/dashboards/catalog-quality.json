@@ -14,7 +14,7 @@
   "schemaVersion": 39,
   "tags": ["khmercraft", "catalog"],
   "time": {"from": "now-30m", "to": "now"},
-  "title": "KhmerCraft Catalog Quality",
+  "title": "Psara Catalog Quality",
   "uid": "khmercraft-catalog-quality",
   "version": 1
 }

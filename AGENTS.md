@@ -5,7 +5,7 @@
 > **Companion (also mandatory):** [`ENGINEERING_STANDARDS.md`](ENGINEERING_STANDARDS.md)
 > **Specification:** [`spring-boot-microservices-migration.md`](spring-boot-microservices-migration.md) — §19–§23 are normative.
 
-You are building **KhmerCraft**: a Java 21 / Spring Boot 3.5 multi-vendor marketplace for Cambodian stores, as 3 platform services plus 16 domain services. Scope: 81 product features, ~130 public endpoints, 57 numbered business rules, 5 state machines, ~40 domain events.
+You are building **Psara** (formerly KhmerCraft; the code and the specification keep the old name, ADR-0027): a Java 21 / Spring Boot 3.5 multi-vendor marketplace for Cambodian stores, as 3 platform services plus 16 domain services. Scope: 81 product features, ~130 public endpoints, 57 numbered business rules, 5 state machines, ~40 domain events.
 
 The architecture is decided. The scope is decided. The phase order is decided. **Your job is execution, not redesign.** If you believe a decision is wrong, follow §10 — do not change it mid-phase.
 

@@ -17,7 +17,7 @@ public class CatalogConfiguration {
     @Bean
     OpenAPI catalogOpenApi() {
         return new OpenAPI().info(new Info()
-                .title("KhmerCraft Catalog Service")
+                .title("Psara Catalog Service")
                 .version("1.0.0")
                 .description("""
                         Public product and category reads (spec §20.2). Legacy paths answer the legacy JSON with \

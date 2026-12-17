@@ -16,7 +16,7 @@
   "schemaVersion": 39,
   "tags": ["khmercraft", "platform"],
   "time": {"from": "now-30m", "to": "now"},
-  "title": "KhmerCraft Platform Health",
+  "title": "Psara Platform Health",
   "uid": "khmercraft-platform-health",
   "version": 1
 }
