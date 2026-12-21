@@ -1,6 +1,6 @@
 # Phase P5 — Orders (`order-service`)
 
-> **Status:** BLOCKED (P4) · **Milestone:** M3 · **Gate:** G3 · **Depends on:** P4 · **Effort:** ~14 person-weeks
+> **Status:** IN_PROGRESS (S067, 2026-12-18) · **Milestone:** M3 · **Gate:** G3 (joint with P6) · **Depends on:** P4 (DONE) · **Effort:** ~14 person-weeks
 > **Spec:** §5.5, §3.9, §19.3 (BR-05…BR-18), §19.4 (order state machine), §20.4, §22.1 (P5), §22.2 (ORD-1…ORD-14)
 > **Services:** `order-service`
 
@@ -135,4 +135,4 @@ P4 gate (cart internal endpoints). Catalog reservation endpoint contract-tested 
 
 ## 9. Completion report
 
-`AGENTS.md` §9 template: endpoints, BR-05…BR-18 + BR-57, tests, `ORD-1…ORD-14`, migrations, events published/consumed, compensation evidence, contract diff, verification.
+Not written yet. A §9 report is written only when every exit-gate item above is met and ticked (AGENTS.md §6, §9).

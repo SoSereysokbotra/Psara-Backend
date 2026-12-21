@@ -8,9 +8,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -28,6 +30,10 @@ public interface ProductRepository
     @EntityGraph(attributePaths = "images")
     @Query("select p from Product p where p.id in :ids order by p.id")
     List<Product> findByIdIn(Collection<UUID> ids);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Product p where p.id in :ids order by p.id")
+    List<Product> findByIdInForUpdate(Collection<UUID> ids);
 
     /** The oldest product supplies the names of its seller, as in the legacy aggregation. */
     @Query(nativeQuery = true, value = """

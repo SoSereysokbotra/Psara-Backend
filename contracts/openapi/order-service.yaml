@@ -1,0 +1,1234 @@
+openapi: 3.1.0
+info:
+  title: Psara Order Service
+  description: "Checkout saga, order lifecycle, buyer/seller/admin order views, and\
+    \ internal hooks."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+paths:
+  /api/v1/orders:
+    post:
+      tags:
+      - Orders v1
+      summary: Create an order (v1 money envelope)
+      operationId: create
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+      security:
+      - bearerAuth: []
+  /api/orders:
+    post:
+      tags:
+      - Orders
+      summary: Create an order (checkout saga)
+      operationId: create_1
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+      security:
+      - bearerAuth: []
+  /api/v1/orders/{id}/status:
+    patch:
+      tags:
+      - Orders v1
+      summary: Transition an order's status by id or order number (v1 money envelope)
+      operationId: transitionStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransitionOrderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1OrderResponse"
+      security:
+      - bearerAuth: []
+  /api/orders/{id}/status:
+    patch:
+      tags:
+      - Orders
+      summary: Transition an order's status by id or order number
+      operationId: transitionStatus_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransitionOrderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/orders:
+    get:
+      tags:
+      - Orders v1
+      summary: List orders for one store owned by the caller (v1 money envelope)
+      operationId: listStoreOrders
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: dateRange
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1OrderListResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/customers:
+    get:
+      tags:
+      - Orders v1
+      summary: List store customers (v1 money envelope)
+      operationId: listStoreCustomers
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1SellerCustomerListResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/customers/{customerId}:
+    get:
+      tags:
+      - Orders v1
+      summary: Get store customer detail (v1 money envelope)
+      operationId: getStoreCustomer
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1SellerCustomerDetailResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/orders/{idOrNumber}:
+    get:
+      tags:
+      - Orders v1
+      summary: Get one order by id or order number (v1 money envelope)
+      operationId: get
+      parameters:
+      - name: idOrNumber
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1OrderResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/orders/seller:
+    get:
+      tags:
+      - Orders v1
+      summary: List seller orders (v1 money envelope)
+      operationId: listSeller
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1OrderListResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/orders/my-orders:
+    get:
+      tags:
+      - Orders v1
+      summary: List the caller's orders (v1 money envelope)
+      description: "Newest first. Q-04: the status filter is applied, unlike the legacy\
+        \ query."
+      operationId: listMine
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1OrderListResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/admin/orders:
+    get:
+      tags:
+      - Orders v1
+      summary: Admin order listing (v1 money envelope)
+      operationId: listAdmin
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: buyerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1OrderListResponse"
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/orders:
+    get:
+      tags:
+      - Orders
+      summary: List orders for one store owned by the caller
+      operationId: listStoreOrders_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: dateRange
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderListResponse"
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/customers:
+    get:
+      tags:
+      - Orders
+      summary: List distinct customers for one store owned by the caller
+      operationId: listStoreCustomers_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerCustomerListResponse"
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/customers/{customerId}:
+    get:
+      tags:
+      - Orders
+      summary: Get a customer's summary and orders for one store owned by the caller
+      operationId: getStoreCustomer_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerCustomerDetailResponse"
+      security:
+      - bearerAuth: []
+  /api/orders/{idOrNumber}:
+    get:
+      tags:
+      - Orders
+      summary: Get one order by id or order number (404 when not visible)
+      operationId: get_1
+      parameters:
+      - name: idOrNumber
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+      security:
+      - bearerAuth: []
+  /api/orders/seller:
+    get:
+      tags:
+      - Orders
+      summary: List orders containing the seller's items
+      operationId: listSeller_1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderListResponse"
+      security:
+      - bearerAuth: []
+  /api/orders/my-orders:
+    get:
+      tags:
+      - Orders
+      summary: List the caller's orders
+      description: "Newest first. Q-04: the status filter is applied, unlike the legacy\
+        \ query."
+      operationId: listMine_1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderListResponse"
+      security:
+      - bearerAuth: []
+  /api/admin/orders:
+    get:
+      tags:
+      - Orders
+      summary: Admin order listing (read-only cross-store monitoring)
+      operationId: listAdmin_1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: buyerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderListResponse"
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    CreateOrderRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+          maxItems: 50
+          minItems: 1
+        deliveryInfo:
+          $ref: "#/components/schemas/DeliveryInfoInput"
+        paymentMethod:
+          type: string
+          enum:
+          - COD
+          - ABA_PAYWAY
+          - ABA_DEMO
+          - STRIPE_SANDBOX
+          - POS_CASH
+          - POS_KHQR
+        channel:
+          type: string
+          enum:
+          - MARKETPLACE
+          - POS
+      required:
+      - deliveryInfo
+      - paymentMethod
+    DeliveryInfoInput:
+      type: object
+      properties:
+        fullName:
+          type: string
+          maxLength: 120
+          minLength: 2
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 6
+        province:
+          type: string
+          maxLength: 80
+          minLength: 2
+        city:
+          type: string
+          maxLength: 80
+          minLength: 2
+        address:
+          type: string
+          maxLength: 300
+          minLength: 4
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+    OrderItemInput:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 1
+      required:
+      - productId
+    TransitionOrderRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - status
+    DeliveryInfoResponse:
+      type: object
+      properties:
+        fullName:
+          type: string
+        phone:
+          type: string
+        province:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        note:
+          type: string
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    StatusHistoryResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          enum:
+          - BUYER
+          - SELLER
+          - ADMIN
+          - SYSTEM
+        note:
+          type: string
+    V1OrderItemResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productImage:
+          type: string
+        sellerId:
+          type: string
+          format: uuid
+        sellerUserId:
+          type: string
+          format: uuid
+        sellerName:
+          type: string
+        storeName:
+          type: string
+        price:
+          $ref: "#/components/schemas/MoneyResponse"
+        quantity:
+          type: integer
+          format: int32
+        subtotal:
+          $ref: "#/components/schemas/MoneyResponse"
+    V1OrderResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        buyerId:
+          type: string
+          format: uuid
+        buyerName:
+          type: string
+        buyerPhone:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1OrderItemResponse"
+        deliveryInfo:
+          $ref: "#/components/schemas/DeliveryInfoResponse"
+        paymentMethod:
+          type: string
+          enum:
+          - COD
+          - ABA_PAYWAY
+          - ABA_DEMO
+          - STRIPE_SANDBOX
+          - POS_CASH
+          - POS_KHQR
+        paymentStatus:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - FAILED
+          - REFUNDED
+        orderStatus:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+        hasPaymentTranId:
+          type: boolean
+        subtotal:
+          $ref: "#/components/schemas/MoneyResponse"
+        deliveryFee:
+          $ref: "#/components/schemas/MoneyResponse"
+        totalAmount:
+          $ref: "#/components/schemas/MoneyResponse"
+        statusHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusHistoryResponse"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        myItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1OrderItemResponse"
+        myTotal:
+          $ref: "#/components/schemas/MoneyResponse"
+        availableActions:
+          type: array
+          items:
+            type: string
+            enum:
+            - PENDING
+            - CONFIRMED
+            - SHIPPED
+            - DELIVERED
+            - CANCELLED
+    OrderItemResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productImage:
+          type: string
+        sellerId:
+          type: string
+          format: uuid
+        sellerUserId:
+          type: string
+          format: uuid
+        sellerName:
+          type: string
+        storeName:
+          type: string
+        price:
+          type: number
+        quantity:
+          type: integer
+          format: int32
+        subtotal:
+          type: number
+    OrderResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        buyerId:
+          type: string
+          format: uuid
+        buyerName:
+          type: string
+        buyerPhone:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemResponse"
+        deliveryInfo:
+          $ref: "#/components/schemas/DeliveryInfoResponse"
+        paymentMethod:
+          type: string
+          enum:
+          - COD
+          - ABA_PAYWAY
+          - ABA_DEMO
+          - STRIPE_SANDBOX
+          - POS_CASH
+          - POS_KHQR
+        paymentStatus:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - FAILED
+          - REFUNDED
+        orderStatus:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPED
+          - DELIVERED
+          - CANCELLED
+        hasPaymentTranId:
+          type: boolean
+        subtotal:
+          type: number
+        deliveryFee:
+          type: number
+        totalAmount:
+          type: number
+        statusHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusHistoryResponse"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        myItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemResponse"
+        myTotal:
+          type: number
+        availableActions:
+          type: array
+          items:
+            type: string
+            enum:
+            - PENDING
+            - CONFIRMED
+            - SHIPPED
+            - DELIVERED
+            - CANCELLED
+    V1OrderListResponse:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1OrderResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    V1SellerCustomerListResponse:
+      type: object
+      properties:
+        customers:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1SellerCustomerResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    V1SellerCustomerResponse:
+      type: object
+      properties:
+        buyerId:
+          type: string
+          format: uuid
+        buyerName:
+          type: string
+        buyerPhone:
+          type: string
+        orderCount:
+          type: integer
+          format: int64
+        totalSpent:
+          $ref: "#/components/schemas/MoneyResponse"
+        lastOrderAt:
+          type: string
+          format: date-time
+    V1SellerCustomerDetailResponse:
+      type: object
+      properties:
+        customer:
+          $ref: "#/components/schemas/V1SellerCustomerResponse"
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1OrderResponse"
+    OrderListResponse:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    SellerCustomerListResponse:
+      type: object
+      properties:
+        customers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SellerCustomerResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    SellerCustomerResponse:
+      type: object
+      properties:
+        buyerId:
+          type: string
+          format: uuid
+        buyerName:
+          type: string
+        buyerPhone:
+          type: string
+        orderCount:
+          type: integer
+          format: int64
+        totalSpent:
+          type: number
+        lastOrderAt:
+          type: string
+          format: date-time
+    SellerCustomerDetailResponse:
+      type: object
+      properties:
+        customer:
+          $ref: "#/components/schemas/SellerCustomerResponse"
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderResponse"
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

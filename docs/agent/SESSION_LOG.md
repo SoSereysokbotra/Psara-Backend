@@ -1,5 +1,25 @@
 # Session Log
 
+## S065 — 2026-12-17 — Gateway Next.js routes (Part A) & P5 order-service (Part B) — Antigravity
+
+**Documents read:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, docs/agent/PROGRESS.md, docs/agent/HANDOFF.md, docs/agent/EXECUTION_RULES.md, docs/agent/ISSUES.md, docs/agent/TECH_DEBT.md, docs/phases/PHASE-P5.md, docs/architecture/SERVICE_CATALOG.md, docs/architecture/DATA_MODEL.md, docs/architecture/API_CONTRACT_STRATEGY.md, docs/architecture/EVENT_AND_SAGA_DESIGN.md, docs/architecture/SECURITY_ARCHITECTURE.md, docs/architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md, spring-boot-microservices-migration.md (§5.5, §3.9, §19.2–§19.6, §20.4, §20.17, §22.1–§22.2).
+
+**Work done (Part A — merged to `main` `8d125c6`, CI run `50005744255` green):**
+- Implemented off-by-default gateway route switches for catalog, store, and cart, added `http://localhost:3000` default CORS origin, and fail-closed SSR client-IP forwarding.
+
+**Work done (Part B — `feat/p5-order-service-foundation`, uncommitted awaiting owner approval):**
+- `catalog-service`: added `V4__stock_reservations.sql`, `StockReservationService`, `POST /internal/stock/reserve` and `POST /internal/stock/release` (idempotent per `orderId`, deadlock-free `ORDER BY id` pessimistic locking).
+- `order-service`: added `services/order-service` module, `V2__order_schema.sql`, enums/exceptions, `OrderNumberGenerator`, table-driven `OrderStateMachine`, `OrderCheckoutService`, `IdempotencyStore`, `CatalogOrderClient`/`CartOrderClient`/`PaymentOrderClient`, `OrderLifecycleService`, `OrderSagaRecoveryJob`, `LegacyOrderImporter`, `PaymentEventConsumer`, `OrderController`, `V1OrderController`, `InternalOrderController`.
+- Contracts: exported `contracts/openapi/order-service.yaml` and updated `contracts/asyncapi/khmercraft-events.yaml` with `order.*` and `payment.*` events + examples.
+
+**Verification:**
+- `.\mvnw.cmd -pl services/catalog-service -am verify "-Dit.test=StockReservationIT,CatalogSchemaIT" "-Dfailsafe.failIfNoSpecifiedTests=false" "-Djacoco.skip=true"` — exit 0, BUILD SUCCESS (`CatalogSchemaIT` 2/2, `StockReservationIT` 4/4, Checkstyle 0, SpotBugs 0).
+- `.\mvnw.cmd -pl services/order-service -am verify` — exit 0, BUILD SUCCESS (unit tests + 11 ITs across `OrderSchemaIT`, `OrderCheckoutIT`, `OrderLifecycleIT`, `OpenApiContractIT`; JaCoCo coverage checks met; Checkstyle 0; SpotBugs 0).
+- `scripts/ci/verify-contracts.sh main HEAD` — exit 0 (`contracts/openapi/order-service.yaml` valid).
+- `git diff --check` — exit 0.
+
+---
+
 ## S059 — 2026-12-16 — P4 cart-service — Copilot
 
 **Documents read:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, docs/agent/PROGRESS.md, docs/agent/HANDOFF.md, docs/agent/EXECUTION_RULES.md, docs/agent/ISSUES.md, docs/phases/PHASE-P4.md, docs/architecture/SERVICE_CATALOG.md, DATA_MODEL.md, API_CONTRACT_STRATEGY.md, EVENT_AND_SAGA_DESIGN.md, SECURITY_ARCHITECTURE.md, docs/agent/MISTAKES.md (MIS-015, MIS-018, MIS-019, MIS-020), docs/agent/LESSONS_LEARNED.md (LL-020), docs/quality/TEST_STRATEGY.md, docs/decisions/open-questions.md, spring-boot-microservices-migration.md §§5.4, 6.2, 19.2, 19.3, 19.5, 19.6, 20.3, 20.17, 22.2.

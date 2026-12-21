@@ -4,7 +4,14 @@ import dev.khmercraft.catalog.domain.CatalogNames;
 import dev.khmercraft.catalog.domain.Product;
 import dev.khmercraft.catalog.domain.SellerTotals;
 import dev.khmercraft.catalog.service.InternalCatalogService;
+import dev.khmercraft.catalog.service.StockReservationService;
+import dev.khmercraft.catalog.service.StockReservationService.ReserveLineInput;
+import dev.khmercraft.catalog.service.StockReservationService.ReservedLine;
 import io.swagger.v3.oas.annotations.Hidden;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -23,9 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalCatalogController {
 
     private final InternalCatalogService catalog;
+    private final StockReservationService stockReservations;
 
-    public InternalCatalogController(InternalCatalogService catalog) {
+    public InternalCatalogController(InternalCatalogService catalog, StockReservationService stockReservations) {
         this.catalog = catalog;
+        this.stockReservations = stockReservations;
     }
 
     public record ProductIds(List<UUID> ids) {
@@ -70,5 +79,35 @@ public class InternalCatalogController {
     @GetMapping("/internal/sellers")
     public SellerSummaries sellers() {
         return new SellerSummaries(catalog.sellers().stream().map(SellerSummary::from).toList());
+    }
+
+    public record ReserveStockLine(@NotNull UUID productId, @Min(1) int quantity) {
+    }
+
+    public record ReserveStockRequest(@NotNull UUID orderId, @NotEmpty List<@Valid ReserveStockLine> lines) {
+    }
+
+    public record ReserveStockResponse(List<ReservedLine> lines) {
+    }
+
+    public record ReleaseStockRequest(@NotNull UUID orderId, List<ReserveStockLine> lines) {
+    }
+
+    public record ReleaseStockResponse(boolean released) {
+    }
+
+    /** Atomically reserve stock for an order, idempotent per orderId (§20.17). */
+    @PostMapping("/internal/stock/reserve")
+    public ReserveStockResponse reserveStock(@Valid @RequestBody ReserveStockRequest request) {
+        List<ReserveLineInput> inputs = request.lines().stream()
+                .map(line -> new ReserveLineInput(line.productId(), line.quantity()))
+                .toList();
+        return new ReserveStockResponse(stockReservations.reserve(request.orderId(), inputs));
+    }
+
+    /** Idempotently release stock reserved for an order (§20.17). */
+    @PostMapping("/internal/stock/release")
+    public ReleaseStockResponse releaseStock(@Valid @RequestBody ReleaseStockRequest request) {
+        return new ReleaseStockResponse(stockReservations.release(request.orderId()));
     }
 }

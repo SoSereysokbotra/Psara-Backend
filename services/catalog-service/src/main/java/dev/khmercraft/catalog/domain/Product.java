@@ -247,6 +247,25 @@ public class Product {
         return soldCount;
     }
 
+    public void reserveStock(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive");
+        }
+        if (stock < quantity) {
+            throw new IllegalStateException("Insufficient stock for product " + id);
+        }
+        this.stock -= quantity;
+        this.soldCount += quantity;
+    }
+
+    public void releaseStock(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive");
+        }
+        this.stock += quantity;
+        this.soldCount = Math.max(0, this.soldCount - quantity);
+    }
+
     public UUID getWarehouseId() {
         return warehouseId;
     }

@@ -39,6 +39,20 @@ channels:
         $ref: '#/components/messages/store.created.v1'
       platform.reference.pinged.v1:
         $ref: '#/components/messages/platform.reference.pinged.v1'
+      order.placed.v1:
+        $ref: '#/components/messages/order.placed.v1'
+      order.status.changed.v1:
+        $ref: '#/components/messages/order.status.changed.v1'
+      order.cancelled.v1:
+        $ref: '#/components/messages/order.cancelled.v1'
+      order.delivered.v1:
+        $ref: '#/components/messages/order.delivered.v1'
+      payment.succeeded.v1:
+        $ref: '#/components/messages/payment.succeeded.v1'
+      payment.failed.v1:
+        $ref: '#/components/messages/payment.failed.v1'
+      payment.refunded.v1:
+        $ref: '#/components/messages/payment.refunded.v1'
     bindings:
       amqp:
         is: routingKey
@@ -103,6 +117,25 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/store.created.v1'
+  orderServiceSends:
+    action: send
+    x-service: order-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/order.placed.v1'
+      - $ref: '#/channels/events/messages/order.status.changed.v1'
+      - $ref: '#/channels/events/messages/order.cancelled.v1'
+      - $ref: '#/channels/events/messages/order.delivered.v1'
+  orderServiceReceives:
+    action: receive
+    x-service: order-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/payment.succeeded.v1'
+      - $ref: '#/channels/events/messages/payment.failed.v1'
+      - $ref: '#/channels/events/messages/payment.refunded.v1'
 
 components:
   messages:
@@ -433,6 +466,194 @@ components:
             data:
               id: 01937b3c-7d2e-7c3a-9a1f-000000000004
               occurredAt: '2026-12-01T03:00:00Z'
+    order.placed.v1:
+      name: order.placed.v1
+      title: An order was placed
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: order.placed.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/OrderPlacedData'
+      examples:
+        - name: placed
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f80
+            type: order.placed.v1
+            source: order-service
+            subject: order/01937b3c-7d2e-7c3a-9a1f-000000000010
+            time: '2026-12-01T03:20:00Z'
+            version: 1
+            data:
+              orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+              orderNumber: KC-261201-A1B2C3
+              buyerId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              paymentMethod: COD
+              totalAmount: 43.50
+              occurredAt: '2026-12-01T03:20:00Z'
+    order.status.changed.v1:
+      name: order.status.changed.v1
+      title: An order changed status
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: order.status.changed.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/OrderStatusChangedData'
+      examples:
+        - name: statusChanged
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f81
+            type: order.status.changed.v1
+            source: order-service
+            subject: order/01937b3c-7d2e-7c3a-9a1f-000000000010
+            time: '2026-12-01T03:25:00Z'
+            version: 1
+            data:
+              orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+              orderNumber: KC-261201-A1B2C3
+              fromStatus: PENDING
+              toStatus: CONFIRMED
+              actor: SELLER
+              occurredAt: '2026-12-01T03:25:00Z'
+    order.cancelled.v1:
+      name: order.cancelled.v1
+      title: An order was cancelled
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: order.cancelled.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/OrderCancelledData'
+      examples:
+        - name: cancelled
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f82
+            type: order.cancelled.v1
+            source: order-service
+            subject: order/01937b3c-7d2e-7c3a-9a1f-000000000010
+            time: '2026-12-01T03:30:00Z'
+            version: 1
+            data:
+              orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+              orderNumber: KC-261201-A1B2C3
+              actor: BUYER
+              refundRequested: false
+              occurredAt: '2026-12-01T03:30:00Z'
+    order.delivered.v1:
+      name: order.delivered.v1
+      title: An order was delivered
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: order.delivered.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/OrderDeliveredData'
+      examples:
+        - name: delivered
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f83
+            type: order.delivered.v1
+            source: order-service
+            subject: order/01937b3c-7d2e-7c3a-9a1f-000000000010
+            time: '2026-12-02T03:30:00Z'
+            version: 1
+            data:
+              orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+              orderNumber: KC-261201-A1B2C3
+              buyerId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              occurredAt: '2026-12-02T03:30:00Z'
+    payment.succeeded.v1:
+      name: payment.succeeded.v1
+      title: A payment succeeded
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: payment.succeeded.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PaymentEventData'
+      examples:
+        - name: succeeded
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f84
+            type: payment.succeeded.v1
+            source: payment-service
+            subject: order/01937b3c-7d2e-7c3a-9a1f-000000000010
+            time: '2026-12-01T03:21:00Z'
+            version: 1
+            data:
+              orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+              tranId: tran-123
+    payment.failed.v1:
+      name: payment.failed.v1
+      title: A payment failed
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: payment.failed.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PaymentEventData'
+      examples:
+        - name: failed
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f85
+            type: payment.failed.v1
+            source: payment-service
+            subject: order/01937b3c-7d2e-7c3a-9a1f-000000000010
+            time: '2026-12-01T03:21:00Z'
+            version: 1
+            data:
+              orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+              reason: EXPIRED
+    payment.refunded.v1:
+      name: payment.refunded.v1
+      title: A payment was refunded
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: payment.refunded.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PaymentEventData'
+      examples:
+        - name: refunded
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f86
+            type: payment.refunded.v1
+            source: payment-service
+            subject: order/01937b3c-7d2e-7c3a-9a1f-000000000010
+            time: '2026-12-01T03:35:00Z'
+            version: 1
+            data:
+              orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+              amount: 43.50
 
   schemas:
     EventEnvelope:
@@ -691,3 +912,86 @@ components:
         occurredAt:
           type: string
           format: date-time
+    OrderPlacedData:
+      type: object
+      required: [orderId, orderNumber, buyerId, paymentMethod, totalAmount, occurredAt]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        buyerId:
+          type: string
+          format: uuid
+        paymentMethod:
+          type: string
+        totalAmount:
+          type: number
+        occurredAt:
+          type: string
+          format: date-time
+    OrderStatusChangedData:
+      type: object
+      required: [orderId, orderNumber, fromStatus, toStatus, actor, occurredAt]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        fromStatus:
+          type: string
+        toStatus:
+          type: string
+        actor:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+    OrderCancelledData:
+      type: object
+      required: [orderId, orderNumber, occurredAt]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        actor:
+          type: string
+        reason:
+          type: string
+        refundRequested:
+          type: boolean
+        occurredAt:
+          type: string
+          format: date-time
+    OrderDeliveredData:
+      type: object
+      required: [orderId, orderNumber, buyerId, occurredAt]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        buyerId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+    PaymentEventData:
+      type: object
+      required: [orderId]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        tranId:
+          type: string
+        amount:
+          type: number
+        reason:
+          type: string

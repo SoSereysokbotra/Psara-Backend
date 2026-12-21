@@ -1,6 +1,6 @@
 # Progress Board
 
-> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-17 (S065) — P0 to P4 closed; G0 and G1 MET; G2 and G3 remain open. Gateway routes for catalog, store and cart (`ISS-019`), CORS default for Next.js, and SSR client-IP forwarding implemented on `feat/gateway-nextjs-routes` (uncommitted)
+> **Status:** LIVE — updated at the end of every session · **Owner:** current agent · **Last updated:** 2026-12-18 (S067) — P0 to P4 closed; G0 and G1 MET; G2 and G3 remain open. P5 is IN_PROGRESS on `feat/p5-order-service-foundation` (uncommitted); exit gate not met.
 > **Rule:** this file describes what actually happened. When it disagrees with the roadmap, this file is right and the roadmap gets corrected.
 
 ---
@@ -10,8 +10,8 @@
 | Field | Value |
 |---|---|
 | Project status | `IN PROGRESS` |
-| Current phase | P4 — Cart |
-| Phase status | P4 `DONE` (S061, Copilot, 2026-12-16; P4-T1…P4-T11 complete; local exit checks green) |
+| Current phase | P5 — Orders |
+| Phase status | P5 `IN_PROGRESS` (S067, 2026-12-18; endpoints, tests and docs corrected; exit gate not met) |
 | Last completed phase | P3 — Store read path (2026-12-16). G2 also needs P7-media |
 | Current milestone | M3 (P4 to P6); M2 closes with P7-media |
 | Next milestone gate | G3; G2 stays open until P7-media |
@@ -30,7 +30,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P2 | Catalog read path | DONE | 100 | G2 | `./mvnw -q -pl services/catalog-service -am verify` | 2026-12-16 (S057): Linux/JDK 21 `./mvnw verify` Maven exit 0; 585 tests, 0 failures/errors/skips; CI green on `d3768e2`, run 49709861044; demo-data reconciliation 154/154, 834 reads, 0 mismatches |
 | P3 | Store read path | DONE | 100 | G2 | `./mvnw -q -pl services/store-service -am verify` | 2026-12-16 (S058): local, 681 tests, 0 failures/errors/skips, in two runs (`PHASE-P3.md` §6); migration 25/25, 96 reads compared, 0 mismatches; CI green on `cb7bff6`, run 49737469936 |
 | P4 | Cart | DONE | 100 | G3 | `.\mvnw.cmd clean verify` | 2026-12-16 (S061/S062): BUILD SUCCESS, 715 tests, 0 failures/errors/skips; cart 34 tests green; contract checks passed; packaged readiness UP; CI green on `1763a1a` (run `49767505194`) |
-| P5 | Orders | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/order-service -am test` | — |
+| P5 | Orders | IN_PROGRESS | 90 | G3 | `.\mvnw.cmd -pl services/order-service -am verify` | 2026-12-18 (S067): corrected paths, store ownership, ORD-1…ORD-14 tests, compensation, ETL and contracts; see `PHASE-P5.md` §6 and `HANDOFF.md` §2. Exit gate not met (payment-service does not exist until P6) |
 | P6 | Payments and subscriptions | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/payment-service -am test` | — |
 | P7 | Store writes and media | NOT STARTED | 0 | G2/G4 | `./mvnw -q -pl services/media-service,services/store-service,services/catalog-service -am test` | — |
 | P8 | Reviews | NOT STARTED | 0 | G4 | `./mvnw -q -pl services/review-service -am test` | — |
