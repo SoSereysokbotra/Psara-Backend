@@ -1,0 +1,108 @@
+server:
+  port: ${PORT:8088}
+  shutdown: graceful
+
+spring:
+  application:
+    name: payment-service
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DB_PAYMENT_URL}
+    username: ${DB_PAYMENT_USER}
+    password: ${DB_PAYMENT_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      connection-init-sql: SET search_path TO payment, public
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/platform,classpath:db/migration
+    schemas: payment
+    default-schema: payment
+    create-schemas: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      payment-payway:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+      payment-order:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+      payment-store:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  tracing:
+    propagation:
+      type: W3C
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+khmercraft:
+  payment:
+    order-uri: ${ORDER_SERVICE_URI:http://localhost:8087}
+    store-uri: ${STORE_SERVICE_URI:http://localhost:8085}
+    payway:
+      enabled: ${PAYWAY_ENABLED:false}
+      base-url: ${PAYWAY_BASE_URL:https://checkout-sandbox.payway.com.kh}
+      merchant-id: ${PAYWAY_MERCHANT_ID:}
+      api-key: ${PAYWAY_API_KEY:}
+      callback-url: ${PAYWAY_CALLBACK_URL:http://localhost:8080/api/payments/aba-payway/callback}
+      web-success-url: ${PAYWAY_SUCCESS_URL:http://localhost:3000/checkout/success}
+      web-cancel-url: ${PAYWAY_CANCEL_URL:http://localhost:3000/checkout/cancel}
+  platform:
+    messaging:
+      exchange: kc.events
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}

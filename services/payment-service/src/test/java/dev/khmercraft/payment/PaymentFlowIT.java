@@ -1,0 +1,383 @@
+package dev.khmercraft.payment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.sun.net.httpserver.HttpServer;
+import dev.khmercraft.messaging.EventEnvelope;
+import dev.khmercraft.messaging.EventJson;
+import dev.khmercraft.messaging.EventTopology;
+import dev.khmercraft.payment.payway.PaywaySigner;
+import dev.khmercraft.payment.service.PaymentApplicationService;
+import dev.khmercraft.payment.service.PaymentExpiryAndReconciliationService;
+import dev.khmercraft.payment.service.PaymentExpiryAndReconciliationService.ReconciliationReport;
+import dev.khmercraft.security.ServiceTokens;
+import dev.khmercraft.test.AbstractIntegrationTest;
+import dev.khmercraft.test.fixture.TestUserFixture;
+import dev.khmercraft.test.fixture.TestUserRole;
+import dev.khmercraft.test.security.TestJwtFactory;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.math.BigDecimal;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+class PaymentFlowIT extends AbstractIntegrationTest {
+
+    private static final UUID BUYER = UUID.fromString("018f0000-0000-7000-8000-000000000101");
+    private static final UUID OTHER_BUYER = UUID.fromString("018f0000-0000-7000-8000-000000000102");
+    private static final UUID ADMIN = UUID.fromString("018f0000-0000-7000-8000-000000000999");
+    private static final UUID ORDER_ID = UUID.fromString("018f0000-0000-7000-8000-000000000501");
+    private static final UUID PAID_ORDER_ID = UUID.fromString("018f0000-0000-7000-8000-000000000502");
+    private static final String PAYWAY_KEY = "test-payway-secret-key";
+
+    private static HttpServer upstream;
+    private static final AtomicReference<String> purchaseStatusCode = new AtomicReference<>("00");
+    private static final AtomicReference<String> checkStatusJson = new AtomicReference<>(
+            "{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":0}}");
+    private static final AtomicInteger markPaidCalls = new AtomicInteger();
+
+    @Autowired
+    private TestRestTemplate http;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
+
+    @Autowired
+    private PaymentApplicationService paymentService;
+
+    @Autowired
+    private PaymentExpiryAndReconciliationService expiryAndReconciliation;
+
+    @Autowired
+    private MeterRegistry meterRegistry;
+
+    @BeforeAll
+    static void startMockUpstreams() throws IOException {
+        upstream = HttpServer.create(new InetSocketAddress(0), 0);
+        upstream.createContext("/api/payment-gateway/v1/payments/purchase", exchange -> {
+            String code = purchaseStatusCode.get();
+            if (!"00".equals(code)) {
+                respond(exchange, 200, "{\"status\":{\"code\":\"" + code + "\",\"message\":\"Rejected\"}}");
+                return;
+            }
+            respond(exchange, 200, """
+                    {"status":{"code":"00","message":"Success"},
+                     "qrImage":"data:image/png;base64,iVBOR",
+                     "qrString":"000201010212",
+                     "abapay_deeplink":"abapay://pay/123",
+                     "app_store":"https://apps.apple.com/aba",
+                     "play_store":"https://play.google.com/aba"}
+                    """);
+        });
+        upstream.createContext("/api/payment-gateway/v1/payments/check-transaction-2",
+                exchange -> respond(exchange, 200, checkStatusJson.get()));
+        upstream.createContext("/internal/orders/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            if (path.endsWith("/mark-paid")) {
+                markPaidCalls.incrementAndGet();
+                respond(exchange, 200, "{\"id\":\"" + ORDER_ID + "\"}");
+                return;
+            }
+            if (path.endsWith(PAID_ORDER_ID.toString())) {
+                respond(exchange, 200, """
+                        {"id":"%s","orderNumber":"KC-261221-PAID01","buyerId":"%s","buyerName":"Sokha Chan",
+                         "buyerPhone":"+85512345678","paymentMethod":"ABA_PAYWAY","paymentStatus":"PAID",
+                         "orderStatus":"PENDING","totalAmount":42.00,
+                         "items":[{"productName":"Silk Krama","quantity":1,"price":42.00}]}
+                        """.formatted(PAID_ORDER_ID, BUYER));
+                return;
+            }
+            respond(exchange, 200, """
+                    {"id":"%s","orderNumber":"KC-261221-ABC123","buyerId":"%s","buyerName":"Sokha Chan",
+                     "buyerPhone":"+85512345678","paymentMethod":"ABA_PAYWAY","paymentStatus":"PENDING",
+                     "orderStatus":"PENDING","totalAmount":42.00,
+                     "items":[{"productName":"Silk Krama","quantity":1,"price":42.00}]}
+                    """.formatted(ORDER_ID, BUYER));
+        });
+        upstream.start();
+    }
+
+    @AfterAll
+    static void stopMockUpstreams() {
+        if (upstream != null) {
+            upstream.stop(0);
+        }
+    }
+
+    @DynamicPropertySource
+    static void upstreamProps(DynamicPropertyRegistry registry) {
+        String baseUrl = "http://localhost:" + upstream.getAddress().getPort();
+        registry.add("khmercraft.payment.payway.enabled", () -> "true");
+        registry.add("khmercraft.payment.payway.base-url", () -> baseUrl);
+        registry.add("khmercraft.payment.payway.merchant-id", () -> "ec_khmercraft");
+        registry.add("khmercraft.payment.payway.api-key", () -> PAYWAY_KEY);
+        registry.add("khmercraft.payment.order-uri", () -> baseUrl);
+        registry.add("khmercraft.payment.store-uri", () -> baseUrl);
+    }
+
+    @BeforeEach
+    void resetState() {
+        purchaseStatusCode.set("00");
+        checkStatusJson.set("{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":0}}");
+        markPaidCalls.set(0);
+        cleanDb();
+    }
+
+    @AfterEach
+    void cleanDb() {
+        jdbcTemplate.update("DELETE FROM processed_events");
+        jdbcTemplate.update("DELETE FROM outbox_events");
+        jdbcTemplate.update("DELETE FROM refunds");
+        jdbcTemplate.update("DELETE FROM payway_transactions");
+        jdbcTemplate.update("DELETE FROM payment_attempts");
+        jdbcTemplate.update("DELETE FROM payment_intents");
+    }
+
+    @Test
+    void checkoutSettlesIdempotentlyAcrossCallbackStormAndRefundsWork() {
+        // PAY-2: already paid order -> 409 ORDER_NOT_PAYABLE.
+        ResponseEntity<JsonNode> paidReject = call(
+                HttpMethod.POST, "/api/payments/aba-payway/checkout",
+                Map.of("orderId", PAID_ORDER_ID), BUYER, TestUserRole.BUYER);
+        assertThat(paidReject.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(paidReject.getBody().at("/error/code").asText()).isEqualTo("ORDER_NOT_PAYABLE");
+
+        // Foreign buyer -> 404 ORDER_NOT_FOUND.
+        assertThat(call(HttpMethod.POST, "/api/payments/aba-payway/checkout",
+                Map.of("orderId", ORDER_ID), OTHER_BUYER, TestUserRole.BUYER).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+
+        // PAY-1: valid checkout returns QR payload (no checkoutUrl).
+        ResponseEntity<JsonNode> checkout = call(
+                HttpMethod.POST, "/api/payments/aba-payway/checkout",
+                Map.of("orderId", ORDER_ID), BUYER, TestUserRole.BUYER);
+        assertThat(checkout.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode qr = checkout.getBody();
+        String tranId = qr.path("tranId").asText();
+        assertThat(tranId).matches("^KC[A-Z0-9]{1,18}$");
+        assertThat(qr.path("currency").asText()).isEqualTo("USD");
+        assertThat(qr.path("amount").decimalValue()).isEqualByComparingTo("42.00");
+        assertThat(qr.path("qrString").asText()).isEqualTo("000201010212");
+        assertThat(qr.has("checkoutUrl")).isFalse();
+
+        // Status code 6 from PayWay lookup -> PENDING (never cancels order).
+        checkStatusJson.set("{\"status\":{\"code\":\"6\",\"message\":\"Not found yet\"}}");
+        ResponseEntity<JsonNode> pendingStatus = call(
+                HttpMethod.GET, "/api/payments/aba-payway/status/" + ORDER_ID, null, BUYER, TestUserRole.BUYER);
+        assertThat(pendingStatus.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(pendingStatus.getBody().path("paid").asBoolean()).isFalse();
+
+        // Status code 3 (DECLINED) from PayWay lookup -> FAILED + payment.failed.v1.
+        checkStatusJson.set("{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":3}}");
+        ResponseEntity<JsonNode> declinedStatus = call(
+                HttpMethod.GET, "/api/payments/aba-payway/status/" + ORDER_ID, null, BUYER, TestUserRole.BUYER);
+        assertThat(declinedStatus.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(declinedStatus.getBody().path("paymentStatus").asText()).isEqualTo("FAILED");
+        assertThat(declinedStatus.getBody().path("paid").asBoolean()).isFalse();
+        jdbcTemplate.update("UPDATE payment_intents SET status = 'PENDING' WHERE order_id = ?", ORDER_ID);
+        jdbcTemplate.update("UPDATE payway_transactions SET status = 'PENDING' WHERE tran_id = ?", tranId);
+        jdbcTemplate.update("DELETE FROM outbox_events WHERE event_type = 'payment.failed.v1'");
+
+        // PAY-5: bad signature -> 400 SIGNATURE_INVALID, order untouched.
+        ResponseEntity<JsonNode> badSig = http.postForEntity(
+                "/api/payments/aba-payway/callback",
+                Map.of("tran_id", tranId, "status", "0", "hash", "tampered"),
+                JsonNode.class);
+        assertThat(badSig.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(badSig.getBody().at("/error/code").asText()).isEqualTo("SIGNATURE_INVALID");
+
+        // Unknown tran_id on public webhook -> 200 {received:true} with no side effect.
+        ResponseEntity<JsonNode> unknownCb = http.postForEntity(
+                "/api/payments/aba-payway/callback",
+                Map.of("tran_id", "KCUNKNOWN999", "status", "0"),
+                JsonNode.class);
+        assertThat(unknownCb.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(unknownCb.getBody().path("received").asBoolean()).isTrue();
+
+        // PAY-3 & PAY-4: valid callback storm (5x) settles once and emits 1 payment.succeeded.v1 event.
+        checkStatusJson.set("{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":0}}");
+        String validHash = PaywaySigner.hmacSha512Base64(tranId + "0", PAYWAY_KEY);
+        for (int i = 0; i < 5; i++) {
+            ResponseEntity<JsonNode> cb = http.postForEntity(
+                    "/api/payments/aba-payway/callback",
+                    Map.of("tran_id", tranId, "status", "0", "hash", validHash),
+                    JsonNode.class);
+            assertThat(cb.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(cb.getBody().path("received").asBoolean()).isTrue();
+        }
+        assertThat(markPaidCalls.get()).isEqualTo(1);
+        Integer succeededOutbox = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM outbox_events WHERE event_type = 'payment.succeeded.v1'", Integer.class);
+        assertThat(succeededOutbox).isEqualTo(1);
+
+        // Daily reconciliation with matching provider statement -> diffAmount == 0.00.
+        ReconciliationReport report = expiryAndReconciliation.reconcile(
+                Instant.now().minus(Duration.ofHours(1)),
+                Instant.now().plus(Duration.ofHours(1)),
+                Map.of(tranId, new BigDecimal("42.00")));
+        assertThat(report.matchedCount()).isEqualTo(1);
+        assertThat(report.mismatchedCount()).isZero();
+        assertThat(report.diffAmount()).isEqualByComparingTo("0.00");
+        assertThat(meterRegistry.get("payment_settlement_diff_amount").gauge().value()).isEqualTo(0.0);
+
+        // Reconciliation mismatch when provider has extra/missing amounts.
+        ReconciliationReport mismatch = expiryAndReconciliation.reconcile(
+                Instant.now().minus(Duration.ofHours(1)),
+                Instant.now().plus(Duration.ofHours(1)),
+                Map.of(tranId, new BigDecimal("40.00"), "KCEXTRA", new BigDecimal("5.00")));
+        assertThat(mismatch.mismatchedCount()).isEqualTo(2);
+        assertThat(mismatch.diffAmount()).isEqualByComparingTo("3.00");
+
+        // Payment detail & refund checks.
+        UUID paymentId = jdbcTemplate.queryForObject(
+                "SELECT id FROM payment_intents WHERE order_id = ?", UUID.class, ORDER_ID);
+        assertThat(call(HttpMethod.GET, "/api/payments/" + paymentId, null, OTHER_BUYER, TestUserRole.BUYER)
+                .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(call(HttpMethod.GET, "/api/payments/" + paymentId, null, BUYER, TestUserRole.BUYER)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        // Over-refund -> 422; valid partial refund -> 200 + payment.refunded.v1.
+        assertThat(call(HttpMethod.POST, "/api/payments/" + paymentId + "/refund",
+                Map.of("amount", 99.00, "reason", "Too much"), ADMIN, TestUserRole.ADMIN).getStatusCode())
+                .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(call(HttpMethod.POST, "/api/payments/" + paymentId + "/refund",
+                Map.of("amount", 10.00, "reason", "Partial"), ADMIN, TestUserRole.ADMIN).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        Integer refundedOutbox = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM outbox_events WHERE event_type = 'payment.refunded.v1'", Integer.class);
+        assertThat(refundedOutbox).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentSettleProducesSingleEventAndExpiryPublishesFailed() throws Exception {
+        ResponseEntity<JsonNode> internal = callInternal(
+                "/internal/payments",
+                Map.of("orderId", ORDER_ID, "orderNumber", "KC-261221-INT001",
+                        "buyerId", BUYER, "amount", new BigDecimal("25.00")));
+        assertThat(internal.getStatusCode()).isEqualTo(HttpStatus.OK);
+        String tranId = internal.getBody().path("tranId").asText();
+
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch go = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Callable<Void> settleTask = () -> {
+                ready.countDown();
+                go.await();
+                paymentService.settleByTranId(tranId, "{\"concurrent\":true}");
+                return null;
+            };
+            Future<Void> f1 = pool.submit(settleTask);
+            Future<Void> f2 = pool.submit(settleTask);
+            ready.await();
+            go.countDown();
+            f1.get();
+            f2.get();
+        } finally {
+            pool.shutdownNow();
+        }
+
+        Integer succeededOutbox = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM outbox_events WHERE event_type = 'payment.succeeded.v1'", Integer.class);
+        assertThat(succeededOutbox).isEqualTo(1);
+
+        // Stale PENDING intent expires and emits payment.failed.v1.
+        UUID staleOrder = UUID.randomUUID();
+        UUID staleIntent = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO payment_intents (id, order_id, buyer_id, idempotency_key, amount, currency, method, status, expires_at)
+                VALUES (?, ?, ?, ?, 15.00, 'USD', 'ABA_PAYWAY', 'PENDING', now() - interval '5 minutes')
+                """, staleIntent, staleOrder, BUYER, "order:" + staleOrder);
+
+        int expired = expiryAndReconciliation.expireStaleIntents();
+        assertThat(expired).isEqualTo(1);
+        Integer failedOutbox = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM outbox_events WHERE event_type = 'payment.failed.v1'", Integer.class);
+        assertThat(failedOutbox).isEqualTo(1);
+
+        // order.cancelled.v1 consumer marks a pending intent FAILED idempotently.
+        UUID cancelOrder = UUID.randomUUID();
+        UUID cancelIntent = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO payment_intents (id, order_id, buyer_id, idempotency_key, amount, currency, method, status)
+                VALUES (?, ?, ?, ?, 15.00, 'USD', 'ABA_PAYWAY', 'PENDING')
+                """, cancelIntent, cancelOrder, BUYER, "order:" + cancelOrder);
+
+        EventEnvelope envelope = new EventEnvelope(
+                UUID.randomUUID(), "order.cancelled.v1", "order-service", "order/" + cancelOrder,
+                Instant.now(), null, null, 1, EventJson.toData(Map.of("orderId", cancelOrder)));
+        Message msg = MessageBuilder.withBody(EventJson.write(envelope).getBytes(StandardCharsets.UTF_8))
+                .setContentType(MessageProperties.CONTENT_TYPE_JSON)
+                .build();
+        rabbitTemplate.send(EventTopology.EVENTS_EXCHANGE, "order.cancelled.v1", msg);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            String status = jdbcTemplate.queryForObject(
+                    "SELECT status FROM payment_intents WHERE id = ?", String.class, cancelIntent);
+            assertThat(status).isEqualTo("FAILED");
+        });
+    }
+
+    private ResponseEntity<JsonNode> call(
+            HttpMethod method, String path, Object body, UUID userId, TestUserRole role) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(TestJwtFactory.token(new TestUserFixture(userId, role, 1)));
+        return http.exchange(path, method, new HttpEntity<>(body, headers), JsonNode.class);
+    }
+
+    private ResponseEntity<JsonNode> callInternal(String path, Object body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set(ServiceTokens.HEADER,
+                new ServiceTokens("order-service", SERVICE_TOKEN_SECRET, Clock.systemUTC()).mint("payment-service"));
+        return http.exchange(path, HttpMethod.POST, new HttpEntity<>(body, headers), JsonNode.class);
+    }
+
+    private static void respond(com.sun.net.httpserver.HttpExchange exchange, int status, String json)
+            throws IOException {
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.sendResponseHeaders(status, bytes.length);
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(bytes);
+        }
+    }
+}

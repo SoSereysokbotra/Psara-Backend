@@ -63,6 +63,7 @@
     <!-- P4 cart-service is added when its phase starts. -->
     <module>services/cart-service</module>
     <module>services/order-service</module>
+    <module>services/payment-service</module>
   </modules>
 
   <dependencyManagement>

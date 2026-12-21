@@ -1,0 +1,662 @@
+openapi: 3.1.0
+info:
+  title: Psara Payment Service
+  description: "ABA PayWay KHQR checkout, idempotent settlement, refunds, and seller\
+    \ subscriptions."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/subscriptions/upgrade:
+    post:
+      tags:
+      - Subscriptions
+      summary: Downgrade to STARTER; paid plans require checkout
+      operationId: upgrade
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionPlanRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubscriptionView"
+      security:
+      - bearerAuth: []
+  /api/subscriptions/checkout:
+    post:
+      tags:
+      - Subscriptions
+      summary: Start ABA PayWay checkout for a paid subscription plan
+      operationId: checkout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionPlanRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionCheckoutResult"
+      security:
+      - bearerAuth: []
+  /api/payments/{paymentId}/refund:
+    post:
+      tags:
+      - Payments
+      summary: Refund a settled payment (admin only)
+      operationId: refund
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefundPaymentRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundResponse"
+      security:
+      - bearerAuth: []
+  /api/payments/aba-payway/checkout:
+    post:
+      tags:
+      - Payments
+      summary: Generate ABA PayWay KHQR payload for an order
+      operationId: checkout_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AbaCheckoutRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutQrResult"
+      security:
+      - bearerAuth: []
+  /api/payments/aba-payway/callback:
+    post:
+      tags:
+      - Payments
+      summary: ABA PayWay server callback (trigger only)
+      operationId: callback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CallbackAck"
+  /api/subscriptions/{storeId}:
+    get:
+      tags:
+      - Subscriptions
+      summary: Get current subscription and read-time effectivePlan for a store
+      operationId: getSubscription
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubscriptionView"
+      security:
+      - bearerAuth: []
+  /api/subscriptions/{storeId}/payments:
+    get:
+      tags:
+      - Subscriptions
+      summary: List subscription billing history for a store
+      operationId: listStorePayments
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPaymentListResponse"
+      security:
+      - bearerAuth: []
+  /api/subscriptions/plans:
+    get:
+      tags:
+      - Subscriptions
+      summary: List active subscription plans and server prices
+      operationId: plans
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanCatalogueResponse"
+      security:
+      - bearerAuth: []
+  /api/subscriptions/payments/{paymentId}/status:
+    get:
+      tags:
+      - Subscriptions
+      summary: Poll and settle a subscription payment
+      operationId: paymentStatus
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPaymentStatusView"
+      security:
+      - bearerAuth: []
+  /api/payments/{paymentId}:
+    get:
+      tags:
+      - Payments
+      summary: Get a payment intent by id (owner or admin)
+      operationId: getPayment
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentDetailResponse"
+      security:
+      - bearerAuth: []
+  /api/payments/aba-payway/status/{orderId}:
+    get:
+      tags:
+      - Payments
+      summary: Poll and settle ABA PayWay payment status for an order
+      operationId: status
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderPaymentStatusResult"
+      security:
+      - bearerAuth: []
+  /api/admin/subscription-payments:
+    get:
+      tags:
+      - Subscriptions
+      summary: Admin view of all subscription payments
+      operationId: listAdminPayments
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - FAILED
+          - REFUNDED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPaymentListResponse"
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    SubscriptionPlanRequest:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        plan:
+          type: string
+          enum:
+          - STARTER
+          - STANDARD
+          - PREMIUM
+      required:
+      - plan
+      - storeId
+    StoreSubscriptionView:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        plan:
+          type: string
+          enum:
+          - STARTER
+          - STANDARD
+          - PREMIUM
+        effectivePlan:
+          type: string
+          enum:
+          - STARTER
+          - STANDARD
+          - PREMIUM
+        expiresAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+        prices:
+          type: object
+          additionalProperties:
+            type: number
+        periodDays:
+          type: integer
+          format: int32
+    SubscriptionCheckoutResult:
+      type: object
+      properties:
+        tranId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        qrImage:
+          type: string
+        qrString:
+          type: string
+        deeplink:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        paymentId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        plan:
+          type: string
+          enum:
+          - STARTER
+          - STANDARD
+          - PREMIUM
+        planLabel:
+          type: string
+        periodDays:
+          type: integer
+          format: int32
+    RefundPaymentRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 0.01
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+    RefundResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        paymentId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        reason:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - COMPLETED
+          - FAILED
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+    AbaCheckoutRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+      required:
+      - orderId
+    CheckoutQrResult:
+      type: object
+      properties:
+        tranId:
+          type: string
+        orderNumber:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        qrImage:
+          type: string
+        qrString:
+          type: string
+        deeplink:
+          type: string
+        appStore:
+          type: string
+        playStore:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    CallbackAck:
+      type: object
+      properties:
+        received:
+          type: boolean
+    SubscriptionPaymentListResponse:
+      type: object
+      properties:
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubscriptionPaymentResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    SubscriptionPaymentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        plan:
+          type: string
+          enum:
+          - STARTER
+          - STANDARD
+          - PREMIUM
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - FAILED
+          - REFUNDED
+        tranId:
+          type: string
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    PlanCatalogueEntry:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum:
+          - STARTER
+          - STANDARD
+          - PREMIUM
+        label:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        periodDays:
+          type: integer
+          format: int32
+    PlanCatalogueResponse:
+      type: object
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanCatalogueEntry"
+    SubscriptionPaymentStatusView:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - FAILED
+          - REFUNDED
+        plan:
+          type: string
+          enum:
+          - STARTER
+          - STANDARD
+          - PREMIUM
+        paidAt:
+          type: string
+          format: date-time
+    PaymentDetailResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        buyerId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        currency:
+          type: string
+        method:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - FAILED
+          - EXPIRED
+          - REFUNDED
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    OrderPaymentStatusResult:
+      type: object
+      properties:
+        orderNumber:
+          type: string
+        paymentStatus:
+          type: string
+        orderStatus:
+          type: string
+        paid:
+          type: boolean
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

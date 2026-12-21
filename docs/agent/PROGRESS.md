@@ -31,7 +31,7 @@ Legend: `NOT STARTED` · `READY` (dependencies met) · `IN_PROGRESS` · `BLOCKED
 | P3 | Store read path | DONE | 100 | G2 | `./mvnw -q -pl services/store-service -am verify` | 2026-12-16 (S058): local, 681 tests, 0 failures/errors/skips, in two runs (`PHASE-P3.md` §6); migration 25/25, 96 reads compared, 0 mismatches; CI green on `cb7bff6`, run 49737469936 |
 | P4 | Cart | DONE | 100 | G3 | `.\mvnw.cmd clean verify` | 2026-12-16 (S061/S062): BUILD SUCCESS, 715 tests, 0 failures/errors/skips; cart 34 tests green; contract checks passed; packaged readiness UP; CI green on `1763a1a` (run `49767505194`) |
 | P5 | Orders | IN_PROGRESS | 90 | G3 | `.\mvnw.cmd -pl services/order-service -am verify` | 2026-12-18 (S067): corrected paths, store ownership, ORD-1…ORD-14 tests, compensation, ETL and contracts; see `PHASE-P5.md` §6 and `HANDOFF.md` §2. Exit gate not met (payment-service does not exist until P6) |
-| P6 | Payments and subscriptions | NOT STARTED | 0 | G3 | `./mvnw -q -pl services/payment-service -am test` | — |
+| P6 | Payments and subscriptions | IN_PROGRESS | 90 | G3 | `.\mvnw.cmd -pl services/payment-service -am verify` | 2026-12-21 (S068): `payment-service` full verify green (unit + 5 ITs, JaCoCo, Checkstyle 0, SpotBugs 0); OpenAPI & AsyncAPI verified. Exit gate G3 awaits 7-day sandbox reconciliation & live sandbox E2E |
 | P7 | Store writes and media | NOT STARTED | 0 | G2/G4 | `./mvnw -q -pl services/media-service,services/store-service,services/catalog-service -am test` | — |
 | P8 | Reviews | NOT STARTED | 0 | G4 | `./mvnw -q -pl services/review-service -am test` | — |
 | P9 | Payouts | NOT STARTED | 0 | G4 | `./mvnw -q -pl services/payout-service -am test` | — |

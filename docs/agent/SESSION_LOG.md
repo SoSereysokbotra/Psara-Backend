@@ -1,5 +1,21 @@
 # Session Log
 
+## S068 — 2026-12-21 — P5 merge & P6 payment-service — Antigravity
+
+**Work done:**
+- Committed, squash-merged (`eca5d21`), and pushed Phase P5 (`order-service` + `catalog-service` stock reservation) to `origin/main`.
+- Branched `feat/p6-payment-service` from `main` and implemented **Phase P6 (`services/payment-service`, `P6-T1`–`P6-T17`)**:
+  - `V2__payment_schema.sql` (`payment_intents`, `payment_attempts`, `payway_transactions`, `refunds`, `subscription_payments`, `store_subscriptions`, `plan_prices` seeded with `STANDARD` 12.00 / `PREMIUM` 29.00 / 30 days, `pos_khqr_transactions`).
+  - Protocol-only `PaywayClient`, `PaywaySigner` (24-field §19.7 purchase order + `check-transaction-2` HMAC-SHA512 Base64), `PaywayTranIdGenerator`, fail-closed `PaywayProperties`.
+  - `PaymentApplicationService`, `SubscriptionService`, `PaymentExpiryAndReconciliationService` (expiry + `payment_settlement_diff_amount` gauge), `OrderEventConsumer`, `PaymentController`, `SubscriptionController`, `DevSubscriptionSimulateController` (`@Profile("dev")`), `InternalPaymentController`.
+  - Added `ALREADY_PAID(400)` and `SIGNATURE_INVALID(400)` to `ErrorCode` and `ErrorEnvelopeTest`.
+  - Exported `contracts/openapi/payment-service.yaml` and added `subscription.paid.v1` to `contracts/asyncapi/khmercraft-events.yaml`.
+
+**Verification:**
+- `.\mvnw.cmd -pl services/payment-service -am verify` — exit 0, BUILD SUCCESS (unit tests + 5 ITs across `PaymentSchemaIT`, `PaymentFlowIT`, `SubscriptionFlowIT`, `OpenApiContractIT`; JaCoCo, Checkstyle 0, SpotBugs 0).
+
+---
+
 ## S065 — 2026-12-17 — Gateway Next.js routes (Part A) & P5 order-service (Part B) — Antigravity
 
 **Documents read:** AGENTS.md, ENGINEERING_STANDARDS.md, docs/README.md, docs/agent/PROGRESS.md, docs/agent/HANDOFF.md, docs/agent/EXECUTION_RULES.md, docs/agent/ISSUES.md, docs/agent/TECH_DEBT.md, docs/phases/PHASE-P5.md, docs/architecture/SERVICE_CATALOG.md, docs/architecture/DATA_MODEL.md, docs/architecture/API_CONTRACT_STRATEGY.md, docs/architecture/EVENT_AND_SAGA_DESIGN.md, docs/architecture/SECURITY_ARCHITECTURE.md, docs/architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md, spring-boot-microservices-migration.md (§5.5, §3.9, §19.2–§19.6, §20.4, §20.17, §22.1–§22.2).

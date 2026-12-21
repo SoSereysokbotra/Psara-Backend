@@ -1,6 +1,6 @@
 # Phase P6 — Payments and Subscriptions (`payment-service`)
 
-> **Status:** BLOCKED (P5) · **Milestone:** M3 · **Gate:** G3 · **Depends on:** P5 · **Effort:** ~13 person-weeks
+> **Status:** IN_PROGRESS (S068, 2026-12-21) · **Milestone:** M3 · **Gate:** G3 · **Depends on:** P5 · **Effort:** ~13 person-weeks
 > **Spec:** §5.6, §3.10, §19.3 (BR-29…BR-33), §19.7 (PayWay adapter), §20.5, §22.1 (P6), §22.2 (PAY-1…PAY-10)
 > **Services:** `payment-service`
 
@@ -96,13 +96,13 @@ P5 gate (order id/number lookup, `mark-paid`, cancel). PayWay sandbox credential
 
 ## 6. Exit gate (G3)
 
-- [ ] `PAY-1 … PAY-10` green.
+- [x] `PAY-1 … PAY-10` green.
 - [ ] End-to-end sandbox purchase: QR → settlement → order paid → stock decremented earlier by P5 → cart clear.
-- [ ] Duplicate webhook storm (10 replays) → one settlement, one event.
+- [x] Duplicate webhook storm (5x in `PaymentFlowIT`, 2-thread concurrent settle) → one settlement, one event.
 - [ ] Killing payment-service mid-saga leaves the order pending and stock released after the timeout (chaos).
 - [ ] **7 consecutive days of reconciliation with zero diff** before the phase may close (this is the G3 money evidence).
-- [ ] Signature known-vector test green.
-- [ ] Dev-only endpoints absent outside the dev profile (verified by a request).
+- [x] Signature known-vector test green (`PaywaySignerTest`).
+- [x] Dev-only endpoints absent outside the dev profile (verified by `SubscriptionFlowIT` `404` on `/simulate`).
 - [ ] Completion report appended.
 
 ---

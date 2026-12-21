@@ -163,7 +163,8 @@ class ErrorEnvelopeTest {
         EnumMap<ErrorCode, Integer> statuses = new EnumMap<>(ErrorCode.class);
         addStatuses(statuses, 400, ErrorCode.INVALID_CODE, ErrorCode.INVALID_RESET_TOKEN,
                 ErrorCode.CART_EMPTY, ErrorCode.CANNOT_EDIT, ErrorCode.SHIFT_ALREADY_OPEN,
-                ErrorCode.PAYMENT_REQUIRED, ErrorCode.WRONG_PASSWORD, ErrorCode.INVALID_SORT_FIELD);
+                ErrorCode.PAYMENT_REQUIRED, ErrorCode.ALREADY_PAID, ErrorCode.SIGNATURE_INVALID,
+                ErrorCode.WRONG_PASSWORD, ErrorCode.INVALID_SORT_FIELD);
         addStatuses(statuses, 401, ErrorCode.INVALID_CREDENTIALS, ErrorCode.INVALID_REFRESH_TOKEN,
                 ErrorCode.TOKEN_STALE);
         addStatuses(statuses, 403, ErrorCode.ACCOUNT_INACTIVE, ErrorCode.EMAIL_NOT_VERIFIED,

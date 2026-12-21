@@ -53,6 +53,8 @@ channels:
         $ref: '#/components/messages/payment.failed.v1'
       payment.refunded.v1:
         $ref: '#/components/messages/payment.refunded.v1'
+      subscription.paid.v1:
+        $ref: '#/components/messages/subscription.paid.v1'
     bindings:
       amqp:
         is: routingKey
@@ -136,6 +138,24 @@ operations:
       - $ref: '#/channels/events/messages/payment.succeeded.v1'
       - $ref: '#/channels/events/messages/payment.failed.v1'
       - $ref: '#/channels/events/messages/payment.refunded.v1'
+  paymentServiceSends:
+    action: send
+    x-service: payment-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/payment.succeeded.v1'
+      - $ref: '#/channels/events/messages/payment.failed.v1'
+      - $ref: '#/channels/events/messages/payment.refunded.v1'
+      - $ref: '#/channels/events/messages/subscription.paid.v1'
+  paymentServiceReceives:
+    action: receive
+    x-service: payment-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/order.placed.v1'
+      - $ref: '#/channels/events/messages/order.cancelled.v1'
 
 components:
   messages:
@@ -654,6 +674,35 @@ components:
             data:
               orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
               amount: 43.50
+    subscription.paid.v1:
+      name: subscription.paid.v1
+      title: A store subscription was paid
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: subscription.paid.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/SubscriptionPaidData'
+      examples:
+        - name: subscriptionPaid
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f87
+            type: subscription.paid.v1
+            source: payment-service
+            subject: subscription/01937b3c-7d2e-7c3a-9a1f-000000000020
+            time: '2026-12-01T03:40:00Z'
+            version: 1
+            data:
+              paymentId: 01937b3c-7d2e-7c3a-9a1f-000000000020
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
+              plan: STANDARD
+              periodStart: '2026-12-01T03:40:00Z'
+              periodEnd: '2026-12-31T03:40:00Z'
+              amount: 12.00
 
   schemas:
     EventEnvelope:
@@ -995,3 +1044,23 @@ components:
           type: number
         reason:
           type: string
+    SubscriptionPaidData:
+      type: object
+      required: [paymentId, storeId, plan, periodStart, periodEnd, amount]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        plan:
+          type: string
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        amount:
+          type: number

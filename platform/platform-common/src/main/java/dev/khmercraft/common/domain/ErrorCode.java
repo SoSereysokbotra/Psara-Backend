@@ -8,6 +8,8 @@ public enum ErrorCode {
     CANNOT_EDIT(400),
     SHIFT_ALREADY_OPEN(400),
     PAYMENT_REQUIRED(400),
+    ALREADY_PAID(400),
+    SIGNATURE_INVALID(400),
     /** Change-password with a wrong current password (spec §20.1); added by P1-T9. */
     WRONG_PASSWORD(400),
     INVALID_CREDENTIALS(401),
