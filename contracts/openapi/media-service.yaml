@@ -1,0 +1,220 @@
+openapi: 3.1.0
+info:
+  title: Psara Media Service
+  description: "Presigned S3/MinIO uploads, image validation, EXIF stripping, and\
+    \ variants."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/media/{id}/complete:
+    post:
+      tags:
+      - Media
+      summary: "Validate uploaded object, strip EXIF, generate variants, and mark\
+        \ READY"
+      operationId: complete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaEnvelope"
+      security:
+      - bearerAuth: []
+  /api/media/presign:
+    post:
+      tags:
+      - Media
+      summary: Create a presigned S3/MinIO upload URL
+      operationId: presign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PresignRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PresignResult"
+      security:
+      - bearerAuth: []
+  /api/media/{id}:
+    get:
+      tags:
+      - Media
+      summary: Get media metadata and variant URLs
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaEnvelope"
+    delete:
+      tags:
+      - Media
+      summary: Delete media asset (409 MEDIA_IN_USE if referenced)
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    MediaEnvelope:
+      type: object
+      properties:
+        media:
+          $ref: "#/components/schemas/MediaResponse"
+    MediaResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - IMAGE
+          - DOCUMENT
+        status:
+          type: string
+          enum:
+          - PENDING
+          - READY
+          - FAILED
+          - DELETED
+        contentType:
+          type: string
+        byteSize:
+          type: integer
+          format: int64
+        width:
+          type: integer
+          format: int32
+        height:
+          type: integer
+          format: int32
+        url:
+          type: string
+        variants:
+          type: object
+          additionalProperties:
+            type: string
+    PresignRequest:
+      type: object
+      properties:
+        filename:
+          type: string
+          maxLength: 255
+          minLength: 0
+        contentType:
+          type: string
+          maxLength: 100
+          minLength: 0
+        byteSize:
+          type: integer
+          format: int64
+          minimum: 1
+        kind:
+          type: string
+          enum:
+          - IMAGE
+          - DOCUMENT
+    PresignResult:
+      type: object
+      properties:
+        mediaId:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

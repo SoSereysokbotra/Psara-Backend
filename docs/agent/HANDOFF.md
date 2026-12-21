@@ -1,25 +1,16 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S068 · 2026-12-21 · Agent: Antigravity · Branch: `feat/p6-payment-service` (uncommitted)
+> **Session:** S068 · 2026-12-21 · Agent: Antigravity · Branch: `feat/p7-media-service` (uncommitted)
 
 ## 1. Phase state
 
-- **Current phase:** P6 — Payments and subscriptions (`payment-service`), `IN_PROGRESS` (90% — `P6-T1`…`P6-T17`, `PAY-1`…`PAY-10`, PayWay signer/adapter, idempotent settlement, refunds, subscriptions, expiry & daily reconciliation, and OpenAPI/AsyncAPI contracts implemented and verified green on `feat/p6-payment-service`).
+- **Current phase:** P7 — Store writes and media (`media-service` complete; `catalog-service` and `store-service` write paths remaining).
 - **Last completed work:**
-  - Phase P5 (`order-service` + `catalog-service` stock reservation) squash-merged to `main` (`eca5d21`) and pushed to `origin/main`.
-  - Phase P6 (`services/payment-service`) implemented on `feat/p6-payment-service`.
-- **Next exact action:** wait for owner approval to commit, squash-merge `feat/p6-payment-service` into `main`, and push; then start **Phase P7 (`media-service`, store/catalog writes)** (while G3 remains open for 7-day sandbox reconciliation).
+  - Phase P6 (`payment-service`) squash-merged to `main` (`0026edc`) and pushed to `origin/main`.
+  - `services/media-service` (`P7-T1`–`P7-T4`): S3/MinIO SigV4 presigned uploads, magic-byte & filename security validation, EXIF stripping, `thumb`/`card`/`full` variant generation, `MEDIA_IN_USE` delete guard, `/internal/media/from-data-uri`, `media.ready.v1` outbox event, and `contracts/openapi/media-service.yaml`.
+- **Next exact action:** either commit/squash-merge `feat/p7-media-service` to `main` (if owner prefers one service per commit) and then implement `P7-T5`–`P7-T10` (`catalog-service` writes) and `P7-T11`–`P7-T14` (`store-service` writes), or continue directly on `feat/p7-media-service`.
 
 ## 2. Verification status
 
-- `.\mvnw.cmd -pl services/payment-service -am verify` — exit 0, **BUILD SUCCESS** (unit tests + 5 ITs across `PaymentSchemaIT`, `PaymentFlowIT`, `SubscriptionFlowIT`, `OpenApiContractIT`; JaCoCo coverage checks met; Checkstyle 0; SpotBugs 0).
-- `scripts/ci/verify-contracts.sh main HEAD` — run after OpenAPI re-export.
-- `git diff --check` — clean.
-
-## 3. Files touched
-
-- `pom.xml` — added `services/payment-service` module.
-- `platform/platform-common/` — added `ALREADY_PAID(400)` and `SIGNATURE_INVALID(400)` to `ErrorCode.java` and `ErrorEnvelopeTest.java`.
-- `services/payment-service/` — full `payment-service` module (`V2__payment_schema.sql`, PayWay adapter, domain, repo, service, event, api, config, and unit/integration tests).
-- `contracts/openapi/payment-service.yaml` & `contracts/asyncapi/khmercraft-events.yaml`.
-- `docs/phases/PHASE-P6.md`, `docs/agent/{PROGRESS,SESSION_LOG,HANDOFF}.md`.
+- `.\mvnw.cmd -pl services/media-service -am verify` — exit 0, **BUILD SUCCESS** (unit tests + 3 ITs: `MediaSchemaIT`, `MediaFlowIT`, `OpenApiContractIT`; `platform-test` `EventContractTest` 14/14; JaCoCo coverage checks met; Checkstyle 0; SpotBugs 0).
+- `scripts/ci/verify-contracts.sh main HEAD` — exit 0 (`contracts/openapi/media-service.yaml` valid).

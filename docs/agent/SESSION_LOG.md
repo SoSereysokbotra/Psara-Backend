@@ -13,6 +13,9 @@
 
 **Verification:**
 - `.\mvnw.cmd -pl services/payment-service -am verify` — exit 0, BUILD SUCCESS (unit tests + 5 ITs across `PaymentSchemaIT`, `PaymentFlowIT`, `SubscriptionFlowIT`, `OpenApiContractIT`; JaCoCo, Checkstyle 0, SpotBugs 0).
+- Squash-merged P6 to `main` (`0026edc`) and pushed to `origin/main`.
+- Branched `feat/p7-media-service` and implemented `services/media-service` (`P7-T1`–`P7-T4`): `V2__media_schema.sql`, `S3StorageClient` (SigV4), `ImageProcessor` (magic-byte + SVG/double-ext rejection, EXIF strip, `thumb`/`card`/`full`), `MediaService`, `MediaController`, `InternalMediaController`, `contracts/openapi/media-service.yaml`, `media.ready.v1` in `contracts/asyncapi/khmercraft-events.yaml`.
+- `.\mvnw.cmd -pl services/media-service -am verify` + `scripts/ci/verify-contracts.sh main HEAD` — exit 0, BUILD SUCCESS.
 
 ---
 

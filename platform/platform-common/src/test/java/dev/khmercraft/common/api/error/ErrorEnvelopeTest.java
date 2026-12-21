@@ -176,7 +176,7 @@ class ErrorEnvelopeTest {
                 ErrorCode.ILLEGAL_TRANSITION, ErrorCode.ALREADY_IN_STATUS, ErrorCode.ALREADY_REVIEWED,
                 ErrorCode.ORDER_NOT_DELIVERED, ErrorCode.PRODUCT_IN_OPEN_ORDERS, ErrorCode.SLUG_TAKEN,
                 ErrorCode.EMAIL_IN_USE, ErrorCode.ALREADY_REPLIED, ErrorCode.ORDER_NOT_PAYABLE,
-                ErrorCode.CASE_CLOSED, ErrorCode.MEDIA_IN_USE, ErrorCode.ADDRESS_LIMIT);
+                ErrorCode.CASE_CLOSED, ErrorCode.MEDIA_IN_USE, ErrorCode.UPLOAD_NOT_FOUND, ErrorCode.ADDRESS_LIMIT);
         addStatuses(statuses, 413, ErrorCode.FILE_TOO_LARGE);
         addStatuses(statuses, 415, ErrorCode.UNSUPPORTED_MEDIA_TYPE);
         addStatuses(statuses, 422, ErrorCode.VALIDATION_ERROR);

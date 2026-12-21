@@ -55,6 +55,8 @@ channels:
         $ref: '#/components/messages/payment.refunded.v1'
       subscription.paid.v1:
         $ref: '#/components/messages/subscription.paid.v1'
+      media.ready.v1:
+        $ref: '#/components/messages/media.ready.v1'
     bindings:
       amqp:
         is: routingKey
@@ -156,6 +158,13 @@ operations:
     messages:
       - $ref: '#/channels/events/messages/order.placed.v1'
       - $ref: '#/channels/events/messages/order.cancelled.v1'
+  mediaServiceSends:
+    action: send
+    x-service: media-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/media.ready.v1'
 
 components:
   messages:
@@ -703,6 +712,36 @@ components:
               periodStart: '2026-12-01T03:40:00Z'
               periodEnd: '2026-12-31T03:40:00Z'
               amount: 12.00
+    media.ready.v1:
+      name: media.ready.v1
+      title: A media asset is ready
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: media.ready.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/MediaReadyData'
+      examples:
+        - name: mediaReady
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f88
+            type: media.ready.v1
+            source: media-service
+            subject: media/01937b3c-7d2e-7c3a-9a1f-000000000030
+            time: '2026-12-01T03:45:00Z'
+            version: 1
+            data:
+              mediaId: 01937b3c-7d2e-7c3a-9a1f-000000000030
+              ownerId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              url: https://cdn.khmercraft.com/media/01937b3c-7d2e-7c3a-9a1f-000000000030/full.png
+              variants:
+                thumb: https://cdn.khmercraft.com/media/01937b3c-7d2e-7c3a-9a1f-000000000030/thumb.png
+                card: https://cdn.khmercraft.com/media/01937b3c-7d2e-7c3a-9a1f-000000000030/card.png
+                full: https://cdn.khmercraft.com/media/01937b3c-7d2e-7c3a-9a1f-000000000030/full.png
 
   schemas:
     EventEnvelope:
@@ -1044,6 +1083,22 @@ components:
           type: number
         reason:
           type: string
+    MediaReadyData:
+      type: object
+      required: [mediaId, ownerId, url, variants]
+      properties:
+        mediaId:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        url:
+          type: string
+        variants:
+          type: object
+          additionalProperties:
+            type: string
     SubscriptionPaidData:
       type: object
       required: [paymentId, storeId, plan, periodStart, periodEnd, amount]
@@ -1064,3 +1119,19 @@ components:
           format: date-time
         amount:
           type: number
+    MediaReadyData:
+      type: object
+      required: [mediaId, ownerId, url, variants]
+      properties:
+        mediaId:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        url:
+          type: string
+        variants:
+          type: object
+          additionalProperties:
+            type: string

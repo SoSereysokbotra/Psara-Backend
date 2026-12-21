@@ -1,0 +1,82 @@
+server:
+  port: ${PORT:8089}
+  shutdown: graceful
+
+spring:
+  application:
+    name: media-service
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DB_MEDIA_URL}
+    username: ${DB_MEDIA_USER}
+    password: ${DB_MEDIA_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      connection-init-sql: SET search_path TO media, public
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/platform,classpath:db/migration
+    schemas: media
+    default-schema: media
+    create-schemas: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  tracing:
+    propagation:
+      type: W3C
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+khmercraft:
+  media:
+    s3-endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    s3-bucket: ${S3_BUCKET:khmercraft-media}
+    s3-region: ${S3_REGION:ap-southeast-1}
+    s3-access-key: ${S3_ACCESS_KEY:khmercraft}
+    s3-secret-key: ${S3_SECRET_KEY:khmercraft-local-only}
+    cdn-base-url: ${MEDIA_CDN_BASE_URL:http://localhost:9000/khmercraft-media}
+  platform:
+    messaging:
+      exchange: kc.events
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}
