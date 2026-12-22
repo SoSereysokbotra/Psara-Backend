@@ -1,0 +1,550 @@
+openapi: 3.1.0
+info:
+  title: Psara Notification Service
+  description: "In-app notifications, their SSE stream and the legacy seller feed\
+    \ (§5.10, §20.16, feature 74). Email is sent from events and has no public endpoint."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/v1/notifications/read-all:
+    post:
+      tags:
+      - Notifications
+      summary: Mark all read
+      description: Marks every unread notification of the caller read and answers
+        how many changed. POST per §20.16 (Q-116).
+      operationId: markAllRead
+      responses:
+        "200":
+          description: "{updated: n}"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security:
+      - bearerAuth: []
+  /api/notifications/read-all:
+    post:
+      tags:
+      - Notifications
+      summary: Mark all read
+      description: Marks every unread notification of the caller read and answers
+        how many changed. POST per §20.16 (Q-116).
+      operationId: markAllRead_1
+      responses:
+        "200":
+          description: "{updated: n}"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security:
+      - bearerAuth: []
+  /api/notifications/{id}/read:
+    patch:
+      tags:
+      - Notifications
+      summary: Mark one read
+      description: "Idempotent: the first read time stays (NOTIF-3). Errors: 404 NOT_FOUND."
+      operationId: markRead
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+      security:
+      - bearerAuth: []
+  /api/v1/notifications/{id}/read:
+    patch:
+      tags:
+      - Notifications
+      summary: Mark one read
+      description: "Idempotent: the first read time stays (NOTIF-3). Errors: 404 NOT_FOUND."
+      operationId: markRead_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/notifications/id/read
+                    code: NOT_FOUND
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/notifications:
+    get:
+      tags:
+      - Seller notifications
+      summary: A store's notification feed
+      description: "The 20 newest of the caller's notifications about the store, as\
+        \ a bare array of {id,type,icon,title,message,date,read}. Errors: 404 STORE_NOT_FOUND,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: feed
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeedItem"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/notifications
+                    code: STORE_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/notifications
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/notifications:
+    get:
+      tags:
+      - Seller notifications
+      summary: A store's notification feed
+      description: "The 20 newest of the caller's notifications about the store, as\
+        \ a bare array of {id,type,icon,title,message,date,read}. Errors: 404 STORE_NOT_FOUND,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: feed_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeedItem"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/notifications/stream:
+    get:
+      tags:
+      - Notifications
+      summary: Live notifications
+      description: "A server-sent event stream: each new notification is an event\
+        \ named notification whose id is the notification id and whose data is the\
+        \ notification. A comment line keeps it open every 25 s. Last-Event-ID resumes\
+        \ after that notification without duplicates (Q-114). A client that cannot\
+        \ stream polls the list every 60 s. Errors: 429 RATE_LIMITED."
+      operationId: stream
+      parameters:
+      - name: Last-Event-ID
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/SseEmitter"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    type: https://khmercraft.com/errors/rate-limited
+                    title: Too Many Requests
+                    status: 429
+                    detail: Rate limited
+                    instance: /api/v1/notifications/stream
+                    code: RATE_LIMITED
+      security:
+      - bearerAuth: []
+  /api/notifications/stream:
+    get:
+      tags:
+      - Notifications
+      summary: Live notifications
+      description: "A server-sent event stream: each new notification is an event\
+        \ named notification whose id is the notification id and whose data is the\
+        \ notification. A comment line keeps it open every 25 s. Last-Event-ID resumes\
+        \ after that notification without duplicates (Q-114). A client that cannot\
+        \ stream polls the list every 60 s. Errors: 429 RATE_LIMITED."
+      operationId: stream_1
+      parameters:
+      - name: Last-Event-ID
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/SseEmitter"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                RATE_LIMITED:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Rate limited
+      security:
+      - bearerAuth: []
+  /api/notifications:
+    get:
+      tags:
+      - Notifications
+      summary: My notifications
+      description: "Newest first. page is 1-based; limit defaults to 20, at most 100;\
+        \ unreadOnly=true lists unread ones only and total counts them. Errors: 422\
+        \ VALIDATION_ERROR."
+      operationId: list
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: unreadOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPage"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/v1/notifications:
+    get:
+      tags:
+      - Notifications
+      summary: My notifications
+      description: "Newest first. page is 1-based; limit defaults to 20, at most 100;\
+        \ unreadOnly=true lists unread ones only and total counts them. Errors: 422\
+        \ VALIDATION_ERROR."
+      operationId: list_1
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: unreadOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPage"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/notifications
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    FeedItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        icon:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        date:
+          type: string
+          format: date-time
+        read:
+          type: boolean
+    SseEmitter:
+      type: object
+      properties:
+        timeout:
+          type: integer
+          format: int64
+    NotificationPage:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationView"
+        unreadCount:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int64
+    NotificationView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        data:
+          type: object
+          additionalProperties:
+            type: object
+        readAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

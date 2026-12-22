@@ -64,7 +64,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Owns:** `users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_codes`, `oauth_accounts`, `user_addresses`, `wishlist_items`.
 
 **Endpoints:** spec §20.1 (15, on both `/auth` and `/api/auth`), §20.16 (profile PATCH, addresses, wishlist), §20.13 (`GET /api/admin/users`, `PATCH /api/admin/users/{id}/status`).
-**Internal:** `GET /internal/users/{id}`, `POST /internal/users/batch`.
+**Internal:** `GET /internal/users/{id}` (built S074: `{id,name,email,phone,role,status}`, service token only; used by notification-service), `POST /internal/users/batch` (not built yet).
 
 **Publishes:** `user.registered.v1`, `user.verified.v1`, `user.password.changed.v1`, `user.suspended.v1`, `user.profile.updated.v1`. **Consumes:** none required.
 
@@ -276,18 +276,20 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 ### 3.14 `notification-service` — notifications
 
-**Responsibility:** transactional email (Thymeleaf, 14 template codes, spec §21.7), in-app notifications, SSE stream, delivery logs, preference handling.
+**Responsibility:** transactional email (Thymeleaf, 14 template codes, spec §21.7), in-app notifications, SSE stream, delivery logs. Preferences are not built: no endpoint is specified (Q-115).
 
-**Owns:** `notifications`, `email_templates`, `email_logs`, `notification_preferences`.
+**Owns:** `notifications`, `email_templates`, `email_logs`, `notification_dispatches` (the email and recipient-lookup queue, Q-112) and three local lookups filled from events: `notification_store_owners`, `notification_orders`, `notification_support_cases`. `notification_preferences` is not created (Q-10, Q-115).
 
-**Endpoints:** spec §20.16 (list, read, read-all, SSE stream).
-**Internal:** `POST /internal/emails`, `POST /internal/notifications`.
+**Endpoints:** spec §20.16, each on `/api/notifications` and `/api/v1/notifications` with the same shape (Q-116): `GET` (paged list, `unreadOnly`), `PATCH /{id}/read`, `POST /read-all`, `GET /stream` (SSE, Q-114); and the legacy seller feed `GET /api/sellers/my-stores/{storeId}/notifications` (+ `/api/v1`). Every route needs a signed-in caller and shows only their own notifications (A-7).
+**Internal:** none built (`POST /internal/emails` and `POST /internal/notifications` have no caller yet; email is requested by events).
 
-**Publishes:** `notification.created.v1`. **Consumes:** `email.requested.v1` and most domain events.
+**Publishes:** `notification.created.v1`. **Consumes:** `email.requested.v1` (queue `notification.email-requested`) and 20 domain event types (queue `notification.domain-events`, rules in Q-113): `order.*`, `payment.*`, `review.replied`, `store.created/updated/approved/rejected`, `payout.created/paid`, `subscription.paid`, `slide.approved/rejected`, `support.*`.
 
-**Invariants:** idempotent by `(eventId, templateCode)`; critical transactional email bypasses marketing preferences; failures retry then DLQ; the producing transaction is never blocked.
+**Calls:** auth-service `GET /internal/users/{id}` (name and address for an email) and store-service `GET /internal/stores/{id}` (an owner not yet known), only from the dispatcher, never in the consumer transaction (A-6). Port 8083 locally.
 
-**Phase:** P1 (verification/reset templates), P12 (in-app + remaining templates).
+**Invariants:** one notification per event and user (unique `(source_event_id, user_id)`, NOTIF-2); one email per event and recipient; read marks are idempotent and keep the first `readAt` (NOTIF-3); an email failure never blocks or undoes the in-app row, is logged in `email_logs`, retried with back-off and closed `FAILED` after 5 attempts (NOTIF-4, Q-112); the producing transaction is never blocked.
+
+**Phase:** P1 (verification/reset templates), P12 (in-app, SSE and the other 12 templates).
 
 ---
 

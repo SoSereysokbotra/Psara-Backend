@@ -43,13 +43,13 @@ Status machine: `OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED
 
 ## 3. Tasks
 
-| ID | Task | Status (S073) |
+| ID | Task | Status (S073–S074) |
 |---|---|---|
 | P12-T1 | `support-service`: migrations, case/message model, numbering, status machine, ownership `404` | DONE (S073) — `V2__support_schema.sql` (§6.2 + §21.1, case-number sequence); `SupportStatusPolicy` (100% branch rule), `CaseNumbers`; store ownership `404` (A-7) |
 | P12-T2 | Buyer and admin case endpoints; reply notifications both directions; dispute resolution saga to refund | PARTIAL (S073) — buyer `POST /api/support-cases`, admin queue, `PATCH` and reply (§5.11); events for both reply directions (notification consumes them in P12-T3). **Not done:** dispute saga to refund: no dispute endpoint is specified, so no `disputes` tables (Q-10, Q-111) |
-| P12-T3 | `notification-service`: consume events → in-app rows + email; templates for all 14 codes; `email_logs` | NOT STARTED |
-| P12-T4 | SSE stream with heartbeat + polling fallback; read/read-all idempotent | NOT STARTED |
-| P12-T5 | Preferences respected; critical email bypasses them | NOT STARTED |
+| P12-T3 | `notification-service`: consume events → in-app rows + email; templates for all 14 codes; `email_logs` | DONE (S074) — `V4__notification_inbox.sql` (12 templates, dispatch queue, local lookups); 20 event types → `NotificationRules` (Q-113); email through `NotificationDispatcher` with retries and a `FAILED` dead letter (Q-112); `notification.created.v1`; auth `GET /internal/users/{id}` |
+| P12-T4 | SSE stream with heartbeat + polling fallback; read/read-all idempotent | DONE (S074) — list, read, read-all (§20.16), SSE with `Last-Event-ID` resume and heartbeat catch-up (Q-114), legacy seller feed (Q-116) |
+| P12-T5 | Preferences respected; critical email bypasses them | NOT BUILT (S074) — no preferences endpoint is specified, so no table (Q-10, Q-115) |
 | P12-T6 | `analytics-service`: dims + `fact_sales`, idempotent on `order_line_id` | NOT STARTED |
 | P12-T7 | Event consumers for order/payment/review/product/user/pos with replay safety | NOT STARTED |
 | P12-T8 | Daily rollups rebuild per affected day; late refund corrects history | NOT STARTED |
@@ -59,7 +59,7 @@ Status machine: `OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED
 | P12-T12 | `admin-service`: overview (60 s cache), sellers list with metrics, settings read/update | NOT STARTED |
 | P12-T13 | Admin command delegation (no cross-schema writes) + `admin_audit_log` in-transaction | NOT STARTED |
 | P12-T14 | Analytics backfill from migrated history (P5/P6/P9 data) | NOT STARTED |
-| P12-T15 | OpenAPI exports for all five services + fixtures | PARTIAL (S073) — `contracts/openapi/support-service.yaml` |
+| P12-T15 | OpenAPI exports for all five services + fixtures | PARTIAL (S073–S074) — `contracts/openapi/support-service.yaml`, `notification-service.yaml`; fixture `contracts/fixtures/internal/user-response.json` |
 
 Not a numbered task but needed for cut-over, as in P8–P11: the legacy support ETL (`LegacySupportMigration`, profile `migration`, collection `supportcases`) is built and tested (`LegacySupportMigrationIT`) but not yet run on the production copy.
 
@@ -85,7 +85,7 @@ P6, P8, P9, P10, P11 gates. All domain events flowing. Object storage for report
 
 ## 6. Exit gate (G5)
 
-- [ ] `SUPPORT-*`, `NOTIF-*`, `ANA-*`, `ADMIN-*` green. *(S073: `SUPPORT-1`–`SUPPORT-4` green in `SupportFlowIT` and `SupportStatusPolicyTest`, with `STORE-13`/`STORE-14`.)*
+- [ ] `SUPPORT-*`, `NOTIF-*`, `ANA-*`, `ADMIN-*` green. *(S073: `SUPPORT-1`–`SUPPORT-4` green in `SupportFlowIT` and `SupportStatusPolicyTest`, with `STORE-13`/`STORE-14`. S074: `NOTIF-1`–`NOTIF-4` green in `NotificationFlowIT`.)*
 - [ ] An admin completes a real operating day without the legacy app: approve a seller, suspend a user, unpublish a product, review a slide, create a payout, change settings, read a report — every action audited.
 - [ ] Every one of the 14 email templates sent successfully at least once (Mailpit evidence).
 - [ ] Analytics backfill reconciles to source counts and money totals.

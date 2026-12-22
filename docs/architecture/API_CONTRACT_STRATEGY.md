@@ -155,6 +155,10 @@ These look like bugs. They are the contract. Changing them silently breaks the c
 | Support case list (P12) | `GET …/support-cases` on the legacy path is a bare **array** of every case with its `messages`, newest activity first; `status`, `page`, `limit` apply only when given. `/api/v1` answers a page | §20.11, Q-107 |
 | Support reply (P12) | the legacy path accepts `{text}` (the legacy client) as well as `{message}` and answers **`200`**; `/api/v1` answers `201`. A seller's reply sets `IN_PROGRESS`, as legacy did | Q-107, Q-109 |
 | Support case numbers (P12) | `CASE-YYYY-NNNN`; a foreign or unknown case is `404 NOT_FOUND` (the legacy code), a foreign store `404 STORE_NOT_FOUND`; message names are "Store Owner"/"Psara Support"/"Customer" until auth has a user lookup | STORE-13, Q-110, Q-111 |
+| Notification list (P12) | `GET /api/notifications` and `/api/v1/notifications` answer the same `{notifications[],unreadCount,total,page,limit,totalPages}` (page 1-based, limit 20, at most 100; below 1 → `422`); `unreadOnly=true` filters and `total` counts the filter | §20.16, Q-116 |
+| Notification read marks (P12) | `PATCH …/{id}/read` → `{read:true}`, idempotent, keeps the first `readAt`; another user's or an unknown id `404 NOT_FOUND`. Read-all is **`POST`** (§20.16; §5.10 said `PATCH`) → `{updated:n}` | NOTIF-3, Q-116 |
+| Notification stream (P12) | `GET …/stream`, `text/event-stream`: events named `notification` with `id` = notification id and `data` = the list item, a comment line every 25 s; `Last-Event-ID` resumes without repeats; a full instance answers `429 RATE_LIMITED` and the client polls every 60 s | §20.16, Q-114 |
+| Seller notification feed (P12) | `GET /api/sellers/my-stores/{storeId}/notifications` (+ `/api/v1`) is a bare array of the 20 newest `{id,type,icon,title,message,date,read}` about the store; a store the caller does not own `404 STORE_NOT_FOUND` | §5.10, Q-116 |
 
 Recording a change to any of these requires an ADR and a frontend coordination note.
 

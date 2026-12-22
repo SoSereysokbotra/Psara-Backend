@@ -96,6 +96,25 @@ public class EmailDeliveryService {
         }
     }
 
+    /**
+     * The dispatcher's send (P12, NOTIF-4): like {@link #deliver}, but outside any transaction, so the
+     * {@code email_logs} row is written for a failure too before the failure is rethrown for a retry.
+     */
+    public void deliverAndLog(String templateCode, String to, String locale, Map<String, Object> variables) {
+        EmailTemplate template = loadTemplate(templateCode, locale);
+        RenderedEmail email = render(template, to, normalisedVariables(variables));
+        String providerId;
+        try {
+            providerId = mailSender.send(email);
+        } catch (RuntimeException ex) {
+            log.warn("email send failed template={} error={}", templateCode, ex.toString());
+            String error = ex.toString();
+            writeLog(to, templateCode, STATUS_FAILED, null, error.length() <= 1024 ? error : error.substring(0, 1024));
+            throw ex;
+        }
+        writeLog(to, templateCode, STATUS_SENT, providerId, null);
+    }
+
     private EmailTemplate loadTemplate(String code, String locale) {
         Optional<EmailTemplate> found = find(code, locale);
         if (found.isEmpty() && !FALLBACK_LOCALE.equals(locale)) {

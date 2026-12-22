@@ -1,5 +1,25 @@
 # Session Log
 
+## S074 — 2026-12-22 — P12 notification-service — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md` (S073), `ISSUES.md`, spec §5.10, §6.2 (notification DDL), §20.16, §20.17, §21.7 (template codes), §22.2 (NOTIF-1…4), Appendix A, AsyncAPI `khmercraft-events.yaml`, `SERVICE_CATALOG.md`, `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `SECURITY_ARCHITECTURE.md`, `open-questions.md` (Q-10, Q-110), store-service `AuthClient`.
+
+**Scope:** the owner asked to "proceed to notification-service" after `feat/p12-support-service` merged (`18ca11c`, CI green, run 51012126332). Second P12 service, under the same `ISS-023` exception; P12-T3, P12-T4, P12-T5.
+
+**Work done (`feat/p12-notification-service`):**
+- notification-service: `V4__notification_inbox.sql` (§6.2 `notifications` + `source_event_id`, dispatch queue, three local lookups, the 12 remaining §21.7 templates); `NotificationRules` (20 event types → recipients, titles, templates; Q-113); `NotificationIntake` (consumer transaction, no remote call), `NotificationDispatcher` (owner and address lookups, email, retries, `FAILED` dead letter; Q-112), `Inbox` (+ `notification.created.v1` through the outbox), `NotificationStream` (SSE hub, `Last-Event-ID`, heartbeat catch-up, caps; Q-114), `NotificationQueries`; `DomainEventConsumer` on queue `notification.domain-events`; controllers for list, read, read-all, stream and the legacy seller feed, each with its `/api/v1` alias (Q-116); security, exception handler, internal clients with 2 s timeouts.
+- auth-service: `GET /internal/users/{id}` (§20.17, service token only), `UserDirectory`, `InternalUserIT`; fixture `contracts/fixtures/internal/user-response.json`.
+- Contracts: `contracts/openapi/notification-service.yaml` (new); AsyncAPI `notification.created.v1` + `notificationServiceSends`, the 20 types added to `notificationServiceReceives`.
+- Docs: `open-questions.md` (Q-112…Q-116; Q-10, Q-110 notes), `BUGS.md` BUG-043 (store-service calls an auth route that does not exist), `ISSUES.md` ISS-024 (`order.placed.v1` lacks the store), `DATA_MODEL.md`, `SERVICE_CATALOG.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `TRACEABILITY.md` (73, 74), `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:**
+- `.\mvnw.cmd -B -o -pl services/notification-service,services/auth-service verify` — exit 0, BUILD SUCCESS, 6:47 min. notification-service: 38 unit (`FeedCategoryTest` 11, `NotificationRulesTest` 14, `NotificationArchitectureTest` 3, `NotificationDispatcherTest` 1, `NotificationStreamTest` 1, plus the P1 tests 8) + 28 IT (`NotificationFlowIT` 18, `EmailRequestedConsumerIT` 9, `OpenApiContractIT` 1). auth-service: 32 unit + 167 IT incl. `InternalUserIT` 2. 0 failures; JaCoCo met, Checkstyle 0, SpotBugs 0 in both.
+- `NotificationFlowIT` first run: 17 of 18 green; the event-contract test failed because the test helper mistook the outbox data (which has its own `type` field) for an envelope. Fixed in the test before commit.
+- `npx @redocly/cli@2.87.0 lint contracts/openapi/notification-service.yaml` — valid, 1 warning (license; two missing-4xx warnings on read-all fixed by declaring `401`). `npx @asyncapi/cli@6.2.2 validate` — valid (1 info).
+- Not run: full reactor `clean verify` (CI on the pushed commit is the full check); Mailpit evidence for the 14 templates (G5).
+
+**State on exit:** committed on `feat/p12-notification-service`, not merged; waiting for the owner to approve the squash-merge and push. Next P12 service: analytics-service (P12-T6–T10).
+
 ## S073 — 2026-12-22 — P12 support-service — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md`, `ISSUES.md`, spec §5.11, §6.2 (support DDL), §19.3 (support enums, BR-56), §20.11, §21.1 (support `ALTER`), §22.2 (SUPPORT-1…4, STORE-13/14), Appendix A support events, legacy `SupportCase.ts`, `sellers.service.ts`/`sellers.controller.ts`/`sellers.routes.ts` support handlers and the web client's `seller.service.ts` (read-only), `SERVICE_CATALOG.md`, `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `open-questions.md` (Q-10).

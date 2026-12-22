@@ -92,6 +92,9 @@ khmercraft:
       private-key: ${JWT_SECRET}
       access-ttl: ${JWT_EXPIRES_IN_SECONDS:900}s
       refresh-ttl: ${REFRESH_TOKEN_EXPIRES_IN_DAYS:7}d
+    # ADR-0025: other services call /internal/users/{id} (§20.17) with a service token.
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}
     # BR-55 / Appendix B RESET_TOKEN_EXPIRES_IN_MINUTES: reset links are valid 30 minutes.
     reset-token-ttl: ${RESET_TOKEN_EXPIRES_IN_MINUTES:30}m
     login:

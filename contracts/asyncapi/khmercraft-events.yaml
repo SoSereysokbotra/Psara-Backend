@@ -103,6 +103,8 @@ channels:
         $ref: '#/components/messages/support.message.added.v1'
       support.case.resolved.v1:
         $ref: '#/components/messages/support.case.resolved.v1'
+      notification.created.v1:
+        $ref: '#/components/messages/notification.created.v1'
     bindings:
       amqp:
         is: routingKey
@@ -139,6 +141,26 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/email.requested.v1'
+      - $ref: '#/channels/events/messages/order.cancelled.v1'
+      - $ref: '#/channels/events/messages/order.delivered.v1'
+      - $ref: '#/channels/events/messages/order.placed.v1'
+      - $ref: '#/channels/events/messages/order.status.changed.v1'
+      - $ref: '#/channels/events/messages/payment.failed.v1'
+      - $ref: '#/channels/events/messages/payment.refunded.v1'
+      - $ref: '#/channels/events/messages/payment.succeeded.v1'
+      - $ref: '#/channels/events/messages/payout.created.v1'
+      - $ref: '#/channels/events/messages/payout.paid.v1'
+      - $ref: '#/channels/events/messages/review.replied.v1'
+      - $ref: '#/channels/events/messages/slide.approved.v1'
+      - $ref: '#/channels/events/messages/slide.rejected.v1'
+      - $ref: '#/channels/events/messages/store.approved.v1'
+      - $ref: '#/channels/events/messages/store.created.v1'
+      - $ref: '#/channels/events/messages/store.rejected.v1'
+      - $ref: '#/channels/events/messages/store.updated.v1'
+      - $ref: '#/channels/events/messages/subscription.paid.v1'
+      - $ref: '#/channels/events/messages/support.case.opened.v1'
+      - $ref: '#/channels/events/messages/support.case.resolved.v1'
+      - $ref: '#/channels/events/messages/support.message.added.v1'
   catalogServiceSends:
     action: send
     x-service: catalog-service
@@ -291,6 +313,13 @@ operations:
       - $ref: '#/channels/events/messages/support.case.opened.v1'
       - $ref: '#/channels/events/messages/support.message.added.v1'
       - $ref: '#/channels/events/messages/support.case.resolved.v1'
+  notificationServiceSends:
+    action: send
+    x-service: notification-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/notification.created.v1'
 
 components:
   messages:
@@ -1484,7 +1513,7 @@ components:
     support.case.opened.v1:
       name: support.case.opened.v1
       title: A support case was opened
-      summary: Published by support-service (P12) when a seller or a buyer opens a case. buyerId is present only on a buyer's case. No service consumes it yet.
+      summary: Published by support-service (P12) when a seller or a buyer opens a case. buyerId is present only on a buyer's case. notification-service turns it into notifications (P12).
       payload:
         allOf:
           - $ref: '#/components/schemas/EventEnvelope'
@@ -1514,7 +1543,7 @@ components:
     support.message.added.v1:
       name: support.message.added.v1
       title: A reply was added to a support case
-      summary: Published by support-service (P12) for every reply after the opening message. preview is the first 120 characters. No service consumes it yet.
+      summary: Published by support-service (P12) for every reply after the opening message. preview is the first 120 characters. notification-service turns it into notifications (P12).
       payload:
         allOf:
           - $ref: '#/components/schemas/EventEnvelope'
@@ -1542,7 +1571,7 @@ components:
     support.case.resolved.v1:
       name: support.case.resolved.v1
       title: A support case was settled
-      summary: Published by support-service (P12) when an admin first moves a case to RESOLVED or CLOSED; again only after a reopen. resolution is absent when none was given. No service consumes it yet.
+      summary: Published by support-service (P12) when an admin first moves a case to RESOLVED or CLOSED; again only after a reopen. resolution is absent when none was given. notification-service turns it into notifications (P12).
       payload:
         allOf:
           - $ref: '#/components/schemas/EventEnvelope'
@@ -1567,6 +1596,35 @@ components:
               caseId: 01937b3c-7d2e-7c3a-9a1f-0000000000c1
               resolution: A replacement was shipped.
               resolvedBy: 01937b3c-7d2e-7c3a-9a1f-0000000000a1
+    notification.created.v1:
+      name: notification.created.v1
+      title: An in-app notification was created
+      summary: Published by notification-service (P12) once per notification it writes, after the event that caused it. title is the notification's title; the body stays in notification-service. No service consumes it yet.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: notification.created.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/NotificationCreatedData'
+      examples:
+        - name: created
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fd1
+            type: notification.created.v1
+            source: notification-service
+            subject: notification/01937b3c-7d2e-7c3a-9a1f-0000000000d1
+            time: '2026-12-25T05:00:01Z'
+            idempotencyKey: notification:01937b3c-7d2e-7c3a-9a1f-0000000000d1:created
+            version: 1
+            data:
+              notificationId: 01937b3c-7d2e-7c3a-9a1f-0000000000d1
+              userId: 01937b3c-7d2e-7c3a-9a1f-0000000000b1
+              type: support.case.resolved.v1
+              title: Support case resolved
   schemas:
     EventEnvelope:
       type: object
@@ -2358,3 +2416,19 @@ components:
         resolvedBy:
           type: string
           format: uuid
+    NotificationCreatedData:
+      type: object
+      required: [notificationId, userId, type, title]
+      properties:
+        notificationId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: The event type that caused the notification.
+        title:
+          type: string
+          maxLength: 200

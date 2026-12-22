@@ -1,0 +1,8 @@
+# Tests drive the dispatcher and the stream heartbeat by hand: a cached context of one test class must not
+# work the shared queue while another class runs.
+khmercraft:
+  notification:
+    dispatch:
+      interval: 1h
+    stream:
+      heartbeat: 1h

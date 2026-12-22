@@ -2,6 +2,7 @@ package dev.khmercraft.notification.config;
 
 import dev.khmercraft.messaging.EventTopology;
 import dev.khmercraft.notification.consumer.EmailRequestedConsumer;
+import dev.khmercraft.notification.domain.NotificationRules;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -19,5 +20,11 @@ public class QueueConfiguration {
     @Bean
     Declarables emailRequestedQueue(@Value("${khmercraft.notification.email-queue:notification.email-requested}") String queue) {
         return EventTopology.consumerQueue(queue, EmailRequestedConsumer.EVENT_TYPE);
+    }
+
+    /** P12: every event that notifies someone (NotificationRules.HANDLED), on one queue and consumer group. */
+    @Bean
+    Declarables domainEventsQueue(@Value("${khmercraft.notification.events-queue:notification.domain-events}") String queue) {
+        return EventTopology.consumerQueue(queue, NotificationRules.HANDLED.stream().sorted().toArray(String[]::new));
     }
 }

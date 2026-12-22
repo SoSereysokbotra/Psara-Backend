@@ -1,9 +1,16 @@
 server:
   port: ${PORT:8083}
+  shutdown: graceful
 
 spring:
   application:
     name: notification-service
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  mvc:
+    async:
+      # SSE streams (§20.16) are long-lived; the hub completes them itself (khmercraft.notification.stream).
+      request-timeout: -1
   datasource:
     url: ${DB_NOTIFICATION_URL:jdbc:postgresql://localhost:5432/khmercraft}
     username: ${DB_NOTIFICATION_USER:svc_notification}
@@ -39,10 +46,40 @@ spring:
         transport:
           protocol: smtp
 
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  default-produces-media-type: application/json
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
 khmercraft:
   notification:
     mail:
       from: ${SMTP_FROM:no-reply@khmercraft.dev}
+    auth-service-uri: ${AUTH_SERVICE_URI:http://localhost:8082}
+    store-service-uri: ${STORE_SERVICE_URI:http://localhost:8085}
+    dispatch:
+      # Emails and recipients that need a lookup are worked off by NotificationDispatcher (Q-112).
+      interval: ${NOTIFICATION_DISPATCH_INTERVAL:5s}
+      batch-size: 20
+      max-attempts: 5
+    stream:
+      heartbeat: 25s
+      timeout: 30m
+      max-per-user: 5
+      max-connections: 2000
+  platform:
+    messaging:
+      exchange: kc.events
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}
 
 management:
   endpoints:

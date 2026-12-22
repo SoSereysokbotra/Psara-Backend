@@ -89,7 +89,7 @@ The physical schema is defined once, in the specification. Use this map to find 
 | pos | `pos_registers`, `pos_shifts` | §6.2 |
 | pos | `pos_orders`, `pos_order_lines`, `pos_cash_movements`, `pos_refunds`, `pos_refund_lines`, plus the local table `pos_khqr_settings` (Q-103). Implemented in P11 `V2__pos_schema.sql`; see "POS schema as built" below | §21.4 |
 | support | `support_cases`, `support_messages` + the §21.1 columns (`buyer_user_id`, `order_id`, `resolution`, `resolved_at`, `resolved_by`) and indexes. Implemented in P12 `V2__support_schema.sql`; see "Support schema as built" below. No `disputes`/`dispute_notes` (Q-10, Q-111) | §6.2 + §21.1 |
-| notification | `notifications`, `email_logs`, `email_templates` | §6.2 + §21.7 |
+| notification | `notifications`, `email_logs`, `email_templates`, plus the dispatch queue `notification_dispatches` (Q-112) and the local lookups `notification_store_owners`, `notification_orders`, `notification_support_cases`. P12 in `V4__notification_inbox.sql`; see "Notification schema as built" below. No `notification_preferences` (Q-10, Q-115) | §6.2 + §21.7 |
 | media | `media_assets`, `media_variants`, `upload_sessions` | §21.3 |
 | admin | `admin_audit_log` | §21.5 |
 | analytics | `dim_store`, `dim_product`, `fact_sales`, `daily_rollups`, `report_jobs` | §21.6 |
@@ -161,6 +161,16 @@ POS money columns are `NUMERIC(14,2)`. No POS table is read by payout-service: P
 | (sequence) | `support_case_number_seq` | `CASE-YYYY-NNNN` without the legacy count race; the ETL moves it past the legacy numbers (Q-111) |
 
 A buyer's case keeps `store_id` and `seller_user_id` NOT NULL: it names a store, and its seller is the store's owner (Q-108). `disputes` and `dispute_notes` are not created: no endpoint reads or writes them (Q-10).
+
+### Notification schema as built (P12, `services/notification-service` `V4__notification_inbox.sql`)
+
+`notifications` follows §6.2 column for column. `email_templates` and `email_logs` are the P1 tables (`V2`, `V3`); `V4` seeds the 12 §21.7 codes P1 did not (`order-placed` … `support-reply`, locale `en`). The additions:
+
+| Table | Difference | Why |
+|---|---|---|
+| `notifications` | `source_event_id UUID NOT NULL` with `UNIQUE (source_event_id, user_id)`; `ix_notifications_user (user_id, created_at DESC, id DESC)`; partial `ix_notifications_unread` | one notification per event and recipient (NOTIF-2); the list and the stream read newest first; the unread count |
+| `notification_dispatches` (new) | one row per email or recipient still to look up: recipient (`USER`/`STORE_OWNER` + ref), the in-app content while the owner is unknown (`in_app_pending`), template and variables, `status` `PENDING`/`DONE`/`FAILED`, `attempts`, `next_attempt_at`, `claimed_until`, `last_error`; `UNIQUE (source_event_id, recipient_kind, recipient_ref)` | email and lookups leave the consumer transaction (A-6); retries, back-off and the dead letter (Q-112) |
+| `notification_store_owners`, `notification_orders`, `notification_support_cases` (new) | store → owner; order → buyer and number; case → store, buyer and subject | later events do not name the recipient; facts are copied from events, never read from another schema (A-5, Q-113) |
 
 **Three spec entries are explicitly invalid and are corrected in §21.1 — implement the corrections, not the originals:**
 1. The payout double-payment partial index cannot reference another table; use `payout_lines.status` (`ACTIVE`/`RELEASED`) with `UNIQUE (order_id) WHERE status='ACTIVE'`.

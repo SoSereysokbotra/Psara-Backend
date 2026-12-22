@@ -110,7 +110,7 @@ Full payload keys: spec §19.8. Summary by producer:
 
 | Consumer | Must react to |
 |---|---|
-| notification | `user.registered`, `user.verified`, `user.password.changed`, `order.placed`, `order.status.changed`, `order.cancelled`, `payment.succeeded`, `payment.failed`, `subscription.paid`, `payout.paid`, `review.replied`, `slide.approved`, `slide.rejected`, `store.approved`, `store.rejected`, `support.message.added`, `email.requested` |
+| notification | `email.requested`; as built in P12 (Q-113): `order.placed`, `order.status.changed`, `order.delivered`, `order.cancelled`, `payment.succeeded`, `payment.failed`, `payment.refunded`, `review.replied`, `store.created`, `store.updated`, `store.approved`, `store.rejected`, `payout.created`, `payout.paid`, `subscription.paid`, `slide.approved`, `slide.rejected`, `support.case.opened`, `support.message.added`, `support.case.resolved`. The `user.*` events are not consumed: verification and reset mail come through `email.requested` |
 | catalog | `review.aggregate.updated` (built in P2 behind `CATALOG_REVIEW_AGGREGATES_ENABLED`, off until P8 publishes it), `store.updated`, `media.ready`, `pos.refund.completed` (P11; consumer group `catalog.pos-refund-completed`) |
 | store | `user.registered` (seller intent → create draft store), `subscription.paid`, `review.aggregate.updated` |
 | cart | `product.updated` |
@@ -271,7 +271,20 @@ support-service looks the store up in store-service **before** its transaction (
 | reply (seller, buyer or admin) | the case row is locked (`SELECT … FOR UPDATE`) and its status re-checked: a `CLOSED` case is `409 CASE_CLOSED`. The message is added, the status follows the writer's role, and `support.message.added.v1 {caseId, senderRole, preview}` is written. The opening message publishes no `message.added`. |
 | admin status change | locked and checked against `SupportStatusPolicy`; the first move to `RESOLVED` or `CLOSED` writes `support.case.resolved.v1 {caseId, resolution?, resolvedBy}`. `RESOLVED → CLOSED` publishes nothing more; a reopen and a later settling publish again. |
 
-Support events use aggregate `support-case` and keys `support-case:<id>:opened`, `support-message:<id>:added`, `support-case:<id>:resolved:<resolvedAt ms>`. No consumer exists yet: notification-service (P12-T3) will turn `support.message.added.v1` into the `support-reply` notification, reading the case's store from `support.case.opened.v1` (Q-110). The dispute-to-refund saga waits for a specified dispute endpoint (Q-10, Q-111).
+Support events use aggregate `support-case` and keys `support-case:<id>:opened`, `support-message:<id>:added`, `support-case:<id>:resolved:<resolvedAt ms>`. notification-service consumes all three (below), reading the case's store and buyer from `support.case.opened.v1` (Q-110, Q-113). The dispute-to-refund saga waits for a specified dispute endpoint (Q-10, Q-111).
+
+### Notifications (P12, Q-112, Q-113, Q-114)
+
+notification-service binds one queue, `notification.domain-events` (with its DLQ), to the 20 event types of `NotificationRules.HANDLED`; `email.requested.v1` keeps its own queue. Each delivery is claimed in `processed_events` (group `notification.domain-events`) in the same transaction as its effects, so a redelivered event changes nothing (NOTIF-2).
+
+| Step | Effect |
+|---|---|
+| consumer transaction | remembers the facts later events need (`order.placed` → buyer and number; `store.created`/`store.updated` → owner; `support.case.opened` → store and buyer); computes the intents; for a recipient known locally writes the `notifications` row (unique per event and user) and `notification.created.v1 {notificationId, userId, type, title}` (aggregate `notification`, key `notification:<id>:created`); queues a `notification_dispatches` row for each email and for each store owner not yet known. No remote call (A-6). |
+| after commit | the new notification is pushed to the user's SSE streams on this instance. |
+| dispatcher (every 5 s, `SKIP LOCKED`, 5-minute lease) | resolves an unknown owner through store-service and caches it; writes the held in-app row in its own transaction; fetches name and address from auth-service; renders and sends the template and writes `email_logs` (`sent` or `failed`); marks the row `DONE`. A failure retries after 30 s, doubling to 30 min; the fifth failure, or an unknown store, user, address or template, closes it `FAILED` with `last_error` (the dead letter). The in-app row is never undone by an email failure (NOTIF-4). |
+| stream heartbeat (25 s) | each open stream first receives what was written since its last event (rows written by another instance), then a comment line (Q-114). |
+
+A malformed event (a required field missing) is refused by the consumer and goes to the DLQ like any poison message (§4).
 
 ---
 

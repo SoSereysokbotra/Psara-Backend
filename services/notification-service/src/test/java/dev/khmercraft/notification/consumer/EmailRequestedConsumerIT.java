@@ -19,6 +19,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Message;
@@ -216,8 +218,9 @@ class EmailRequestedConsumerIT extends AbstractIntegrationTest {
     @Test
     void everyDocumentedExampleIsDelivered() {
         EventContract contract = EventContract.load();
-        assertThat(EventContract.typesNamedIn(Path.of("src/main/java")))
-                .isEqualTo(contract.typesReceivedBy("notification-service"));
+        Set<String> documented = new TreeSet<>(contract.typesReceivedBy("notification-service"));
+        documented.addAll(contract.typesSentBy("notification-service"));
+        assertThat(EventContract.typesNamedIn(Path.of("src/main/java"))).isEqualTo(documented);
 
         assertThat(contract.examples(EmailRequestedConsumer.EVENT_TYPE)).isNotEmpty().allSatisfy(example -> {
             consumer.consume(new Message(example.toString().getBytes(StandardCharsets.UTF_8)));
