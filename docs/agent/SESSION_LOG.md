@@ -1,5 +1,27 @@
 # Session Log
 
+## S073 — 2026-12-22 — P12 support-service — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md`, `ISSUES.md`, spec §5.11, §6.2 (support DDL), §19.3 (support enums, BR-56), §20.11, §21.1 (support `ALTER`), §22.2 (SUPPORT-1…4, STORE-13/14), Appendix A support events, legacy `SupportCase.ts`, `sellers.service.ts`/`sellers.controller.ts`/`sellers.routes.ts` support handlers and the web client's `seller.service.ts` (read-only), `SERVICE_CATALOG.md`, `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `open-questions.md` (Q-10).
+
+**Scope:** the owner asked to "proceed to next phase" after P11 merged (`7f4bcdc`, CI green). P12 depends on P6 and P8–P11, whose gates are open, so it runs under the `ISS-023` exception (extended to P12). P12 has five services; it is split into one branch per service, `support-service` first.
+
+**Work done (`feat/p12-support-service`):**
+- `services/support-service` (new module, port 8093, schema `support`): `V2__support_schema.sql` (§6.2 + §21.1 verbatim, enum `CHECK`s, activity index, `support_case_number_seq`); `SupportStatusPolicy` (status machine + reply effects; 100% branch rule in the root `pom.xml`), `CaseNumbers` (`CASE-YYYY-NNNN`, Phnom Penh year), `SupportCase`/`SupportMessage`.
+- Endpoints, each with its `/api/v1` alias: seller list/open/reply (§20.11; legacy list a bare array and legacy reply `200`, v1 page and `201`; `text` or `message`), buyer `POST /api/support-cases`, admin queue, `PATCH {status, resolution?}` and reply (§5.11). Store ownership through store-service before any transaction; foreign store `404 STORE_NOT_FOUND`, foreign case `404 NOT_FOUND`; `CLOSED` refuses replies (`409 CASE_CLOSED`).
+- Outbox events `support.case.opened.v1`, `support.message.added.v1`, `support.case.resolved.v1`; AsyncAPI messages, schemas and `supportServiceSends`.
+- `LegacySupportMigration` (profile `migration`): `supportcases` + embedded messages, idempotent, duplicate legacy numbers kept with the ObjectId tail, sequence moved past the legacy numbers.
+- Contracts: `contracts/openapi/support-service.yaml` (new). Docs: `open-questions.md` (Q-107…Q-111; Q-10 note), `ISSUES.md` (`ISS-023` → P12), `DATA_MODEL.md`, `SERVICE_CATALOG.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `TRACEABILITY.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:**
+- `.\mvnw.cmd -B -o -pl services/support-service verify` — exit 0, BUILD SUCCESS: 69 unit (`SupportStatusPolicyTest` 50, `CaseNumbersTest` 10, `SupportCaseTest` 4, `SupportEventsTest` 2, `SupportArchitectureTest` 3) + 14 IT (`SupportFlowIT` 11, `LegacySupportMigrationIT` 2, `OpenApiContractIT` 1), 0 fail; JaCoCo met, Checkstyle 0, SpotBugs 0.
+- `.\mvnw.cmd -B -o -pl platform/platform-test test -Dtest=EventContractTest` — 8 green.
+- `npx @redocly/cli@2.87.0 lint contracts/openapi/support-service.yaml` — valid, 1 warning (license). `npx @asyncapi/cli@6.2.2 validate` — valid (1 info).
+- The first verify run failed twice, both test mistakes fixed before commit: the admin-queue order forgot that resolving is activity, and the contract file had not been exported yet.
+- Not run: full reactor `clean verify` (CI on the pushed commit is the full check).
+
+**State on exit:** committed on `feat/p12-support-service`, not merged; waiting for the owner to approve the squash-merge and push. Next P12 service: notification-service (in-app + SSE, P12-T3–T5).
+
 ## S072 — 2026-12-22 — P11 pos-service — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P11.md`, spec §5.12, §6.2, §19.3 (BR-07, BR-22), §20.10, §21.4, legacy `PosRegister.ts`, `PosShift.ts`, `PosRefund.ts`, `Store.ts` (`posKhqr`), `Order.ts`, `sellers.service.ts` and `utils/khqr.ts` (read-only), `EVENT_AND_SAGA_DESIGN.md`, `DATA_MODEL.md`, `API_CONTRACT_STRATEGY.md`, `SERVICE_CATALOG.md`.

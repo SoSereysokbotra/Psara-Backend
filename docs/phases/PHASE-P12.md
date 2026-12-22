@@ -1,6 +1,6 @@
 # Phase P12 — Support, Notifications, Analytics, Share and Admin
 
-> **Status:** BLOCKED (P6, P8, P9, P10, P11) · **Milestone:** M5 · **Gate:** G5 (+ G6 start) · **Depends on:** P6, P8, P9, P10, P11 · **Effort:** ~20 person-weeks
+> **Status:** IN_PROGRESS (started under exception `ISS-023`; P6 and P8–P11 gates still open) · **Milestone:** M5 · **Gate:** G5 (+ G6 start) · **Depends on:** P6, P8, P9, P10, P11 · **Effort:** ~20 person-weeks
 > **Spec:** §5.11, §5.10, §5.15, §5.16, §5.13, §19.8, §20.11, §20.13, §20.16, §21.5, §21.6, §21.7, §22.1 (P12), §22.2 (SUPPORT, NOTIF, ANA, ADMIN)
 > **Services:** `support-service`, `notification-service` (in-app + SSE), `analytics-service`, `share-service`, `admin-service`
 
@@ -43,23 +43,25 @@ Status machine: `OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED
 
 ## 3. Tasks
 
-| ID | Task |
-|---|---|
-| P12-T1 | `support-service`: migrations, case/message model, numbering, status machine, ownership `404` |
-| P12-T2 | Buyer and admin case endpoints; reply notifications both directions; dispute resolution saga to refund |
-| P12-T3 | `notification-service`: consume events → in-app rows + email; templates for all 14 codes; `email_logs` |
-| P12-T4 | SSE stream with heartbeat + polling fallback; read/read-all idempotent |
-| P12-T5 | Preferences respected; critical email bypasses them |
-| P12-T6 | `analytics-service`: dims + `fact_sales`, idempotent on `order_line_id` |
-| P12-T7 | Event consumers for order/payment/review/product/user/pos with replay safety |
-| P12-T8 | Daily rollups rebuild per affected day; late refund corrects history |
-| P12-T9 | Seller dashboard composition with per-call timeouts, 30 s cache, `degraded[]` |
-| P12-T10 | Admin analytics + async report jobs (CSV/XLSX → object storage → signed URL) |
-| P12-T11 | `share-service`: OG pages, headers, generic 404, no data leakage |
-| P12-T12 | `admin-service`: overview (60 s cache), sellers list with metrics, settings read/update |
-| P12-T13 | Admin command delegation (no cross-schema writes) + `admin_audit_log` in-transaction |
-| P12-T14 | Analytics backfill from migrated history (P5/P6/P9 data) |
-| P12-T15 | OpenAPI exports for all five services + fixtures |
+| ID | Task | Status (S073) |
+|---|---|---|
+| P12-T1 | `support-service`: migrations, case/message model, numbering, status machine, ownership `404` | DONE (S073) — `V2__support_schema.sql` (§6.2 + §21.1, case-number sequence); `SupportStatusPolicy` (100% branch rule), `CaseNumbers`; store ownership `404` (A-7) |
+| P12-T2 | Buyer and admin case endpoints; reply notifications both directions; dispute resolution saga to refund | PARTIAL (S073) — buyer `POST /api/support-cases`, admin queue, `PATCH` and reply (§5.11); events for both reply directions (notification consumes them in P12-T3). **Not done:** dispute saga to refund: no dispute endpoint is specified, so no `disputes` tables (Q-10, Q-111) |
+| P12-T3 | `notification-service`: consume events → in-app rows + email; templates for all 14 codes; `email_logs` | NOT STARTED |
+| P12-T4 | SSE stream with heartbeat + polling fallback; read/read-all idempotent | NOT STARTED |
+| P12-T5 | Preferences respected; critical email bypasses them | NOT STARTED |
+| P12-T6 | `analytics-service`: dims + `fact_sales`, idempotent on `order_line_id` | NOT STARTED |
+| P12-T7 | Event consumers for order/payment/review/product/user/pos with replay safety | NOT STARTED |
+| P12-T8 | Daily rollups rebuild per affected day; late refund corrects history | NOT STARTED |
+| P12-T9 | Seller dashboard composition with per-call timeouts, 30 s cache, `degraded[]` | NOT STARTED |
+| P12-T10 | Admin analytics + async report jobs (CSV/XLSX → object storage → signed URL) | NOT STARTED |
+| P12-T11 | `share-service`: OG pages, headers, generic 404, no data leakage | NOT STARTED |
+| P12-T12 | `admin-service`: overview (60 s cache), sellers list with metrics, settings read/update | NOT STARTED |
+| P12-T13 | Admin command delegation (no cross-schema writes) + `admin_audit_log` in-transaction | NOT STARTED |
+| P12-T14 | Analytics backfill from migrated history (P5/P6/P9 data) | NOT STARTED |
+| P12-T15 | OpenAPI exports for all five services + fixtures | PARTIAL (S073) — `contracts/openapi/support-service.yaml` |
+
+Not a numbered task but needed for cut-over, as in P8–P11: the legacy support ETL (`LegacySupportMigration`, profile `migration`, collection `supportcases`) is built and tested (`LegacySupportMigrationIT`) but not yet run on the production copy.
 
 ---
 
@@ -83,7 +85,7 @@ P6, P8, P9, P10, P11 gates. All domain events flowing. Object storage for report
 
 ## 6. Exit gate (G5)
 
-- [ ] `SUPPORT-*`, `NOTIF-*`, `ANA-*`, `ADMIN-*` green.
+- [ ] `SUPPORT-*`, `NOTIF-*`, `ANA-*`, `ADMIN-*` green. *(S073: `SUPPORT-1`–`SUPPORT-4` green in `SupportFlowIT` and `SupportStatusPolicyTest`, with `STORE-13`/`STORE-14`.)*
 - [ ] An admin completes a real operating day without the legacy app: approve a seller, suspend a user, unpublish a product, review a slide, create a payout, change settings, read a report — every action audited.
 - [ ] Every one of the 14 email templates sent successfully at least once (Mailpit evidence).
 - [ ] Analytics backfill reconciles to source counts and money totals.

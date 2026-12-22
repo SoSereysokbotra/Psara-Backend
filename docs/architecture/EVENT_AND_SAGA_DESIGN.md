@@ -261,6 +261,18 @@ A POS sale is not a marketplace order: it never writes `orders`, never publishes
 
 POS events use aggregate `pos-order` or `pos-shift` and keys `pos-order:<id>:completed`, `pos-refund:<id>:completed`, `pos-shift:<id>:closed`, so a retried write publishes once. No consumer of `pos.sale.completed.v1` or `pos.shift.closed.v1` exists yet (analytics, P12).
 
+### Support cases (P12, Q-109, Q-110)
+
+support-service looks the store up in store-service **before** its transaction (A-6); each write below is one transaction with its outbox row (A-14).
+
+| Step | Effect |
+|---|---|
+| case opened (seller or buyer) | the case (number from `support_case_number_seq`) and its first message, the description; `support.case.opened.v1 {caseId, storeId, buyerId?, subject, priority}` |
+| reply (seller, buyer or admin) | the case row is locked (`SELECT … FOR UPDATE`) and its status re-checked: a `CLOSED` case is `409 CASE_CLOSED`. The message is added, the status follows the writer's role, and `support.message.added.v1 {caseId, senderRole, preview}` is written. The opening message publishes no `message.added`. |
+| admin status change | locked and checked against `SupportStatusPolicy`; the first move to `RESOLVED` or `CLOSED` writes `support.case.resolved.v1 {caseId, resolution?, resolvedBy}`. `RESOLVED → CLOSED` publishes nothing more; a reopen and a later settling publish again. |
+
+Support events use aggregate `support-case` and keys `support-case:<id>:opened`, `support-message:<id>:added`, `support-case:<id>:resolved:<resolvedAt ms>`. No consumer exists yet: notification-service (P12-T3) will turn `support.message.added.v1` into the `support-reply` notification, reading the case's store from `support.case.opened.v1` (Q-110). The dispute-to-refund saga waits for a specified dispute endpoint (Q-10, Q-111).
+
 ---
 
 ## 9. Consistency expectations by data type

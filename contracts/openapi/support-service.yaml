@@ -1,0 +1,1317 @@
+openapi: 3.1.0
+info:
+  title: Psara Support Service
+  description: "Seller and buyer support cases, their message threads and the admin\
+    \ case queue (§5.11, §20.11, feature 67)."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/v1/support-cases:
+    post:
+      tags:
+      - Buyer support cases
+      summary: Open a case about a store
+      description: "storeId, subject and description are required; orderId is optional.\
+        \ category defaults to OTHER and priority to MEDIUM. The case is OPEN and\
+        \ its description is the first message. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: open
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BuyerCaseRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/support-cases
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/support-cases
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/support-cases
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/support-cases:
+    post:
+      tags:
+      - Buyer support cases
+      summary: Open a case about a store
+      description: "storeId, subject and description are required; orderId is optional.\
+        \ category defaults to OTHER and priority to MEDIUM. The case is OPEN and\
+        \ its description is the first message. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: open_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BuyerCaseRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/support-cases/{caseId}/reply:
+    post:
+      tags:
+      - Seller support cases
+      summary: Reply to a case
+      description: "Answers 201 with the case and its new message. The reply is the\
+        \ seller's (\"message\", or the legacy \"text\") and moves the case to IN_PROGRESS.\
+        \ Errors: 404 STORE_NOT_FOUND, 404 NOT_FOUND, 409 CASE_CLOSED, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: reply
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases/caseId/reply
+                    code: STORE_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases/caseId/reply
+                    code: NOT_FOUND
+        "409":
+          description: CASE_CLOSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                CASE_CLOSED:
+                  value:
+                    type: https://khmercraft.com/errors/case-closed
+                    title: Conflict
+                    status: 409
+                    detail: Case closed
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases/caseId/reply
+                    code: CASE_CLOSED
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases/caseId/reply
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases/caseId/reply
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/support-cases:
+    get:
+      tags:
+      - Seller support cases
+      summary: A store's cases
+      description: "One page of the store's cases with their messages, newest activity\
+        \ first. page is 1-based; limit defaults to 20, at most 100. Errors: 404 STORE_NOT_FOUND,\
+        \ 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: page
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCaseView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Seller support cases
+      summary: Open a case
+      description: "subject and description are required; category defaults to OTHER\
+        \ and priority to MEDIUM. The case is OPEN, numbered CASE-YYYY-NNNN, and its\
+        \ description is the first message. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: open_2
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenCaseRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/support-cases
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/support-cases:
+    get:
+      tags:
+      - Seller support cases
+      summary: A store's cases (legacy)
+      description: "Every case of the store with its messages, newest activity first,\
+        \ as a bare array. status filters; page and limit (default 20, at most 100)\
+        \ cut the list only when given. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: list
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CaseView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Seller support cases
+      summary: Open a case
+      description: "subject and description are required; category defaults to OTHER\
+        \ and priority to MEDIUM. The case is OPEN, numbered CASE-YYYY-NNNN, and its\
+        \ description is the first message. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: open_3
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenCaseRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/admin/support-cases/{caseId}/reply:
+    post:
+      tags:
+      - Admin support cases
+      summary: Reply to a case
+      description: "The reply is support's (\"message\", or \"text\") and the case\
+        \ then waits for the seller. Errors: 403 FORBIDDEN, 404 NOT_FOUND, 409 CASE_CLOSED,\
+        \ 422 VALIDATION_ERROR."
+      operationId: reply_1
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/support-cases/caseId/reply
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/admin/support-cases/caseId/reply
+                    code: NOT_FOUND
+        "409":
+          description: CASE_CLOSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                CASE_CLOSED:
+                  value:
+                    type: https://khmercraft.com/errors/case-closed
+                    title: Conflict
+                    status: 409
+                    detail: Case closed
+                    instance: /api/v1/admin/support-cases/caseId/reply
+                    code: CASE_CLOSED
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/admin/support-cases/caseId/reply
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/admin/support-cases/{caseId}/reply:
+    post:
+      tags:
+      - Admin support cases
+      summary: Reply to a case
+      description: "The reply is support's (\"message\", or \"text\") and the case\
+        \ then waits for the seller. Errors: 403 FORBIDDEN, 404 NOT_FOUND, 409 CASE_CLOSED,\
+        \ 422 VALIDATION_ERROR."
+      operationId: reply_2
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: CASE_CLOSED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                CASE_CLOSED:
+                  value:
+                    error:
+                      code: CASE_CLOSED
+                      message: Case closed
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/support-cases/{caseId}/reply:
+    post:
+      tags:
+      - Seller support cases
+      summary: Reply to a case (legacy)
+      description: "Answers 200, as the legacy API did. The reply is the seller's\
+        \ (\"message\", or the legacy \"text\") and moves the case to IN_PROGRESS.\
+        \ Errors: 404 STORE_NOT_FOUND, 404 NOT_FOUND, 409 CASE_CLOSED, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: replyLegacy
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: CASE_CLOSED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                CASE_CLOSED:
+                  value:
+                    error:
+                      code: CASE_CLOSED
+                      message: Case closed
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/admin/support-cases/{caseId}:
+    patch:
+      tags:
+      - Admin support cases
+      summary: Change a case's status
+      description: "Moves along OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED;\
+        \ a RESOLVED case may be reopened and nothing leaves CLOSED. resolution is\
+        \ accepted with RESOLVED or CLOSED. Errors: 403 FORBIDDEN, 404 NOT_FOUND,\
+        \ 409 ILLEGAL_TRANSITION, 409 ALREADY_IN_STATUS, 422 VALIDATION_ERROR."
+      operationId: change
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusChangeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/support-cases/caseId
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/admin/support-cases/caseId
+                    code: NOT_FOUND
+        "409":
+          description: "ILLEGAL_TRANSITION, ALREADY_IN_STATUS"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ILLEGAL_TRANSITION:
+                  value:
+                    type: https://khmercraft.com/errors/illegal-transition
+                    title: Conflict
+                    status: 409
+                    detail: Illegal transition
+                    instance: /api/v1/admin/support-cases/caseId
+                    code: ILLEGAL_TRANSITION
+                ALREADY_IN_STATUS:
+                  value:
+                    type: https://khmercraft.com/errors/already-in-status
+                    title: Conflict
+                    status: 409
+                    detail: Already in status
+                    instance: /api/v1/admin/support-cases/caseId
+                    code: ALREADY_IN_STATUS
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/admin/support-cases/caseId
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/admin/support-cases/{caseId}:
+    patch:
+      tags:
+      - Admin support cases
+      summary: Change a case's status
+      description: "Moves along OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED;\
+        \ a RESOLVED case may be reopened and nothing leaves CLOSED. resolution is\
+        \ accepted with RESOLVED or CLOSED. Errors: 403 FORBIDDEN, 404 NOT_FOUND,\
+        \ 409 ILLEGAL_TRANSITION, 409 ALREADY_IN_STATUS, 422 VALIDATION_ERROR."
+      operationId: change_1
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusChangeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: "ILLEGAL_TRANSITION, ALREADY_IN_STATUS"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ILLEGAL_TRANSITION:
+                  value:
+                    error:
+                      code: ILLEGAL_TRANSITION
+                      message: Illegal transition
+                ALREADY_IN_STATUS:
+                  value:
+                    error:
+                      code: ALREADY_IN_STATUS
+                      message: Already in status
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/admin/support-cases:
+    get:
+      tags:
+      - Admin support cases
+      summary: The case queue
+      description: "One page of cases with their messages, newest activity first;\
+        \ status and storeId filter. page is 1-based; limit defaults to 20, at most\
+        \ 100. Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: list_1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCaseView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/v1/admin/support-cases:
+    get:
+      tags:
+      - Admin support cases
+      summary: The case queue
+      description: "One page of cases with their messages, newest activity first;\
+        \ status and storeId filter. page is 1-based; limit defaults to 20, at most\
+        \ 100. Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: list_2
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCaseView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/support-cases
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/admin/support-cases
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    BuyerCaseRequest:
+      type: object
+      properties:
+        storeId:
+          type: string
+        subject:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+        orderId:
+          type: string
+    CaseView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseNumber:
+          type: string
+        storeId:
+          type: string
+          format: uuid
+        sellerUserId:
+          type: string
+          format: uuid
+        buyerUserId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+        resolution:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+        resolvedBy:
+          type: string
+          format: uuid
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageView"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MessageView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        senderRole:
+          type: string
+        senderName:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ReplyRequest:
+      type: object
+      properties:
+        message:
+          type: string
+        text:
+          type: string
+    OpenCaseRequest:
+      type: object
+      properties:
+        subject:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+        orderId:
+          type: string
+    StatusChangeRequest:
+      type: object
+      properties:
+        status:
+          type: string
+        resolution:
+          type: string
+    PageResponseCaseView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseView"
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        hasNext:
+          type: boolean
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

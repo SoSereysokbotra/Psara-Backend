@@ -88,7 +88,7 @@ The physical schema is defined once, in the specification. Use this map to find 
 | promotion | `promotion_campaigns`, `promotion_slides`, `discounts` (§21.8, with the partial unique code index), plus the local support table `promotion_audit` (Q-91). Implemented in P10 `V2__promotion_schema.sql`; see "Promotion schema as built" below | §6.2 + §21.8 |
 | pos | `pos_registers`, `pos_shifts` | §6.2 |
 | pos | `pos_orders`, `pos_order_lines`, `pos_cash_movements`, `pos_refunds`, `pos_refund_lines`, plus the local table `pos_khqr_settings` (Q-103). Implemented in P11 `V2__pos_schema.sql`; see "POS schema as built" below | §21.4 |
-| support | `support_cases`, `support_messages` + `buyer_user_id`, `order_id`, `resolution` columns | §6.2 + §21.1 |
+| support | `support_cases`, `support_messages` + the §21.1 columns (`buyer_user_id`, `order_id`, `resolution`, `resolved_at`, `resolved_by`) and indexes. Implemented in P12 `V2__support_schema.sql`; see "Support schema as built" below. No `disputes`/`dispute_notes` (Q-10, Q-111) | §6.2 + §21.1 |
 | notification | `notifications`, `email_logs`, `email_templates` | §6.2 + §21.7 |
 | media | `media_assets`, `media_variants`, `upload_sessions` | §21.3 |
 | admin | `admin_audit_log` | §21.5 |
@@ -148,6 +148,19 @@ Indexes: `ix_promotion_slides_live (placement, status, sort_order)` for the home
 POS money columns are `NUMERIC(14,2)`. No POS table is read by payout-service: POS sales never enter `payable_ledger` (BR-22).
 
 **payment-service `V4__pos_khqr.sql` (P11).** `pos_khqr_transactions` gains `mode` (`BAKONG`/`PAYWAY`, default `BAKONG`), `deeplink`, `expires_at`, `confirmed_by` (`GATEWAY`/`MANUAL`/`SIMULATED`), a `CHECK` on status (`PENDING`/`PAID`/`EXPIRED`) and `ix_pos_khqr_store`. pos-service reaches it only through `/internal/payments/pos-khqr` (Q-103).
+
+### Support schema as built (P12, `services/support-service` `V2__support_schema.sql`)
+
+`support_cases` and `support_messages` follow §6.2 with the §21.1 `ALTER` applied verbatim (columns and both indexes). The differences:
+
+| Table | Difference | Why |
+|---|---|---|
+| `support_cases` | `CHECK` on `category`, `priority` and `status` (the §19.3 enums) | invariants in the database |
+| `support_cases` | `ix_support_cases_updated (updated_at DESC, id DESC)` | the admin queue and the legacy list are ordered by activity (Q-107) |
+| `support_messages` | `CHECK` on `sender_role` (`SELLER`, `ADMIN`, `SUPPORT`, `BUYER`); `ix_support_messages_case (case_id, created_at, id)` | `BUYER` is new with buyer cases (Q-108); the thread is read per case, oldest first |
+| (sequence) | `support_case_number_seq` | `CASE-YYYY-NNNN` without the legacy count race; the ETL moves it past the legacy numbers (Q-111) |
+
+A buyer's case keeps `store_id` and `seller_user_id` NOT NULL: it names a store, and its seller is the store's owner (Q-108). `disputes` and `dispute_notes` are not created: no endpoint reads or writes them (Q-10).
 
 **Three spec entries are explicitly invalid and are corrected in §21.1 — implement the corrections, not the originals:**
 1. The payout double-payment partial index cannot reference another table; use `payout_lines.status` (`ACTIVE`/`RELEASED`) with `UNIQUE (order_id) WHERE status='ACTIVE'`.
@@ -213,6 +226,8 @@ Per-service, reversible, verified (spec §6.5). Non-negotiables:
 **store-service (P3-T2).** The `migration` profile loads `sellers` into `stores`, and `sellerapplications`, `storecategories` with their subcategories, `storecollections` and `warehouses`. It works and fails in the same way as the catalog job. A second store of one person is refused (Q-66). Procedure: [`../ops/store-migration.md`](../ops/store-migration.md).
 
 **pos-service (P11-T12).** The `migration` profile loads `posregisters`, `posshifts` with their embedded `cashMovements` (written only with a newly inserted shift), and each store's `posKhqr` from `sellers` into `pos_khqr_settings` (a re-run never overwrites a changed account). Legacy POS sales and refunds stay in the migrated order history (Q-05). The report reconciles every source record (migrated, already present or rejected) and gives each store an explicit **opening balance**: the counted cash of its last closed shift, or the expected cash of a shift still open. A second open shift on one register is rejected and counted, not guessed at.
+
+**support-service (P12).** The `migration` profile loads `supportcases` with their embedded `messages` (written only with a newly inserted case). Store and seller ids are the computed ids every service derives; a case keeps its legacy number, and a second case with the same number (the legacy count race) gets the end of its ObjectId appended. A message with an unknown role or no text is counted and skipped; unknown category, priority or status fall back to the legacy defaults (`OTHER`, `MEDIUM`, `OPEN`). Afterwards `support_case_number_seq` is moved past the highest legacy number, so a new case never reuses one (Q-111).
 
 **cart-service (P4-T11).** Rehearse the legacy `userId` plus `items[{productId, quantity}]` mapping with fabricated Mongo documents; map user/product ObjectIds with `LegacyIds` and make re-import idempotent by the cart's unique `user_id` and each `(cart_id, product_id)`. Do not use real customer data in P4; the production snapshot, migration and reconciliation remain a P13 cutover task.
 

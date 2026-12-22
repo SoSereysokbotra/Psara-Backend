@@ -260,13 +260,15 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 **Responsibility:** seller/buyer cases, threaded messages, admin queue, status machine, dispute workflow with optional refund linkage.
 
-**Owns:** `support_cases`, `support_messages`, `disputes`, `dispute_notes`.
+**Owns:** `support_cases`, `support_messages`; `disputes` and `dispute_notes` when a dispute endpoint is specified (not created in P12, Q-10).
 
-**Endpoints:** spec §20.11 (3 seller paths) plus the new buyer/admin endpoints (feature 67).
+**Endpoints:** spec §20.11 (3 seller paths) plus the new buyer/admin endpoints (feature 67): `GET|POST /api/sellers/my-stores/{storeId}/support-cases`, `POST …/{caseId}/reply`, `POST /api/support-cases` (buyer), `GET /api/admin/support-cases`, `PATCH /api/admin/support-cases/{id}`, and `POST /api/admin/support-cases/{id}/reply` (§5.11, Q-109); each also under `/api/v1` (C-1). The legacy seller list stays a bare array and the legacy reply answers `200`; v1 lists are pages and the v1 reply answers `201` (Q-107).
 
-**Publishes:** `support.case.opened.v1`, `support.message.added.v1`, `support.case.resolved.v1`.
+**Publishes:** `support.case.opened.v1`, `support.message.added.v1`, `support.case.resolved.v1`. **Consumes:** none yet.
 
-**Invariants:** case-number generation, `OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED` (reverse from `CLOSED` rejected), replies append with author role, foreign case → 404, a resolution may trigger a refund **through a saga**, never a direct write.
+**Calls:** store-service `GET /internal/stores/{id}` (ownership of the seller routes; the owner of a buyer's case), before any transaction (A-6). Port 8093 locally.
+
+**Invariants:** case numbers `CASE-YYYY-NNNN` from one sequence (Q-111); `OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED` with the side moves of Q-109 (nothing leaves `CLOSED`; a reply to it is `409 CASE_CLOSED`); replies append with the author's role; a foreign store `404 STORE_NOT_FOUND`, a foreign or unknown case `404 NOT_FOUND`; a resolution may trigger a refund **through a saga**, never a direct write (not built: no dispute endpoint yet, Q-10).
 
 **Phase:** P12.
 

@@ -112,7 +112,7 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | 64 | Category Management | catalog | P7 | STORE-10, STORE-11 | NOT STARTED |
 | 65 | Order Monitoring | order | P5 | — (read-only, cross-store) | NOT STARTED |
 | 66 | Platform Reports | analytics | P12 | ANA-6 | NOT STARTED |
-| 67 | Dispute Handling | support | P12 | SUPPORT-1, SUPPORT-2, SUPPORT-3, SUPPORT-4 | NOT STARTED |
+| 67 | Dispute Handling | support | P12 | SUPPORT-1, SUPPORT-2, SUPPORT-3, SUPPORT-4 (green S073: `SupportFlowIT`, `SupportStatusPolicyTest`) | IN PROGRESS (cases built; dispute saga waits for an endpoint, Q-10) |
 | 68 | Payout Approval | payout | P9 | PAYOUT-8, PAYOUT-9, PAYOUT-12 | NOT STARTED |
 | 69 | System Settings | admin (+ config) | P12 | ADMIN-5, ADMIN-7 | NOT STARTED |
 

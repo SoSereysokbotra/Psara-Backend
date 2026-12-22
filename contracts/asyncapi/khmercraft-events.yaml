@@ -97,6 +97,12 @@ channels:
         $ref: '#/components/messages/pos.refund.completed.v1'
       pos.shift.closed.v1:
         $ref: '#/components/messages/pos.shift.closed.v1'
+      support.case.opened.v1:
+        $ref: '#/components/messages/support.case.opened.v1'
+      support.message.added.v1:
+        $ref: '#/components/messages/support.message.added.v1'
+      support.case.resolved.v1:
+        $ref: '#/components/messages/support.case.resolved.v1'
     bindings:
       amqp:
         is: routingKey
@@ -276,6 +282,15 @@ operations:
       - $ref: '#/channels/events/messages/pos.sale.completed.v1'
       - $ref: '#/channels/events/messages/pos.refund.completed.v1'
       - $ref: '#/channels/events/messages/pos.shift.closed.v1'
+  supportServiceSends:
+    action: send
+    x-service: support-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/support.case.opened.v1'
+      - $ref: '#/channels/events/messages/support.message.added.v1'
+      - $ref: '#/channels/events/messages/support.case.resolved.v1'
 
 components:
   messages:
@@ -1466,6 +1481,92 @@ components:
               expectedCash: 112.50
               actualCash: 110.00
               variance: -2.50
+    support.case.opened.v1:
+      name: support.case.opened.v1
+      title: A support case was opened
+      summary: Published by support-service (P12) when a seller or a buyer opens a case. buyerId is present only on a buyer's case. No service consumes it yet.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: support.case.opened.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/SupportCaseOpenedData'
+      examples:
+        - name: buyerCase
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fc1
+            type: support.case.opened.v1
+            source: support-service
+            subject: support-case/01937b3c-7d2e-7c3a-9a1f-0000000000c1
+            time: '2026-12-25T03:00:00Z'
+            idempotencyKey: support-case:01937b3c-7d2e-7c3a-9a1f-0000000000c1:opened
+            version: 1
+            data:
+              caseId: 01937b3c-7d2e-7c3a-9a1f-0000000000c1
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              buyerId: 01937b3c-7d2e-7c3a-9a1f-000000000101
+              subject: Damaged krama
+              priority: MEDIUM
+    support.message.added.v1:
+      name: support.message.added.v1
+      title: A reply was added to a support case
+      summary: Published by support-service (P12) for every reply after the opening message. preview is the first 120 characters. No service consumes it yet.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: support.message.added.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/SupportMessageAddedData'
+      examples:
+        - name: adminReply
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fc2
+            type: support.message.added.v1
+            source: support-service
+            subject: support-case/01937b3c-7d2e-7c3a-9a1f-0000000000c1
+            time: '2026-12-25T04:00:00Z'
+            idempotencyKey: support-message:01937b3c-7d2e-7c3a-9a1f-0000000000d1:added
+            version: 1
+            data:
+              caseId: 01937b3c-7d2e-7c3a-9a1f-0000000000c1
+              senderRole: ADMIN
+              preview: Can you send the order number?
+    support.case.resolved.v1:
+      name: support.case.resolved.v1
+      title: A support case was settled
+      summary: Published by support-service (P12) when an admin first moves a case to RESOLVED or CLOSED; again only after a reopen. resolution is absent when none was given. No service consumes it yet.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: support.case.resolved.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/SupportCaseResolvedData'
+      examples:
+        - name: resolved
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fc3
+            type: support.case.resolved.v1
+            source: support-service
+            subject: support-case/01937b3c-7d2e-7c3a-9a1f-0000000000c1
+            time: '2026-12-25T05:00:00Z'
+            idempotencyKey: support-case:01937b3c-7d2e-7c3a-9a1f-0000000000c1:resolved:1798174800000
+            version: 1
+            data:
+              caseId: 01937b3c-7d2e-7c3a-9a1f-0000000000c1
+              resolution: A replacement was shipped.
+              resolvedBy: 01937b3c-7d2e-7c3a-9a1f-0000000000a1
   schemas:
     EventEnvelope:
       type: object
@@ -2213,3 +2314,47 @@ components:
           type: number
         variance:
           type: number
+    SupportCaseOpenedData:
+      type: object
+      required: [caseId, storeId, subject, priority]
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        buyerId:
+          type: string
+          format: uuid
+        subject:
+          type: string
+          maxLength: 200
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, URGENT]
+    SupportMessageAddedData:
+      type: object
+      required: [caseId, senderRole, preview]
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        senderRole:
+          type: string
+          enum: [SELLER, ADMIN, SUPPORT, BUYER]
+        preview:
+          type: string
+          maxLength: 240
+    SupportCaseResolvedData:
+      type: object
+      required: [caseId, resolvedBy]
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        resolution:
+          type: string
+        resolvedBy:
+          type: string
+          format: uuid

@@ -94,7 +94,7 @@ Routes are matched **longest prefix first**. auth-service paths are routed since
 | `/api/sellers/my-stores/{id}/reviews` | review |
 | `/api/sellers/my-stores/{id}/pos/**` | pos |
 | `/api/sellers/my-stores/{id}/promotions` | promotion |
-| `/api/sellers/my-stores/{id}/support-cases` | support |
+| `/api/sellers/my-stores/{id}/support-cases/**`, `/api/support-cases` (buyer) | support |
 | `/api/sellers/my-stores/{id}/finance` | payout |
 | `/api/sellers/my-stores/{id}/analytics`, `/notifications` | analytics / notification |
 | `/api/sellers/apply` | store |
@@ -108,6 +108,8 @@ Routes are matched **longest prefix first**. auth-service paths are routed since
 | `/api/products/{id}/reviews` | **review** (feature 23 — reviews are a separate call so the detail payload stays cacheable) |
 
 **`/api/admin/**` is a BFF:** reads may be served by admin-service read models, but mutations **must** delegate to the owning service (product status → catalog, user status → auth, payout settings → payout, seller approval → store). Admin-service never writes another schema.
+
+Admin routes already served by their owning service go there directly until admin-service composes them: `/api/admin/users` (auth), `/api/admin/categories` and `/api/admin/products` (catalog), and since P12 `/api/admin/support-cases/**` (support: queue, status change, reply; Q-109).
 
 Also explicit: `/api/sellers` (directory) belongs to **store-service**, while `/api/products` (listing) belongs to **catalog-service** — the legacy names are misleading and the split is what makes the legacy path preserve working.
 
@@ -150,6 +152,9 @@ These look like bugs. They are the contract. Changing them silently breaks the c
 | POS refund and register lists | `GET /pos/refunds` and `GET /pos/registers` are bare **arrays** | §20.10 |
 | POS KHQR (P11) | `generate` and a KHQR sale return `qrString` and `tranId`, never `qrImage`; `check` answers `PENDING` with `manual: true` for a Bakong KHQR where legacy said `MANUAL_CONFIRMATION` | A-15, Q-103 |
 | POS void (P11) | a repeated void answers `200` with the voided sale (legacy `400 ALREADY_VOIDED`) | Q-104 |
+| Support case list (P12) | `GET …/support-cases` on the legacy path is a bare **array** of every case with its `messages`, newest activity first; `status`, `page`, `limit` apply only when given. `/api/v1` answers a page | §20.11, Q-107 |
+| Support reply (P12) | the legacy path accepts `{text}` (the legacy client) as well as `{message}` and answers **`200`**; `/api/v1` answers `201`. A seller's reply sets `IN_PROGRESS`, as legacy did | Q-107, Q-109 |
+| Support case numbers (P12) | `CASE-YYYY-NNNN`; a foreign or unknown case is `404 NOT_FOUND` (the legacy code), a foreign store `404 STORE_NOT_FOUND`; message names are "Store Owner"/"Psara Support"/"Customer" until auth has a user lookup | STORE-13, Q-110, Q-111 |
 
 Recording a change to any of these requires an ADR and a frontend coordination note.
 

@@ -69,6 +69,7 @@
     <module>services/payout-service</module>
     <module>services/promotion-service</module>
     <module>services/pos-service</module>
+    <module>services/support-service</module>
   </modules>
 
   <dependencyManagement>
@@ -266,6 +267,17 @@
                 <rule>
                   <element>CLASS</element>
                   <includes><include>*StockReserver</include></includes>
+                  <limits>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+                <rule>
+                  <element>CLASS</element>
+                  <includes><include>*SupportStatusPolicy</include></includes>
                   <limits>
                     <limit>
                       <counter>BRANCH</counter>
