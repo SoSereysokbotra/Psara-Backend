@@ -92,6 +92,12 @@ khmercraft:
     global-rate-window: ${GATEWAY_GLOBAL_RATE_WINDOW:15m}
     fallback-rate-limit: ${GATEWAY_FALLBACK_RATE_LIMIT:20}
     fallback-rate-window: ${GATEWAY_FALLBACK_RATE_WINDOW:1m}
+    # Deprecation + Sunset headers on legacy paths (P13-T11, C-11, Q-130): off until the frontend migration
+    # starts; both dates (ISO-8601, e.g. 2027-01-01T00:00:00Z) are then required.
+    deprecation:
+      enabled: ${GATEWAY_DEPRECATION_ENABLED:false}
+      deprecated-at: ${GATEWAY_DEPRECATED_AT:}
+      sunset: ${GATEWAY_SUNSET:}
     # Request body limits (P13-T4, spec §10.9, Q-128): multipart, and every other body.
     max-multipart-body-size: ${GATEWAY_MAX_MULTIPART_BODY_SIZE:25MB}
     max-body-size: ${GATEWAY_MAX_BODY_SIZE:6MB}

@@ -1,5 +1,6 @@
 package dev.khmercraft.gateway;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -23,5 +24,13 @@ class WebsiteRoutesDisabledIT extends GatewayTestSupport {
     })
     void newRoutesDefaultOffAndStayOnLegacy(String path) {
         expectUpstream("legacy", path);
+    }
+
+    @Test
+    void legacyPathsCarryNoDeprecationHeadersByDefault() {
+        clientFrom("127.0.0.1").get().uri("/api/products").exchange()
+                .expectStatus().isOk()
+                .expectHeader().doesNotExist("Deprecation")
+                .expectHeader().doesNotExist("Sunset");
     }
 }

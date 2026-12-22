@@ -21,6 +21,7 @@ import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableConfigurationProperties({
+    DeprecationProperties.class,
     GatewayProperties.class,
     LegacyUpstreamProperties.class,
     ServiceRouteProperties.class,

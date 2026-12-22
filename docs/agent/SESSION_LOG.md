@@ -1,5 +1,20 @@
 # Session Log
 
+## S086 — 2026-12-23 — P13-T11 deprecation headers — Claude
+
+**Documents read:** `PHASE-P13.md` (T11), `API_CONTRACT_STRATEGY.md` (C-11, §9 deprecation ledger), spec §7.2 rule 6, `GatewaySecurityHeadersFilter`, `SsrProxyProperties`.
+
+**Scope:** next local P13 task after T5 merged (`991ba21`, main CI green). Branch `feat/p13-gateway-deprecation` from `main` `991ba21`.
+
+**Work done:**
+- Gateway: `config/DeprecationProperties` (`khmercraft.gateway.deprecation.{enabled,deprecated-at,sunset}`, off by default, both dates required and ordered when on); `filter/LegacyDeprecationFilter` (order -50) adds `Deprecation: @<epoch>` and `Sunset: <HTTP-date>` before commit on contract paths outside `/api/v1` that have an `/api/v1` twin (152 paths; 15 media/payment paths have none). Env `GATEWAY_DEPRECATION_ENABLED`, `GATEWAY_DEPRECATED_AT`, `GATEWAY_SUNSET` (Q-130).
+- Tests: `LegacyDeprecationIT` (13: marked legacy paths on both upstreams, unmarked v1/no-twin/unknown paths, error responses marked), `DeprecationPropertiesTest` (3), `WebsiteRoutesDisabledIT` (no headers by default).
+- Docs: `open-questions.md` (Q-130), `API_CONTRACT_STRATEGY.md` §9, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:** `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 14 unit + 463 IT, coverage met, Checkstyle 0, SpotBugs 0. No contract change.
+
+**State on exit:** committed on `feat/p13-gateway-deprecation`, not pushed or merged.
+
 ## S085 — 2026-12-23 — P13-T5 gateway retries and circuit breakers — Claude
 
 **Documents read:** `PHASE-P13.md` (T5), spec §10.9 (retry, breakers), §19.5, Q-61, `GatewayConfiguration`, `GatewayErrorHandler`, Spring Cloud CircuitBreaker 3.3 configuration metadata.
