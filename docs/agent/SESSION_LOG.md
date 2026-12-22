@@ -1,5 +1,26 @@
 # Session Log
 
+## S080 — 2026-12-22 — BUG-043 store creation and the seller role — Claude
+
+**Documents read:** `AGENTS.md` (A-5, A-6, §10), `BUGS.md` (BUG-043), `PHASE-P7.md` (P7-T11), spec §9 rows 39–40, §20.17, `SERVICE_CATALOG.md` §3.1 and §3.4, `SECURITY_ARCHITECTURE.md`, store `StoreWriteService`, `AuthClient`, `StoreWriteController`, `StoreWriteIT`; auth `SellerRegistrationService`, `SessionService`, `SessionCookies`, `InternalUserController`, `InternalUserIT`; platform `ServiceTokens`; legacy `sellers.controller.ts` and `sellers.service.ts` `createStore` (read-only).
+
+**Scope:** after notification preferences merged (`88b20b5`, CI green), the owner agreed to fix the three open bugs, starting with BUG-043. Branch `fix/bug-043-store-onboarding` (created after the first edits; nothing had been committed on `main`).
+
+**Work done:**
+- Q-126 recorded: the internal route, its checks (as legacy `createStore` and login), store-service as the only caller, and the order of the two writes.
+- auth-service: `SellerOnboardingService` (row lock; `ACCOUNT_INACTIVE`, `EMAIL_NOT_VERIFIED`, `USER_NOT_FOUND`; BUYER → SELLER plus a new session when asked) and `InternalSellerOnboardingController` (`POST /internal/users/{id}/seller-onboarding`, `404` to any caller but store-service).
+- store-service: `createStore` asks auth before any transaction, then writes the store and `store.created.v1` in a `TransactionTemplate`, re-checking that the user has no store; `AuthClient` forwards the client address and user agent.
+- Contract fixture `contracts/fixtures/internal/seller-onboarding-response.json`, used by both sides.
+- Tests: new `InternalSellerOnboardingIT` (5); `StoreWriteIT` stub serves the fixture and records the request, plus `.anAuthOutageOpensNoStore`.
+- Docs: `BUGS.md` (BUG-043 moved to fixed), `open-questions.md` (Q-126), `SERVICE_CATALOG.md` (auth internal routes, store calls), `SECURITY_ARCHITECTURE.md` (caller check on session-starting routes), `PROGRESS.md` (P7 row), `HANDOFF.md`.
+
+**Verification:**
+- `./mvnw -B -fae -pl services/auth-service,services/store-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS. auth 32 unit + 173 IT, store 17 unit + 65 IT; coverage met, Checkstyle 0, SpotBugs 0 in both.
+- No OpenAPI change (the route is internal and hidden). Run `verify-contracts.sh main HEAD` after the commit.
+- Not run: the full reactor.
+
+**State on exit:** committed on `fix/bug-043-store-onboarding`, not pushed or merged. Next: BUG-041 (partial refunds), then BUG-042 (PDF receipts).
+
 ## S079 — 2026-12-22 — P12 notification preferences — Claude
 
 **Documents read:** `AGENTS.md` (A-1, §10), `PHASE-P12.md`, spec §5.10, §20.16, feature 58, 73, 74, `open-questions.md` (Q-10, Q-115, Q-116), `SERVICE_CATALOG.md` §3.14, `DATA_MODEL.md`, `API_CONTRACT_STRATEGY.md`, notification-service `NotificationIntake`, `NotificationDispatcher`, `SellerNotificationController`, `NotificationFlowIT`, `EmailRequestedConsumerIT`; legacy app and Psara-Frontend searched for a preferences screen (none).

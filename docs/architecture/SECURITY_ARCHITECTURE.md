@@ -27,7 +27,7 @@
 |---|---|
 | Browser → gateway | everything untrusted: headers, cookies, body, query, filename, `Idempotency-Key` |
 | Gateway → service | only gateway-injected `X-User-*` headers are trusted, and only from the gateway network |
-| Service → service | `/internal/**` requires service identity: the header `X-Service-Token`, a 60-second signed token for one called service (ADR-0025). No service token is `401`, a user token `403`. Never reachable from the internet (`404` at the edge) |
+| Service → service | `/internal/**` requires service identity: the header `X-Service-Token`, a 60-second signed token for one called service (ADR-0025). No service token is `401`, a user token `403`. Never reachable from the internet (`404` at the edge). A route that starts a session also checks *which* service called: auth's `POST /internal/users/{id}/seller-onboarding` answers only store-service and is `404` to every other caller (BUG-043, Q-126) |
 | Service → database | dedicated role per service; no cross-schema grants; no superuser at runtime |
 | Service → provider | outbound TLS with timeouts; credentials from the secret manager only |
 

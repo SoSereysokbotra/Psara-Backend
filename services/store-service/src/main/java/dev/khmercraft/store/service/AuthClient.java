@@ -2,6 +2,7 @@ package dev.khmercraft.store.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.khmercraft.common.api.error.PlatformException;
+import dev.khmercraft.common.audit.RequestOrigin;
 import dev.khmercraft.common.domain.ErrorCode;
 import dev.khmercraft.security.ServiceTokens;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -38,12 +40,21 @@ public class AuthClient {
     public record OnboardingResult(boolean roleChanged, List<String> setCookies) {
     }
 
-    public OnboardingResult completeSellerOnboarding(UUID userId, boolean promoteToSeller) {
+    /** The caller's address and user agent are forwarded: auth-service records them on the new session. */
+    public OnboardingResult completeSellerOnboarding(UUID userId, boolean promoteToSeller, RequestOrigin origin) {
         try {
             return Objects.requireNonNull(
                     authRestClient.post()
                             .uri("/internal/users/{id}/seller-onboarding", userId)
                             .header(ServiceTokens.HEADER, serviceTokens.mint(AUTH_SERVICE))
+                            .headers(headers -> {
+                                if (origin.ip() != null) {
+                                    headers.set("X-Forwarded-For", origin.ip());
+                                }
+                                if (origin.userAgent() != null) {
+                                    headers.set(HttpHeaders.USER_AGENT, origin.userAgent());
+                                }
+                            })
                             .body(Map.of("promoteToSeller", promoteToSeller))
                             .retrieve()
                             .body(OnboardingResult.class),

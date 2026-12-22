@@ -2,6 +2,7 @@ package dev.khmercraft.store.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import dev.khmercraft.common.api.error.PlatformException;
+import dev.khmercraft.common.audit.RequestOrigin;
 import dev.khmercraft.common.domain.ErrorCode;
 import dev.khmercraft.common.domain.IdGenerator;
 import dev.khmercraft.common.domain.MediaUrl;
@@ -23,7 +24,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Store creation and profile updates (§20.7, P7-T11). */
 @Service
@@ -40,6 +43,7 @@ public class StoreWriteService {
     private final Outbox outbox;
     private final IdGenerator ids;
     private final Clock clock;
+    private final TransactionTemplate transactions;
 
     public StoreWriteService(
             StoreRepository stores,
@@ -47,13 +51,15 @@ public class StoreWriteService {
             AuthClient auth,
             Outbox outbox,
             IdGenerator ids,
-            Clock clock) {
+            Clock clock,
+            PlatformTransactionManager transactionManager) {
         this.stores = stores;
         this.lookup = lookup;
         this.auth = auth;
         this.outbox = outbox;
         this.ids = ids;
         this.clock = clock;
+        this.transactions = new TransactionTemplate(transactionManager);
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -104,8 +110,13 @@ public class StoreWriteService {
             List<String> setCookies) {
     }
 
-    @Transactional
-    public CreateStoreResult createStore(UUID userId, CreateStoreCommand cmd) {
+    /**
+     * Opens the caller's store. auth-service is asked first and outside any transaction (A-6, BUG-043): it refuses
+     * an inactive or unverified account and, when the onboarding names a plan or a payment method, makes a BUYER a
+     * SELLER with a new session. The store and {@code store.created.v1} are then written in one transaction. If
+     * that write fails after the promotion, the account stays a SELLER without a store; asking again creates it.
+     */
+    public CreateStoreResult createStore(UUID userId, CreateStoreCommand cmd, RequestOrigin origin) {
         Map<String, String> errors = new LinkedHashMap<>();
         String name = trimToNull(cmd.storeName());
         if (name == null || name.length() < 2 || name.length() > 160) {
@@ -124,8 +135,22 @@ public class StoreWriteService {
         }
 
         boolean onboardingIncludesPlanOrPayment = pendingPlan != null || paymentMethod != null;
-        AuthClient.OnboardingResult onboarding = auth.completeSellerOnboarding(userId, onboardingIncludesPlanOrPayment);
+        AuthClient.OnboardingResult onboarding = auth.completeSellerOnboarding(userId, onboardingIncludesPlanOrPayment,
+                origin);
+        Store saved = transactions.execute(tx -> saveNewStore(userId, cmd, name, logo, banner, paymentMethod));
+        return new CreateStoreResult(
+                saved,
+                onboarding.roleChanged(),
+                pendingPlan,
+                onboarding.setCookies() == null ? List.of() : onboarding.setCookies());
+    }
 
+    private Store saveNewStore(UUID userId, CreateStoreCommand cmd, String name, String logo, String banner,
+            String paymentMethod) {
+        if (!stores.findByUserId(userId).isEmpty()) {
+            // A concurrent request opened it while auth-service was being asked.
+            throw new PlatformException(ErrorCode.SLUG_TAKEN, "User already owns a store");
+        }
         Instant now = clock.instant();
         String slug = uniqueSlug(slugify(name));
         Store store = new Store(
@@ -149,11 +174,7 @@ public class StoreWriteService {
                 "store", saved.getId(), "store.created.v1",
                 StoreEvents.StoreCreatedData.from(saved),
                 "store-create-" + saved.getId()));
-        return new CreateStoreResult(
-                saved,
-                onboarding.roleChanged(),
-                pendingPlan,
-                onboarding.setCookies() == null ? List.of() : onboarding.setCookies());
+        return saved;
     }
 
     @Transactional

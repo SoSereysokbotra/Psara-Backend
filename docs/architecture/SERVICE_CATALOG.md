@@ -64,7 +64,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Owns:** `users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_codes`, `oauth_accounts`, `user_addresses`, `wishlist_items`.
 
 **Endpoints:** spec §20.1 (15, on both `/auth` and `/api/auth`), §20.16 (profile PATCH, addresses, wishlist), §20.13 (`GET /api/admin/users`, `PATCH /api/admin/users/{id}/status`).
-**Internal:** `GET /internal/users/{id}` (built S074: `{id,name,email,phone,role,status}`, service token only; used by notification-service), `POST /internal/users/batch` (not built yet).
+**Internal:** `GET /internal/users/{id}` (built S074: `{id,name,email,phone,role,status}`, service token only; used by notification-service), `POST /internal/users/batch` (built S077), and `POST /internal/users/{id}/seller-onboarding` (S080, BUG-043, Q-126: store-service only; checks the account is active and verified, promotes a BUYER to SELLER when asked and answers `{roleChanged, setCookies}` with a new session).
 
 **Publishes:** `user.registered.v1`, `user.verified.v1`, `user.password.changed.v1`, `user.suspended.v1`, `user.profile.updated.v1`. **Consumes:** none required.
 
@@ -101,7 +101,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Owns:** `stores`, `seller_applications`, `store_categories`, `store_subcategories`, `store_collections`, `store_collection_products`, `warehouses`, `store_settings`, `store_hours`. `store_followers` is not created in v1 (Q-07).
 
 **Endpoints:** spec §20.7 (directory, detail, my-stores, create, profile, apply/queue), §20.8 (categories, collections, warehouses).
-**Internal:** `GET /internal/stores/{id}`, `GET /internal/stores/by-owner/{userId}`. **Calls:** catalog-service, for the products of a collection and the sales numbers of `GET /api/sellers` (ISS-020).
+**Internal:** `GET /internal/stores/{id}`, `GET /internal/stores/by-owner/{userId}`. **Calls:** auth-service `POST /internal/users/{id}/seller-onboarding` when a store is created, before its transaction (A-6, BUG-043, Q-126); catalog-service, for the products of a collection and the sales numbers of `GET /api/sellers` (ISS-020).
 
 **Publishes:** `store.created.v1`, `store.updated.v1`, `store.approved.v1`, `store.rejected.v1`.
 **Consumes:** `user.registered.v1` (seller intent → create the draft store; this is how `POST /auth/register-seller` produces a store without auth-service writing store data — Q-26; a person who has a store keeps it), `subscription.paid.v1`, `review.aggregate.updated.v1`.
