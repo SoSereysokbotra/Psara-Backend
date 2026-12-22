@@ -7,6 +7,26 @@ spring:
     name: admin-service
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  # admin_audit_log (§21.5, P12-T13) and the shared outbox/processed_events tables.
+  datasource:
+    url: ${DB_ADMIN_URL}
+    username: ${DB_ADMIN_USER}
+    password: ${DB_ADMIN_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      connection-init-sql: SET search_path TO admin, public
+  flyway:
+    locations: classpath:db/platform,classpath:db/migration
+    schemas: admin
+    default-schema: admin
+    create-schemas: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    publisher-confirm-type: correlated
+    publisher-returns: true
 
 springdoc:
   api-docs:
@@ -36,12 +56,18 @@ management:
 
 khmercraft:
   admin:
-    # The services the overview and sellers list read (P12-T12); each call has a 2 s timeout.
+    # The services the overview, sellers list and settings read or command (P12-T12); 2 s timeouts, payout 10 s.
     auth-service-uri: ${AUTH_SERVICE_URI:http://localhost:8082}
     catalog-service-uri: ${CATALOG_SERVICE_URI:http://localhost:8084}
     store-service-uri: ${STORE_SERVICE_URI:http://localhost:8085}
     payment-service-uri: ${PAYMENT_SERVICE_URI:http://localhost:8088}
     promotion-service-uri: ${PROMOTION_SERVICE_URI:http://localhost:8091}
+    payout-service-uri: ${PAYOUT_SERVICE_URI:http://localhost:8090}
+    # admin.action.performed.v1 from the owning services becomes admin_audit_log rows (Q-124).
+    audit-queue: admin.audit
+  platform:
+    messaging:
+      exchange: kc.events
   security:
     jwt:
       issuer: ${JWT_ISSUER}

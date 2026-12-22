@@ -1,8 +1,10 @@
 package dev.khmercraft.admin.api;
 
+import dev.khmercraft.admin.client.UpstreamUnavailableException;
 import dev.khmercraft.common.api.error.PlatformException;
 import dev.khmercraft.common.api.error.PlatformExceptionHandler;
 import dev.khmercraft.common.api.error.RenderedError;
+import dev.khmercraft.common.domain.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -42,6 +44,15 @@ public class AdminExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleDomainFailure(
             PlatformException exception, HttpServletRequest request) {
         return render(request, exception);
+    }
+
+    /** A service a read or command needs did not answer: {@code 503}, without naming it (A-16). */
+    @ExceptionHandler(UpstreamUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleUpstreamFailure(
+            UpstreamUnavailableException exception, HttpServletRequest request) {
+        log.warn("{} {} failed: {}", request.getMethod(), request.getRequestURI(), exception.getMessage());
+        return render(request, new PlatformException(ErrorCode.UPSTREAM_UNAVAILABLE,
+                "Service is temporarily unavailable"));
     }
 
     @ExceptionHandler(Exception.class)

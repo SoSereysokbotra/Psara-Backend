@@ -8,6 +8,7 @@ import dev.khmercraft.test.fixture.TestUserFixture;
 import dev.khmercraft.test.fixture.TestUserRole;
 import dev.khmercraft.test.security.TestJwtFactory;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -61,6 +62,7 @@ class AdminCatalogIT extends AbstractIntegrationTest {
 
     private void cleanup() {
         jdbc.update("DELETE FROM outbox_events WHERE aggregate_id = ?", PRODUCT_ID);
+        jdbc.update("DELETE FROM outbox_events WHERE payload->>'entityId' = ?", PRODUCT_ID.toString());
         jdbc.update("DELETE FROM products WHERE id = ?", PRODUCT_ID);
         jdbc.update("DELETE FROM categories WHERE slug IN ('handmade-crafts', 'weaving')");
     }
@@ -102,6 +104,14 @@ class AdminCatalogIT extends AbstractIntegrationTest {
                 .retrieve().toEntity(JsonNode.class);
         assertThat(republish.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(republish.getBody().path("status").asText()).isEqualTo("ACTIVE");
+        // Each status change is also sent to admin-service's audit log (§21.5, Q-124).
+        List<Map<String, Object>> audits = jdbc.queryForList("SELECT payload->>'action' AS action, "
+                + "payload->'before'->>'status' AS before, payload->'after'->>'status' AS after, aggregate_id "
+                + "FROM outbox_events WHERE event_type = 'admin.action.performed.v1' AND payload->>'entityId' = ? "
+                + "ORDER BY occurred_at, payload->>'action' DESC", PRODUCT_ID.toString());
+        assertThat(audits).extracting(row -> row.get("action") + ":" + row.get("before") + ">" + row.get("after"))
+                .containsExactly("PRODUCT_UNPUBLISHED:ACTIVE>DRAFT", "PRODUCT_STATUS_SET:DRAFT>ACTIVE");
+        assertThat(audits).allSatisfy(row -> assertThat(row.get("aggregate_id")).isEqualTo(ADMIN));
 
         // Create parent + child category
         ResponseEntity<JsonNode> parent = client.post().uri("/api/admin/categories")
@@ -135,8 +145,9 @@ class AdminCatalogIT extends AbstractIntegrationTest {
         assertThat(deactivated.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(deactivated.getBody().path("deactivated").asBoolean()).isTrue();
 
-        Integer visibleCount = jdbc.queryForObject(
-                "SELECT count(*) FROM categories WHERE visible = true", Integer.class);
+        // Only this test's categories: other classes leave theirs behind (MIS-021).
+        Integer visibleCount = jdbc.queryForObject("SELECT count(*) FROM categories WHERE visible = true "
+                + "AND slug IN ('handmade-crafts', 'weaving')", Integer.class);
         assertThat(visibleCount).isZero();
     }
 

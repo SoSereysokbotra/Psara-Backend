@@ -317,11 +317,11 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 **Owns:** `admin_audit_log`, `admin_read_models`, `platform_content`.
 
-**Endpoints:** spec §20.13 (overview, sellers, settings, reports) delegating to owning services for mutations. Built (P12-T12, Q-123): `GET /api/admin/overview` and `GET /api/admin/sellers`, each with its `/api/v1` alias, in the legacy shapes; settings and the audit log follow with P12-T13.
+**Endpoints:** spec §20.13 (overview, sellers, settings, reports) delegating to owning services for mutations. Built (P12-T12, Q-123, Q-125): `GET /api/admin/overview`, `GET /api/admin/sellers` and `GET|PUT /api/admin/settings`, each with its `/api/v1` alias. Settings are payout's settings plus `planPrices`; a change is delegated to payout, then payment, and each audits its own half.
 
-**Calls (built):** auth `GET /internal/admin/user-stats`, `GET /internal/users/ids`, `POST /internal/users/batch`; store `GET /internal/admin/store-stats`, `POST /internal/admin/stores/search`; payment `GET /internal/admin/subscription-stats`, `POST /internal/admin/subscription-stats/by-store`; promotion `GET /internal/admin/slide-stats`; catalog `POST /internal/admin/product-counts`. Service token, 2-second timeouts, port 8096; no database yet.
+**Calls (built):** auth `GET /internal/admin/user-stats`, `GET /internal/users/ids`, `POST /internal/users/batch`, `GET /internal/users/{id}` (actor email); store `GET /internal/admin/store-stats`, `POST /internal/admin/stores/search`; payment `GET /internal/admin/subscription-stats`, `POST /internal/admin/subscription-stats/by-store`, `GET|PUT /internal/admin/plan-prices`; payout `GET|PUT /internal/admin/payout-settings`; promotion `GET /internal/admin/slide-stats`; catalog `POST /internal/admin/product-counts`. Service token, 2-second timeouts (payout 10 s), port 8096. Writes carry the admin's id in the body and the admin's address and user agent as `X-Forwarded-For` / `User-Agent`.
 
-**Publishes:** `admin.action.performed.v1` (optional). **Consumes:** all domain events (read models only); none consumed yet: the reads are composed live.
+**Publishes:** nothing. **Consumes:** `admin.action.performed.v1` (queue `admin.audit`) from auth, catalog, store, payout, promotion and payment, into `admin_audit_log` (P12-T13, Q-124). The owner appends the event in its command's transaction, so "audit row in the same transaction" holds at the source; the row itself follows at least once.
 
 **Invariants:** admin actions are **commands to the owning service** — no direct writes to another schema; every action writes an audit row in the same transaction as the command; dashboards degrade gracefully with `degraded: []`.
 

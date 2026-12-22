@@ -64,6 +64,10 @@ class AdminFlowIT extends AbstractIntegrationTest {
     private static final Map<String, String> QUERIES = new ConcurrentHashMap<>();
     private static final Map<String, AtomicInteger> CALLS = new ConcurrentHashMap<>();
     private static final AtomicInteger MISSING_TOKENS = new AtomicInteger();
+    /** Paths that refuse a body with 422, as payout does for a bad schedule. */
+    private static final Set<String> REJECT = ConcurrentHashMap.newKeySet();
+    /** The forwarded address and user agent of the last call per path. */
+    private static final Map<String, String> ORIGINS = new ConcurrentHashMap<>();
     private static HttpServer stubServer;
 
     @TestConfiguration
@@ -85,7 +89,7 @@ class AdminFlowIT extends AbstractIntegrationTest {
             stubServer.start();
         }
         String stub = "http://127.0.0.1:" + stubServer.getAddress().getPort();
-        for (String service : new String[] {"auth", "catalog", "store", "payment", "promotion"}) {
+        for (String service : new String[] {"auth", "catalog", "store", "payment", "promotion", "payout"}) {
             registry.add("khmercraft.admin." + service + "-service-uri", () -> stub);
         }
     }
@@ -104,6 +108,8 @@ class AdminFlowIT extends AbstractIntegrationTest {
     @BeforeEach
     void reset() {
         DOWN.clear();
+        REJECT.clear();
+        ORIGINS.clear();
         BODIES.clear();
         QUERIES.clear();
         CALLS.clear();
@@ -308,26 +314,144 @@ class AdminFlowIT extends AbstractIntegrationTest {
         assertThat(calls("/internal/admin/product-counts")).isZero();
     }
 
+    // ------------------------------------------------------------------ settings
+
+    @Test
+    void settingsJoinPayoutsViewAndThePlanPrices() {
+        ResponseEntity<JsonNode> legacy = get("/api/admin/settings", ADMIN, TestUserRole.ADMIN);
+
+        assertThat(legacy.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode body = legacy.getBody();
+        assertThat(body.path("commissionRate").decimalValue()).isEqualByComparingTo("10.00");
+        assertThat(body.path("payoutSchedule").asText()).isEqualTo("WEEKLY");
+        assertThat(body.path("holdDays").asInt()).isEqualTo(7);
+        assertThat(body.path("minimumPayout").decimalValue()).isEqualByComparingTo("10.00");
+        assertThat(body.path("nextPayoutDate").asText()).isEqualTo("2026-11-16T00:00:00.000Z");
+        assertThat(body.path("updatedAt").asText()).isEqualTo("2026-11-01T02:03:04.000Z");
+        assertThat(body.at("/planPrices/STANDARD").decimalValue()).isEqualByComparingTo("12.00");
+        assertThat(body.at("/planPrices/PREMIUM").decimalValue()).isEqualByComparingTo("29.00");
+        assertThat(MISSING_TOKENS.get()).isZero();
+
+        JsonNode v1 = get("/api/v1/admin/settings", ADMIN, TestUserRole.ADMIN).getBody();
+        assertThat(v1.at("/minimumPayout/amount").asText()).isEqualTo("10.00");
+        assertThat(v1.at("/minimumPayout/currency").asText()).isEqualTo("USD");
+        assertThat(v1.at("/planPrices/PREMIUM/amount").asText()).isEqualTo("29.00");
+        assertThat(v1.path("commissionRate").decimalValue()).as("a percentage, not money").isEqualByComparingTo("10");
+
+        DOWN.add("/internal/admin/plan-prices");
+        ResponseEntity<JsonNode> down = get("/api/admin/settings", ADMIN, TestUserRole.ADMIN);
+        assertThat(down.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(down.getBody().at("/error/code").asText()).isEqualTo("UPSTREAM_UNAVAILABLE");
+    }
+
+    @Test
+    void anUpdateIsDelegatedHalfByHalfWithTheAdminAndTheirOrigin() {
+        ResponseEntity<JsonNode> answer = put("/api/admin/settings",
+                Map.of("commissionRate", 12.5, "planPrices", Map.of("STANDARD", 15)), ADMIN, TestUserRole.ADMIN,
+                "203.0.113.7");
+
+        assertThat(answer.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(answer.getBody().path("commissionRate").decimalValue()).isEqualByComparingTo("12.5");
+        assertThat(answer.getBody().at("/planPrices/STANDARD").decimalValue()).isEqualByComparingTo("15");
+        JsonNode payout = BODIES.get("/internal/admin/payout-settings");
+        assertThat(payout.path("actorUserId").asText()).isEqualTo(ADMIN.toString());
+        assertThat(payout.path("commissionRate").decimalValue()).isEqualByComparingTo("12.5");
+        assertThat(payout.has("planPrices")).isFalse();
+        JsonNode prices = BODIES.get("/internal/admin/plan-prices");
+        assertThat(prices.path("actorUserId").asText()).isEqualTo(ADMIN.toString());
+        assertThat(prices.at("/planPrices/STANDARD").decimalValue()).isEqualByComparingTo("15");
+        assertThat(ORIGINS.get("PUT /internal/admin/payout-settings")).isEqualTo("203.0.113.7 | AdminBrowser/1.0");
+        assertThat(ORIGINS.get("PUT /internal/admin/plan-prices")).isEqualTo("203.0.113.7 | AdminBrowser/1.0");
+
+        // Only prices: payout is read, not written. The v1 answer carries MoneyResponse.
+        CALLS.clear();
+        JsonNode v1 = put("/api/v1/admin/settings", Map.of("planPrices", Map.of("PREMIUM", 30)), ADMIN,
+                TestUserRole.ADMIN, null).getBody();
+        assertThat(calls("PUT /internal/admin/payout-settings")).isZero();
+        assertThat(calls("GET /internal/admin/payout-settings")).isEqualTo(1);
+        assertThat(calls("PUT /internal/admin/plan-prices")).isEqualTo(1);
+        assertThat(v1.at("/minimumPayout/amount").asText()).isEqualTo("10.00");
+    }
+
+    @Test
+    void invalidSettingsAreRefusedBeforeOrByTheirOwner() {
+        ResponseEntity<JsonNode> badPlan = put("/api/admin/settings",
+                Map.of("holdDays", 3, "planPrices", Map.of("STARTER", 5, "PREMIUM", 0)), ADMIN, TestUserRole.ADMIN,
+                null);
+        assertThat(badPlan.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(badPlan.getBody().at("/error/details/planPrices.STARTER").asText())
+                .isEqualTo("must be STANDARD or PREMIUM");
+        assertThat(badPlan.getBody().at("/error/details/planPrices.PREMIUM").asText())
+                .isEqualTo("must be more than 0 and at most 10000");
+        assertThat(calls("PUT /internal/admin/payout-settings")).as("nothing is written").isZero();
+
+        REJECT.add("/internal/admin/payout-settings");
+        ResponseEntity<JsonNode> badSchedule = put("/api/v1/admin/settings",
+                Map.of("payoutSchedule", "DAILY", "planPrices", Map.of("STANDARD", 15)), ADMIN, TestUserRole.ADMIN,
+                null);
+        assertThat(badSchedule.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(badSchedule.getBody().path("code").asText()).isEqualTo("VALIDATION_ERROR");
+        assertThat(badSchedule.getBody().toString()).contains("payoutSchedule");
+        assertThat(calls("PUT /internal/admin/plan-prices")).as("prices wait for payout").isZero();
+    }
+
+    @Test
+    void pricesThatFailAfterPayoutSavedAreReportedAsAPartialChange() {
+        DOWN.add("/internal/admin/plan-prices");
+
+        ResponseEntity<JsonNode> answer = put("/api/admin/settings",
+                Map.of("holdDays", 3, "planPrices", Map.of("STANDARD", 15)), ADMIN, TestUserRole.ADMIN, null);
+
+        assertThat(answer.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(answer.getBody().at("/error/code").asText()).isEqualTo("UPSTREAM_UNAVAILABLE");
+        assertThat(answer.getBody().at("/error/details/saved").asText()).isEqualTo("payout");
+        assertThat(calls("PUT /internal/admin/payout-settings")).isEqualTo(1);
+
+        DOWN.clear();
+        DOWN.add("/internal/admin/payout-settings");
+        ResponseEntity<JsonNode> payoutDown = put("/api/admin/settings",
+                Map.of("holdDays", 3, "planPrices", Map.of("STANDARD", 15)), ADMIN, TestUserRole.ADMIN, null);
+        assertThat(payoutDown.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(payoutDown.getBody().at("/error/details/saved").isMissingNode()).as("nothing was saved").isTrue();
+        assertThat(calls("PUT /internal/admin/plan-prices")).as("not called again").isEqualTo(1);
+    }
+
     // ------------------------------------------------------------------ security
 
     @Test
     void onlyAnAdminGetsIn() {
         for (String path : new String[] {"/api/admin/overview", "/api/v1/admin/overview", "/api/admin/sellers",
-            "/api/v1/admin/sellers"}) {
+            "/api/v1/admin/sellers", "/api/admin/settings", "/api/v1/admin/settings"}) {
             assertThat(get(path, SELLER, TestUserRole.SELLER).getStatusCode()).as(path).isEqualTo(HttpStatus.FORBIDDEN);
             assertThat(http.getForEntity(path, JsonNode.class).getStatusCode()).as(path)
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
+        for (String path : new String[] {"/api/admin/settings", "/api/v1/admin/settings"}) {
+            assertThat(put(path, Map.of("holdDays", 3), SELLER, TestUserRole.SELLER, null).getStatusCode()).as(path)
+                    .isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(http.exchange(path, HttpMethod.PUT, new HttpEntity<>(Map.of("holdDays", 3)), JsonNode.class)
+                    .getStatusCode()).as(path).isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+        assertThat(http.exchange("/api/admin/overview", HttpMethod.POST, new HttpEntity<>(Map.of(),
+                bearer(ADMIN, TestUserRole.ADMIN)), JsonNode.class).getStatusCode()).as("no such route")
+                .isIn(HttpStatus.FORBIDDEN, HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(calls("/internal/admin/user-stats")).isZero();
-        assertThat(http.exchange("/api/admin/settings", HttpMethod.PUT, new HttpEntity<>(Map.of(), bearer(ADMIN,
-                TestUserRole.ADMIN)), JsonNode.class).getStatusCode()).as("not built yet")
-                .isIn(HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND);
+        assertThat(calls("/internal/admin/payout-settings")).isZero();
     }
 
     // ------------------------------------------------------------------ helpers
 
     private ResponseEntity<JsonNode> get(String path, UUID user, TestUserRole role) {
         return http.exchange(path, HttpMethod.GET, new HttpEntity<>(bearer(user, role)), JsonNode.class);
+    }
+
+    private ResponseEntity<JsonNode> put(String path, Object body, UUID user, TestUserRole role, String forwardedFor) {
+        HttpHeaders headers = bearer(user, role);
+        headers.set(HttpHeaders.USER_AGENT, "AdminBrowser/1.0");
+        if (forwardedFor != null) {
+            headers.set("X-Forwarded-For", forwardedFor);
+        }
+        return http.exchange(path, HttpMethod.PUT, new HttpEntity<>(body, headers), JsonNode.class);
     }
 
     private static HttpHeaders bearer(UUID user, TestUserRole role) {
@@ -343,7 +467,11 @@ class AdminFlowIT extends AbstractIntegrationTest {
 
     private static void respond(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
+        String method = exchange.getRequestMethod();
         CALLS.computeIfAbsent(path, key -> new AtomicInteger()).incrementAndGet();
+        CALLS.computeIfAbsent(method + " " + path, key -> new AtomicInteger()).incrementAndGet();
+        ORIGINS.put(method + " " + path, exchange.getRequestHeaders().getFirst("X-Forwarded-For") + " | "
+                + exchange.getRequestHeaders().getFirst("User-Agent"));
         if (exchange.getRequestHeaders().getFirst(ServiceTokens.HEADER) == null) {
             MISSING_TOKENS.incrementAndGet();
         }
@@ -356,6 +484,11 @@ class AdminFlowIT extends AbstractIntegrationTest {
         }
         if (DOWN.contains(path)) {
             send(exchange, 500, "{\"error\":{\"code\":\"INTERNAL_ERROR\"}}");
+            return;
+        }
+        if (REJECT.contains(path)) {
+            send(exchange, 422, "{\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"Invalid payout settings\","
+                    + "\"details\":{\"payoutSchedule\":\"must be one of WEEKLY, BIWEEKLY, MONTHLY\"}}}");
             return;
         }
         String body = switch (path) {
@@ -381,6 +514,8 @@ class AdminFlowIT extends AbstractIntegrationTest {
                     + "\"lastAttemptStatus\":\"PAID\",\"lastAttemptAt\":\"2026-11-01T00:00:00Z\"}],"
                     + "\"prices\":{\"STANDARD\":12.00,\"PREMIUM\":29.00}}";
             case "/internal/admin/product-counts" -> "{\"counts\":[{\"storeId\":\"" + SILK + "\",\"count\":7}]}";
+            case "/internal/admin/payout-settings" -> payoutSettings(method, BODIES.get(path));
+            case "/internal/admin/plan-prices" -> planPrices(method, BODIES.get(path));
             default -> null;
         };
         if (body == null) {
@@ -388,6 +523,22 @@ class AdminFlowIT extends AbstractIntegrationTest {
         } else {
             send(exchange, 200, body);
         }
+    }
+
+    /** payout's legacy settings view; a PUT applies the commission rate it was given. */
+    private static String payoutSettings(String method, JsonNode change) {
+        String rate = "PUT".equals(method) && change != null && change.hasNonNull("commissionRate")
+                ? change.path("commissionRate").decimalValue().toPlainString() : "10.00";
+        return "{\"commissionRate\":" + rate + ",\"payoutSchedule\":\"WEEKLY\",\"payoutWeekday\":1,\"holdDays\":7,"
+                + "\"minimumPayout\":10.00,\"nextPayoutDate\":\"2026-11-16T00:00:00.000Z\","
+                + "\"updatedAt\":\"2026-11-01T02:03:04.000Z\"}";
+    }
+
+    /** payment's plan prices; a PUT applies the STANDARD price it was given. */
+    private static String planPrices(String method, JsonNode change) {
+        String standard = "PUT".equals(method) && change != null && change.at("/planPrices/STANDARD").isNumber()
+                ? change.at("/planPrices/STANDARD").decimalValue().toPlainString() : "12.00";
+        return "{\"planPrices\":{\"STANDARD\":" + standard + ",\"PREMIUM\":29.00}}";
     }
 
     private static String storePage(JsonNode search) {

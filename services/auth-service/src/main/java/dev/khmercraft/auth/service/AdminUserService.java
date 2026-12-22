@@ -6,10 +6,12 @@ import dev.khmercraft.auth.domain.UserStatus;
 import dev.khmercraft.auth.repo.RefreshTokenRepository;
 import dev.khmercraft.auth.repo.UserRepository;
 import dev.khmercraft.common.api.error.PlatformException;
+import dev.khmercraft.common.audit.AdminAction;
 import dev.khmercraft.common.domain.ErrorCode;
 import dev.khmercraft.messaging.outbox.Outbox;
 import dev.khmercraft.messaging.outbox.OutboxMessage;
 import dev.khmercraft.security.CurrentUser;
+import dev.khmercraft.security.web.RequestOrigins;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -18,8 +20,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,8 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Suspension and reactivation both bump {@code token_version} and revoke every refresh family, so
  * live access tokens fail on the next request (BR-53, ADMIN-1). Suspension publishes
  * {@code user.suspended.v1} {@code {userId,reason,byUserId}} (§19.8). §19.8 defines no reactivation
- * event, so none is invented (Q-54). The `admin_audit_log` row required by §9 row 60 lands with
- * admin-service in P12; until then an audit-shaped log line records actor, target and the new status.
+ * event, so none is invented (Q-54). Every actual change also appends {@code admin.action.performed.v1} in the same
+ * transaction, which admin-service stores as the {@code admin_audit_log} row of §9 row 60 (Q-124).
  */
 @Service
 public class AdminUserService {
@@ -45,7 +45,7 @@ public class AdminUserService {
     static final int MAX_LIMIT = 100;
 
     private static final String USER_SUSPENDED = "user.suspended.v1";
-    private static final Logger log = LoggerFactory.getLogger(AdminUserService.class);
+    private static final String ADMIN_ACTION_PERFORMED = "admin.action.performed.v1";
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -109,6 +109,7 @@ public class AdminUserService {
             return user;
         }
 
+        UserStatus before = user.getStatus();
         user.changeStatus(status);
         user.bumpTokenVersion();
         refreshTokenRepository.revokeAllForUser(userId, clock.instant());
@@ -121,8 +122,15 @@ public class AdminUserService {
                     new UserSuspended(user.getId(), normalizeOptional(reason), actor.id()),
                     "user:" + user.getId() + ":suspended:" + user.getTokenVersion()));
         }
-        // Interim audit trail until admin_audit_log exists in P12 (§9 row 60); no reason text (A-16).
-        log.info("admin user status change actor={} target={} status={}", actor.id(), userId, status);
+        outbox.append(OutboxMessage.of("admin-action", actor.id(), ADMIN_ACTION_PERFORMED, AdminAction.of(
+                actor.id(),
+                status == UserStatus.SUSPENDED ? "USER_SUSPENDED" : "USER_REACTIVATED",
+                "user",
+                user.getId(),
+                Map.of("status", before.name()),
+                Map.of("status", status.name()),
+                normalizeOptional(reason),
+                RequestOrigins.current())));
         return user;
     }
 

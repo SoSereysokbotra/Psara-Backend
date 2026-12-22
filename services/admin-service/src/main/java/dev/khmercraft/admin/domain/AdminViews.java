@@ -1,5 +1,6 @@
 package dev.khmercraft.admin.domain;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -104,6 +105,20 @@ public final class AdminViews {
     }
 
     public record Pagination(int page, int limit, long total, long totalPages) {
+    }
+
+    /**
+     * The platform settings (Q-125): payout's settings view plus the plan prices. {@code commissionRate} is a
+     * percentage, not money.
+     */
+    public record Settings<M>(BigDecimal commissionRate, String payoutSchedule, int payoutWeekday, int holdDays,
+            M minimumPayout, Instant nextPayoutDate, Instant updatedAt,
+            Map<String, M> planPrices) {
+
+        public <N> Settings<N> map(Function<M, N> money) {
+            return new Settings<>(commissionRate, payoutSchedule, payoutWeekday, holdDays, apply(minimumPayout, money),
+                    nextPayoutDate, updatedAt, mapValues(planPrices, money));
+        }
     }
 
     private static <M, N> N apply(M amount, Function<M, N> money) {

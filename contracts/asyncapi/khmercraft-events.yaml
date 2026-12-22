@@ -105,6 +105,8 @@ channels:
         $ref: '#/components/messages/support.case.resolved.v1'
       notification.created.v1:
         $ref: '#/components/messages/notification.created.v1'
+      admin.action.performed.v1:
+        $ref: '#/components/messages/admin.action.performed.v1'
     bindings:
       amqp:
         is: routingKey
@@ -127,6 +129,7 @@ operations:
       - $ref: '#/channels/events/messages/user.suspended.v1'
       - $ref: '#/channels/events/messages/user.profile.updated.v1'
       - $ref: '#/channels/events/messages/email.requested.v1'
+      - $ref: '#/channels/events/messages/admin.action.performed.v1'
   referenceServiceSends:
     action: send
     x-service: reference-service
@@ -172,6 +175,7 @@ operations:
       - $ref: '#/channels/events/messages/product.archived.v1'
       - $ref: '#/channels/events/messages/stock.decremented.v1'
       - $ref: '#/channels/events/messages/stock.restored.v1'
+      - $ref: '#/channels/events/messages/admin.action.performed.v1'
   catalogServiceReceives:
     action: receive
     x-service: catalog-service
@@ -218,6 +222,7 @@ operations:
       - $ref: '#/channels/events/messages/store.updated.v1'
       - $ref: '#/channels/events/messages/store.approved.v1'
       - $ref: '#/channels/events/messages/store.rejected.v1'
+      - $ref: '#/channels/events/messages/admin.action.performed.v1'
   orderServiceSends:
     action: send
     x-service: order-service
@@ -247,6 +252,7 @@ operations:
       - $ref: '#/channels/events/messages/payment.failed.v1'
       - $ref: '#/channels/events/messages/payment.refunded.v1'
       - $ref: '#/channels/events/messages/subscription.paid.v1'
+      - $ref: '#/channels/events/messages/admin.action.performed.v1'
   paymentServiceReceives:
     action: receive
     x-service: payment-service
@@ -271,6 +277,7 @@ operations:
       - $ref: '#/channels/events/messages/payout.created.v1'
       - $ref: '#/channels/events/messages/payout.paid.v1'
       - $ref: '#/channels/events/messages/payout.cancelled.v1'
+      - $ref: '#/channels/events/messages/admin.action.performed.v1'
   payoutServiceReceives:
     action: receive
     x-service: payout-service
@@ -289,6 +296,7 @@ operations:
       - $ref: '#/channels/events/messages/slide.approved.v1'
       - $ref: '#/channels/events/messages/slide.rejected.v1'
       - $ref: '#/channels/events/messages/slide.expired.v1'
+      - $ref: '#/channels/events/messages/admin.action.performed.v1'
   promotionServiceReceives:
     action: receive
     x-service: promotion-service
@@ -321,6 +329,13 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/notification.created.v1'
+  adminServiceReceives:
+    action: receive
+    x-service: admin-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/admin.action.performed.v1'
   analyticsServiceReceives:
     action: receive
     x-service: analytics-service
@@ -1649,6 +1664,63 @@ components:
               userId: 01937b3c-7d2e-7c3a-9a1f-0000000000b1
               type: support.case.resolved.v1
               title: Support case resolved
+    admin.action.performed.v1:
+      name: admin.action.performed.v1
+      title: An admin changed something
+      summary: Appended by the owning service in the same transaction as the admin's change (Q-124); admin-service stores each as one admin_audit_log row (§21.5), keyed by the event id. before and after are small JSON objects of the changed fields, or null. ip and userAgent are the admin's, forwarded by admin-service when it delegates. Never carries secrets or full account numbers.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: admin.action.performed.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/AdminActionPerformedData'
+      examples:
+        - name: userSuspended
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fe1
+            type: admin.action.performed.v1
+            source: auth-service
+            subject: admin-action/01937b3c-7d2e-7c3a-9a1f-000000000009
+            time: '2026-12-22T05:00:00Z'
+            version: 1
+            data:
+              actorUserId: 01937b3c-7d2e-7c3a-9a1f-000000000009
+              action: USER_SUSPENDED
+              entityType: user
+              entityId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              before:
+                status: ACTIVE
+              after:
+                status: SUSPENDED
+              reason: Spam listings
+              ip: 203.0.113.7
+              userAgent: Mozilla/5.0
+        - name: planPricesUpdated
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fe2
+            type: admin.action.performed.v1
+            source: payment-service
+            subject: admin-action/01937b3c-7d2e-7c3a-9a1f-000000000009
+            time: '2026-12-22T05:01:00Z'
+            version: 1
+            data:
+              actorUserId: 01937b3c-7d2e-7c3a-9a1f-000000000009
+              action: PLAN_PRICES_UPDATED
+              entityType: plan-prices
+              entityId: null
+              before:
+                STANDARD: '12.00'
+                PREMIUM: '29.00'
+              after:
+                STANDARD: '15.00'
+                PREMIUM: '29.00'
+              reason: null
+              ip: null
+              userAgent: null
   schemas:
     EventEnvelope:
       type: object
@@ -2456,3 +2528,34 @@ components:
         title:
           type: string
           maxLength: 200
+    AdminActionPerformedData:
+      type: object
+      required: [actorUserId, action, entityType, entityId, before, after, reason, ip, userAgent]
+      properties:
+        actorUserId:
+          type: string
+          format: uuid
+          description: The admin who acted.
+        action:
+          type: string
+          maxLength: 80
+          description: USER_SUSPENDED, USER_REACTIVATED, PRODUCT_STATUS_SET, PRODUCT_UNPUBLISHED, SELLER_APPLICATION_REVIEWED, PLAN_PRICES_UPDATED, or a payout_audit / promotion_audit action (SETTINGS_UPDATED, PAYOUT_PAID, SLIDE_REVIEWED, ...).
+        entityType:
+          type: string
+          maxLength: 60
+        entityId:
+          type: [string, 'null']
+          maxLength: 64
+        before:
+          type: [object, 'null']
+        after:
+          type: [object, 'null']
+        reason:
+          type: [string, 'null']
+          maxLength: 500
+        ip:
+          type: [string, 'null']
+          maxLength: 64
+        userAgent:
+          type: [string, 'null']
+          maxLength: 512

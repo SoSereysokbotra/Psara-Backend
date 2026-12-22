@@ -1,5 +1,33 @@
 # Session Log
 
+## S078 — 2026-12-22 — P12 admin settings and audit log — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P12.md`, spec §20.13, §21.5, §5.13, feature 69, ADMIN-1…ADMIN-7, `SECURITY_ARCHITECTURE.md` §10, `SYSTEM_ARCHITECTURE.md`, `open-questions.md` (Q-54, Q-77, Q-91, Q-123), payout `SettingsService`/`PayoutAuditor`, promotion `PromotionAuditor`, auth `AdminUserService`, catalog `AdminCatalogService`, store `SellerApplicationService`, payment `plan_prices`, `platform-messaging` (outbox, consumer, retry).
+
+**Scope:** the owner asked to "proceed to admin settings and audit log" after `feat/p12-admin-service` merged (`e01ac45`): P12-T12 settings and P12-T13. During the session main CI went red on `e01ac45` (ISS-026); the fix is on this branch.
+
+**Work done (`feat/p12-admin-settings-audit`):**
+- Q-124 (audit across services) and Q-125 (settings) recorded before building.
+- platform-common `audit.AdminAction` (payload, cut to the §21.5 column sizes) and `RequestOrigin`; platform-security `web.RequestOrigins` (first `X-Forwarded-For` address, else the socket peer; user agent).
+- Emitters, each in the command's own transaction: auth user suspend/reactivate (the interim log line is gone), catalog product status and unpublish, store application review, payout `PayoutAuditor` (every `payout_audit` row), promotion `PromotionAuditor` (every `promotion_audit` row), payment plan prices (new `PlanPriceService`).
+- New internal routes: payout `GET|PUT /internal/admin/payout-settings`, payment `GET|PUT /internal/admin/plan-prices` (actor in the body, origin in the headers).
+- admin-service: database (`V2__admin_audit_log.sql`, shared tables from `db/platform`), RabbitMQ, `AdminActionConsumer` (queue `admin.audit`; actor email from auth before the transaction, `ActorEmails` cache; one row per event id), `AuditTrail`, `AuditLogRepository`, `AuditAddresses`; `GET|PUT /api/admin/settings` (+ `/api/v1`) via `AdminSettingsService` and `Upstreams` (payout client 10 s; an owner's `422` passed on).
+- ISS-026 fix: `InternalAdminPromotionIT` and `InternalAdminPaymentIT` clean before each test.
+- Contracts: `admin-service.yaml` (settings), AsyncAPI `admin.action.performed.v1` (six senders, admin receives).
+- Docs: `open-questions.md` (Q-124, Q-125, notes on Q-77 and Q-91), `ISSUES.md` (ISS-026), `MISTAKES.md` (MIS-021, MIS-020 repeat), `DATA_MODEL.md`, `SERVICE_CATALOG.md` §3.16, `EVENT_AND_SAGA_DESIGN.md` (catalog, matrix, "Admin audit"), `API_CONTRACT_STRATEGY.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `SECURITY_ARCHITECTURE.md` §10, `TRACEABILITY.md` (rows 60, 69), `PHASE-P12.md` (T12, T13, T15), `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:**
+- All test classes run in reverse alphabetical order (`-Dfailsafe.runOrder=reversealphabetical`, MIS-021). platform-common (49) and platform-security (100) BUILD SUCCESS. Then auth (32 unit + 168 IT), store, payment, payout and promotion BUILD SUCCESS, with coverage met, Checkstyle 0 and SpotBugs 0. Catalog and admin failed on the first run and passed on the rerun (catalog 52 + 178, admin 7 + 18).
+- First-run failures:
+  - Catalog: `AdminCatalogIT` counted every visible category, and other classes leave theirs behind. It now counts only its own two slugs. This bug was already on main; alphabetical order had hidden it.
+  - Admin: an upstream that did not answer gave 500 on the settings routes. `AdminExceptionHandler` now maps `UpstreamUnavailableException` to `503 UPSTREAM_UNAVAILABLE`.
+- Earlier, auth's ITs were run alone against stale platform jars, so every status change answered 500 (MIS-020 repeat). Installing the platform modules fixed it.
+- ISS-026 was reproduced: promotion in reverse order failed at `InternalAdminPromotionIT:52` before the fix, and the CI log the owner shared showed the same line.
+- Contracts: `redocly lint` of `admin-service.yaml` is valid. `redocly diff` against main shows 0 major changes (2 minor: the settings routes). `asyncapi validate` gives 0 errors. Run `verify-contracts.sh main HEAD` after the commit.
+- Not run: the full reactor (CI is the full check).
+
+**State on exit:** committed on `feat/p12-admin-settings-audit`, not pushed or merged. Main is red on `e01ac45` until this branch merges (ISS-026).
+
 ## S077 — 2026-12-22 — P12 admin-service (overview and sellers) — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P12.md`, `SERVICE_CATALOG.md` §3.16, `API_CONTRACT_STRATEGY.md`, `open-questions.md` (Q-54, Q-77, Q-91, Q-120), spec §20.13, §20.17, §21.5, §5.13, legacy `admin.routes.ts`, `admin.service.ts`, `admin.controller.ts`, `subscriptions.service.ts` (read-only), the internal controllers of auth, store, payment, catalog.

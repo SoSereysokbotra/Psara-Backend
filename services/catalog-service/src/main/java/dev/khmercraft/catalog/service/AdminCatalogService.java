@@ -6,11 +6,13 @@ import dev.khmercraft.catalog.domain.ProductStatus;
 import dev.khmercraft.catalog.repo.CategoryRepository;
 import dev.khmercraft.catalog.repo.ProductRepository;
 import dev.khmercraft.common.api.error.PlatformException;
+import dev.khmercraft.common.audit.AdminAction;
 import dev.khmercraft.common.domain.ErrorCode;
 import dev.khmercraft.common.domain.IdGenerator;
 import dev.khmercraft.messaging.outbox.Outbox;
 import dev.khmercraft.messaging.outbox.OutboxMessage;
 import dev.khmercraft.security.CurrentUser;
+import dev.khmercraft.security.web.RequestOrigins;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
@@ -24,11 +26,15 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Admin product moderation and category management (§20.16). */
+/**
+ * Admin product moderation and category management (§20.16). A product status change also appends
+ * {@code admin.action.performed.v1} in the same transaction for admin-service's audit log (§21.5, Q-124).
+ */
 @Service
 public class AdminCatalogService {
 
     private static final Pattern NON_ALNUM = Pattern.compile("[^a-z0-9]+");
+    private static final String ADMIN_ACTION_PERFORMED = "admin.action.performed.v1";
 
     private final ProductRepository products;
     private final CategoryRepository categories;
@@ -75,10 +81,20 @@ public class AdminCatalogService {
 
     @Transactional
     public Product updateProductStatus(CurrentUser user, UUID productId, String rawStatus) {
+        return changeStatus(user, productId, rawStatus, "PRODUCT_STATUS_SET");
+    }
+
+    @Transactional
+    public Product unpublishProduct(CurrentUser user, UUID productId) {
+        return changeStatus(user, productId, ProductStatus.DRAFT.name(), "PRODUCT_UNPUBLISHED");
+    }
+
+    private Product changeStatus(CurrentUser user, UUID productId, String rawStatus, String auditAction) {
         requireAdmin(user);
         ProductStatus status = parseStatus(rawStatus);
         Product product = products.findById(productId)
                 .orElseThrow(() -> new PlatformException(ErrorCode.PRODUCT_NOT_FOUND, "Product not found"));
+        ProductStatus before = product.getStatus();
         product.setStatus(status);
         Product saved = products.save(product);
         saved.getImages().size();
@@ -88,12 +104,10 @@ public class AdminCatalogService {
                 "product", saved.getId(), eventType,
                 CatalogEvents.ProductEventData.from(saved),
                 "admin-product-status-" + saved.getId() + "-" + ids.nextId()));
+        outbox.append(OutboxMessage.of("admin-action", user.id(), ADMIN_ACTION_PERFORMED, AdminAction.of(
+                user.id(), auditAction, "product", saved.getId(),
+                Map.of("status", before.name()), Map.of("status", status.name()), null, RequestOrigins.current())));
         return saved;
-    }
-
-    @Transactional
-    public Product unpublishProduct(CurrentUser user, UUID productId) {
-        return updateProductStatus(user, productId, ProductStatus.DRAFT.name());
     }
 
     @Transactional(readOnly = true)

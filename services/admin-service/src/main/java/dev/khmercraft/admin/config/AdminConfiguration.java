@@ -16,11 +16,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-/** The clients of the five services the admin screens read (2 s timeouts, §20.17), a clock and the API document. */
+/**
+ * The clients of the six services the admin screens read or command (2 s timeouts, §20.17; payout 10 s), a clock
+ * and the API document.
+ */
 @Configuration
 public class AdminConfiguration {
 
     private static final Duration UPSTREAM_TIMEOUT = Duration.ofSeconds(2);
+    /** A payout settings change re-settles every unpaid ledger line in one transaction (P9-T11). */
+    private static final Duration PAYOUT_TIMEOUT = Duration.ofSeconds(10);
 
     @Bean
     Clock adminClock() {
@@ -61,12 +66,22 @@ public class AdminConfiguration {
         return client(builder, uri);
     }
 
+    @Bean
+    RestClient payoutRestClient(RestClient.Builder builder,
+            @Value("${khmercraft.admin.payout-service-uri}") String uri) {
+        return client(builder, uri, PAYOUT_TIMEOUT);
+    }
+
     private static RestClient client(RestClient.Builder builder, String baseUrl) {
+        return client(builder, baseUrl, UPSTREAM_TIMEOUT);
+    }
+
+    private static RestClient client(RestClient.Builder builder, String baseUrl, Duration readTimeout) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(UPSTREAM_TIMEOUT)
                 .build());
-        factory.setReadTimeout(UPSTREAM_TIMEOUT);
+        factory.setReadTimeout(readTimeout);
         return builder.clone().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
@@ -74,8 +89,9 @@ public class AdminConfiguration {
     OpenAPI adminOpenApi() {
         return new OpenAPI()
                 .info(new Info().title("Psara Admin Service").version("1.0.0")
-                        .description("Back-office reads composed from the owning services (§20.13, P12-T12): the "
-                                + "overview and the sellers list. Admin only."))
+                        .description("Back-office reads composed from the owning services and the platform "
+                                + "settings they own (§20.13, P12-T12): the overview, the sellers list and the "
+                                + "settings. Admin only."))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
                 .components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")));

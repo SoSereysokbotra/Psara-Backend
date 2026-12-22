@@ -17,6 +17,10 @@ public class AdminSecurityConfiguration {
     };
     private static final String[] ADMIN_READS = {
         "/api/admin/overview", "/api/v1/admin/overview", "/api/admin/sellers", "/api/v1/admin/sellers",
+        "/api/admin/settings", "/api/v1/admin/settings",
+    };
+    private static final String[] ADMIN_WRITES = {
+        "/api/admin/settings", "/api/v1/admin/settings",
     };
 
     @Bean
@@ -27,6 +31,7 @@ public class AdminSecurityConfiguration {
                     AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry routes) {
                 routes.requestMatchers(OPERATIONS).permitAll()
                         .requestMatchers(HttpMethod.GET, ADMIN_READS).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, ADMIN_WRITES).hasRole("ADMIN")
                         .anyRequest().denyAll();
             }
         };

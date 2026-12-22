@@ -1,8 +1,9 @@
 openapi: 3.1.0
 info:
   title: Psara Admin Service
-  description: "Back-office reads composed from the owning services (§20.13, P12-T12):\
-    \ the overview and the sellers list. Admin only."
+  description: "Back-office reads composed from the owning services and the platform\
+    \ settings they own (§20.13, P12-T12): the overview, the sellers list and the\
+    \ settings. Admin only."
   version: 1.0.0
 servers:
 - url: https://api.khmercraft.com
@@ -10,6 +11,114 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /api/v1/admin/settings:
+    get:
+      tags:
+      - Admin
+      summary: Platform settings (v1)
+      description: As the legacy path; money as MoneyResponse.
+      operationId: settingsV1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SettingsViewMoneyResponse"
+    put:
+      tags:
+      - Admin
+      summary: Update platform settings (v1)
+      description: "As the legacy path; money as MoneyResponse in the answer, plain\
+        \ numbers in the body."
+      operationId: updateSettingsV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsChange"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SettingsViewMoneyResponse"
+  /api/admin/settings:
+    get:
+      tags:
+      - Admin
+      summary: Platform settings
+      description: "Payout settings (commission, schedule, hold days, minimum payout,\
+        \ next payout date) and the plan prices. Errors: 503 UPSTREAM_UNAVAILABLE."
+      operationId: settings
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SettingsViewBigDecimal"
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+    put:
+      tags:
+      - Admin
+      summary: Update platform settings
+      description: "The body of PUT /api/payouts/admin/settings plus planPrices {STANDARD?,\
+        \ PREMIUM?} (more than 0, at most 10000). A missing field keeps its value.\
+        \ Payout settings and plan prices are changed and audited by their own services;\
+        \ if the prices cannot be saved after the payout settings were, the answer\
+        \ is 503 with details.saved = payout. Errors: 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: updateSettings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsChange"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SettingsViewBigDecimal"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
   /api/v1/admin/sellers:
     get:
       tags:
@@ -125,6 +234,25 @@ paths:
                 $ref: "#/components/schemas/OverviewBigDecimal"
 components:
   schemas:
+    SettingsChange:
+      type: object
+      properties:
+        commissionRate:
+          type: number
+        payoutSchedule:
+          type: string
+        payoutWeekday:
+          type: integer
+          format: int32
+        holdDays:
+          type: integer
+          format: int32
+        minimumPayout:
+          type: number
+        planPrices:
+          type: object
+          additionalProperties:
+            type: number
     MoneyResponse:
       type: object
       properties:
@@ -132,6 +260,56 @@ components:
           type: string
         currency:
           type: string
+    SettingsViewMoneyResponse:
+      type: object
+      properties:
+        commissionRate:
+          type: number
+        payoutSchedule:
+          type: string
+        payoutWeekday:
+          type: integer
+          format: int32
+        holdDays:
+          type: integer
+          format: int32
+        minimumPayout:
+          $ref: "#/components/schemas/MoneyResponse"
+        nextPayoutDate:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        planPrices:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/MoneyResponse"
+    SettingsViewBigDecimal:
+      type: object
+      properties:
+        commissionRate:
+          type: number
+        payoutSchedule:
+          type: string
+        payoutWeekday:
+          type: integer
+          format: int32
+        holdDays:
+          type: integer
+          format: int32
+        minimumPayout:
+          type: number
+        nextPayoutDate:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        planPrices:
+          type: object
+          additionalProperties:
+            type: number
     Owner:
       type: object
       properties:

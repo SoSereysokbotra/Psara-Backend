@@ -317,6 +317,12 @@ class PromotionFlowIT extends AbstractIntegrationTest {
                 .getBody().at("/error/code").asText()).isEqualTo("CANNOT_EDIT");
         assertThat(count("SELECT count(*) FROM outbox_events WHERE event_type = 'slide.rejected.v1'")).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM promotion_audit WHERE action = 'SLIDE_REVIEWED'")).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM outbox_events WHERE event_type = 'admin.action.performed.v1' "
+                + "AND payload->>'action' = 'SLIDE_REVIEWED' AND payload->>'entityType' = 'slide' "
+                + "AND payload->'before'->>'status' IS NOT NULL AND payload->'after'->>'status' IN ('APPROVED', 'REJECTED')"))
+                .as("each review also goes to admin-service's audit log (Q-124)").isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM outbox_events WHERE event_type = 'admin.action.performed.v1' "
+                + "AND payload->>'reason' = 'Image is blurry'")).isEqualTo(1);
 
         assertThat(delete("/api/promotions/slides/" + other, SELLER_B, TestUserRole.SELLER).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
@@ -614,6 +620,8 @@ class PromotionFlowIT extends AbstractIntegrationTest {
         assertThat(edited).as("edited campaign in the v1 list").isNotNull();
         assertThat(edited.at("/dailyRate/amount").asText()).isEqualTo("2.50");
         assertThat(count("SELECT count(*) FROM promotion_audit WHERE action LIKE 'CAMPAIGN_%'")).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM outbox_events WHERE event_type = 'admin.action.performed.v1' "
+                + "AND payload->>'entityType' = 'campaign'")).isEqualTo(2);
     }
 
     // ------------------------------------------------------------- discounts

@@ -8,6 +8,7 @@ import dev.khmercraft.test.AbstractIntegrationTest;
 import java.time.Clock;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -32,8 +33,11 @@ class InternalAdminPromotionIT extends AbstractIntegrationTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    /** Before as well as after: another class's leftover slides would change the counts (failsafe order differs by OS). */
+    @BeforeEach
     @AfterEach
     void clean() {
+        jdbc.update("DELETE FROM promotion_audit");
         jdbc.update("DELETE FROM promotion_slides");
     }
 

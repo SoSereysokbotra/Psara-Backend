@@ -415,6 +415,15 @@ class StoreWriteIT extends AbstractIntegrationTest {
 
         List<String> events = jdbc.queryForList("SELECT event_type FROM outbox_events ORDER BY occurred_at", String.class);
         assertThat(events).contains("store.rejected.v1", "store.approved.v1");
+
+        // Each review is also sent to admin-service's audit log (§21.5, Q-124).
+        List<String> audits = jdbc.queryForList("SELECT concat(payload->>'action', ':', payload->'before'->>'status', "
+                + "'>', payload->'after'->>'status', ':', coalesce(payload->>'reason', '-')) FROM outbox_events "
+                + "WHERE event_type = 'admin.action.performed.v1' AND payload->>'entityId' = ? ORDER BY occurred_at, id",
+                String.class, appId.toString());
+        assertThat(audits).containsExactly(
+                "SELLER_APPLICATION_REVIEWED:SUBMITTED>REJECTED:Incomplete phone number",
+                "SELLER_APPLICATION_REVIEWED:REJECTED>APPROVED:-");
     }
 
     @Test
