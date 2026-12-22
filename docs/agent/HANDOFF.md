@@ -1,29 +1,25 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S080 · 2026-12-22 · Agent: Claude · Branch: `fix/bug-043-store-onboarding` (from `main` `88b20b5`, committed, not pushed)
+> **Session:** S081 · 2026-12-22 · Agent: Claude · Branch: `fix/bug-041-partial-refunds` (from `main` `26280ea`, committed, not pushed)
 
 ## 1. Phase state
 
-- **Current phase:** P12 (support, notifications, analytics, share and admin), running under exception `ISS-023`; the P6 and P8–P11 gates are still open. Main CI is green on `88b20b5` (notification preferences).
-- **Last completed work:** BUG-043. Opening a store now calls a real auth route, `POST /internal/users/{id}/seller-onboarding`, before store-service's transaction. It checks the account is active and verified and makes a BUYER a SELLER with a new session when the onboarding names a plan or payment method (Q-126). See `SESSION_LOG.md` S080.
+- **Current phase:** P12 (support, notifications, analytics, share and admin), running under exception `ISS-023`; the P6 and P8–P11 gates are still open. BUG-043 (store creation) merged as `26280ea`.
+- **Last completed work:** BUG-041. `OrderLifecycleService.markRefunded` now adds each refund to the order's `refundedAmount` (capped at the total), so partial refunds that together reach the total mark the order `FULL` and `REFUNDED`. See `SESSION_LOG.md` S081 (and S080 for BUG-043).
 - **Next exact action:**
-  1. Owner approval to push and squash-merge this branch to `main`. Commit message: `P7/store-service: store creation calls a real auth onboarding route outside its transaction (BUG-043, Q-126)`.
-  2. BUG-041: order-service partial refunds (`orders.refunded_amount` and `refund_status = FULL`).
-  3. BUG-042: media-service rejects a PDF receipt sent as a data URL.
-  4. Then P13 (gateway routes for every service), under the ISS-023 exception.
+  1. Owner approval to push and squash-merge this branch to `main`. Commit message: `P5/order-service: partial refunds add up to the refunded total (BUG-041)`.
+  2. BUG-042: media-service rejects a PDF receipt sent as a data URL. Planned fix: an optional `kind` on `POST /internal/media/from-data-uri` (default `IMAGE`); payout-service sends `DOCUMENT` for `proofUrl` only, so slide and KHQR images stay images.
+  3. Then P13 (gateway routes for every service), under the ISS-023 exception.
 
 ## 2. Verification status
 
-- `./mvnw -B -fae -pl services/auth-service,services/store-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS. auth 32 unit + 173 IT, store 17 unit + 65 IT; coverage met, Checkstyle 0, SpotBugs 0.
-- No OpenAPI change. Run `bash scripts/ci/verify-contracts.sh main HEAD` after the commit.
-- Full reactor not run locally (CI runs it).
+- `./mvnw -B -pl services/order-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 8 unit + 154 IT, coverage met, Checkstyle 0, SpotBugs 0.
+- No contract change. Full reactor not run locally (CI runs it).
 
 ## 3. Files touched
 
-- **auth-service:** new `service/SellerOnboardingService`, new `api/InternalSellerOnboardingController`, new test `InternalSellerOnboardingIT`.
-- **store-service:** `service/StoreWriteService` (auth first, then a `TransactionTemplate`), `service/AuthClient` (forwards address and user agent), `api/StoreWriteController` (passes the request origin), `StoreWriteIT` (fixture-backed stub, request check, outage test).
-- **Contracts:** new `contracts/fixtures/internal/seller-onboarding-response.json`.
-- **Docs:** `BUGS.md`, `open-questions.md` (Q-126), `SERVICE_CATALOG.md`, `SECURITY_ARCHITECTURE.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
+- **order-service:** `service/OrderLifecycleService` (`markRefunded`), `OrderLifecycleIT` (`partialRefundsAccumulate`, message helper).
+- **Docs:** `BUGS.md`, `SERVICE_CATALOG.md`, `SESSION_LOG.md`, this file.
 
 ## 4. Open decisions (defaults applied)
 
@@ -46,7 +42,7 @@
 - Not built: P12-T14 backfill. The Mailpit evidence for G5 has not been taken. The support ETL has not been run on the production copy.
 - The gateway routes only auth, catalog, store and cart; support, notification, analytics, share and admin are not routed.
 - Dispute resolution and refund approval emit no audit event: they have no admin route yet.
-- **BUG-041, BUG-042 (S2):** still open; next on the list.
+- **BUG-042 (S2):** still open; next on the list.
 - Still open from earlier phases: Q-83, the P11 POS ETL, and the media/review port clash (both 8089).
 
 ## 6. Do not touch

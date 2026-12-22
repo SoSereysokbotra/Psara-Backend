@@ -358,11 +358,19 @@ public class OrderLifecycleService {
         }));
     }
 
+    /**
+     * Records one refund. {@code amount} is that refund's own amount, as {@code payment.refunded.v1} carries it, and is
+     * added to what was refunded before (BUG-041); no amount means the rest of the order. The total never passes the
+     * order total. The event consumer claims each event id in the same transaction, so a redelivery adds nothing.
+     */
     public OrderView markRefunded(UUID orderId, BigDecimal amount) {
         return Objects.requireNonNull(transaction.execute(tx -> {
             Order order = orders.findByIdForUpdate(orderId)
                     .orElseThrow(() -> new PlatformException(ErrorCode.ORDER_NOT_FOUND, "Order not found"));
-            BigDecimal refunded = amount != null ? new Money(amount).amount() : order.getTotalAmount();
+            BigDecimal before = order.getRefundedAmount() == null ? BigDecimal.ZERO : order.getRefundedAmount();
+            BigDecimal refunded = amount != null
+                    ? before.add(new Money(amount).amount()).min(order.getTotalAmount())
+                    : order.getTotalAmount();
             order.setRefundedAmount(refunded);
             if (refunded.compareTo(order.getTotalAmount()) >= 0) {
                 order.setRefundStatus(RefundStatus.FULL);
