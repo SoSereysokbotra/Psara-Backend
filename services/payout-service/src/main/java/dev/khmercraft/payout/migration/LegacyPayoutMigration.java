@@ -289,7 +289,10 @@ public class LegacyPayoutMigration {
             return dataUrl.startsWith("https://") ? dataUrl : null;
         }
         try {
-            return media.store(ownerId, dataUrl, field);
+            // A receipt may be a PDF (BUG-042); the KHQR code is an image.
+            return "proofUrl".equals(field)
+                    ? media.storeDocument(ownerId, dataUrl, field)
+                    : media.store(ownerId, dataUrl, field);
         } catch (PlatformException failed) {
             counters.filesQuarantined++;
             return null;

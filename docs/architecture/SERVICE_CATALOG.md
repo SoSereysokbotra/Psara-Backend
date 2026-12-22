@@ -175,7 +175,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Owns:** `media_assets`, `media_variants`, `upload_sessions`.
 
 **Endpoints:** spec §20.16 (presign, complete, get, delete).
-**Internal:** `GET /internal/media/{id}`, `POST /internal/media/from-data-uri` (migration only).
+**Internal:** `GET /internal/media/{id}`, `POST /internal/media/from-data-uri` `{ownerUserId, dataUri, kind?}` (legacy migrations, and payout and promotion files sent as data URLs; `kind` `IMAGE` by default takes JPEG, PNG and WebP, `DOCUMENT` also takes PDF and is sent by payout-service for receipts only, BUG-042; another kind is `422`).
 
 **Publishes:** `media.ready.v1`. **Consumes:** none.
 

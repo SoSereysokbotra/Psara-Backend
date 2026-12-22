@@ -1,24 +1,28 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S081 · 2026-12-22 · Agent: Claude · Branch: `fix/bug-041-partial-refunds` (from `main` `26280ea`, committed, not pushed)
+> **Session:** S082 · 2026-12-22 · Agent: Claude · Branches: `fix/bug-041-partial-refunds` (from `main` `26280ea`) and `fix/bug-042-pdf-receipts` (stacked on it); both committed, not pushed
 
 ## 1. Phase state
 
 - **Current phase:** P12 (support, notifications, analytics, share and admin), running under exception `ISS-023`; the P6 and P8–P11 gates are still open. BUG-043 (store creation) merged as `26280ea`.
-- **Last completed work:** BUG-041. `OrderLifecycleService.markRefunded` now adds each refund to the order's `refundedAmount` (capped at the total), so partial refunds that together reach the total mark the order `FULL` and `REFUNDED`. See `SESSION_LOG.md` S081 (and S080 for BUG-043).
+- **Last completed work:**
+  - BUG-041 (`fix/bug-041-partial-refunds`): `OrderLifecycleService.markRefunded` adds each refund to `refundedAmount`, capped at the total. See S081.
+  - BUG-042 (`fix/bug-042-pdf-receipts`): `POST /internal/media/from-data-uri` takes an optional `kind`; payout receipts are sent as `DOCUMENT`, so a PDF is accepted. See S082.
 - **Next exact action:**
-  1. Owner approval to push and squash-merge this branch to `main`. Commit message: `P5/order-service: partial refunds add up to the refunded total (BUG-041)`.
-  2. BUG-042: media-service rejects a PDF receipt sent as a data URL. Planned fix: an optional `kind` on `POST /internal/media/from-data-uri` (default `IMAGE`); payout-service sends `DOCUMENT` for `proofUrl` only, so slide and KHQR images stay images.
-  3. Then P13 (gateway routes for every service), under the ISS-023 exception.
+  1. Owner approval to push both branches and squash-merge them to `main` in order: BUG-041 (`P5/order-service: partial refunds add up to the refunded total (BUG-041)`), then BUG-042 (`P9/payout-service: PDF payout receipts are stored as documents (BUG-042)`).
+  2. Then P13 (gateway routes for every service), under the ISS-023 exception.
 
 ## 2. Verification status
 
-- `./mvnw -B -pl services/order-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 8 unit + 154 IT, coverage met, Checkstyle 0, SpotBugs 0.
-- No contract change. Full reactor not run locally (CI runs it).
+- `./mvnw -B -pl services/order-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 8 unit + 154 IT.
+- `./mvnw -B -fae -pl services/media-service,services/payout-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, media 4 + 3, payout 27 + 20.
+- Coverage met, Checkstyle 0, SpotBugs 0 in all three. No contract change. Full reactor not run locally (CI runs it).
 
 ## 3. Files touched
 
-- **order-service:** `service/OrderLifecycleService` (`markRefunded`), `OrderLifecycleIT` (`partialRefundsAccumulate`, message helper).
+- **order-service:** `service/OrderLifecycleService` (`markRefunded`), `OrderLifecycleIT`.
+- **media-service:** `api/InternalMediaController` (`kind`), `service/MediaService` (`importFromDataUri` takes the kind), `MediaFlowIT`.
+- **payout-service:** `client/MediaClient` (`storeDocument`), `service/PayoutService` (receipts), `migration/LegacyPayoutMigration` (`proofUrl`), `PayoutFlowIT`.
 - **Docs:** `BUGS.md`, `SERVICE_CATALOG.md`, `SESSION_LOG.md`, this file.
 
 ## 4. Open decisions (defaults applied)
@@ -42,7 +46,7 @@
 - Not built: P12-T14 backfill. The Mailpit evidence for G5 has not been taken. The support ETL has not been run on the production copy.
 - The gateway routes only auth, catalog, store and cart; support, notification, analytics, share and admin are not routed.
 - Dispute resolution and refund approval emit no audit event: they have no admin route yet.
-- **BUG-042 (S2):** still open; next on the list.
+- No open defects in `BUGS.md` once both branches merge.
 - Still open from earlier phases: Q-83, the P11 POS ETL, and the media/review port clash (both 8089).
 
 ## 6. Do not touch

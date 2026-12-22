@@ -31,7 +31,8 @@ public class MediaClient {
         this.serviceTokens = serviceTokens;
     }
 
-    record FromDataUri(UUID ownerUserId, String dataUri) {
+    /** {@code kind} null is media-service's default, an image (JPEG, PNG, WebP). */
+    record FromDataUri(UUID ownerUserId, String dataUri, String kind) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -43,12 +44,21 @@ public class MediaClient {
      * on {@code field}; an unreachable media-service is {@code 503 UPSTREAM_UNAVAILABLE}.
      */
     public String store(UUID ownerUserId, String dataUri, String field) {
+        return store(ownerUserId, dataUri, field, null);
+    }
+
+    /** As {@link #store}, but a PDF is also accepted: payout receipts (BUG-042). */
+    public String storeDocument(UUID ownerUserId, String dataUri, String field) {
+        return store(ownerUserId, dataUri, field, "DOCUMENT");
+    }
+
+    private String store(UUID ownerUserId, String dataUri, String field, String kind) {
         Stored stored;
         try {
             stored = mediaRestClient.post()
                     .uri("/internal/media/from-data-uri")
                     .header(ServiceTokens.HEADER, serviceTokens.mint(MEDIA_SERVICE))
-                    .body(new FromDataUri(ownerUserId, dataUri))
+                    .body(new FromDataUri(ownerUserId, dataUri, kind))
                     .retrieve()
                     .body(Stored.class);
         } catch (HttpClientErrorException rejected) {

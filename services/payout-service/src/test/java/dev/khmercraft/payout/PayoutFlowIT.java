@@ -77,6 +77,8 @@ class PayoutFlowIT extends AbstractIntegrationTest {
     private static final Map<UUID, String> ORDERS = new ConcurrentHashMap<>();
     private static final AtomicBoolean ORDER_SERVICE_DOWN = new AtomicBoolean(false);
     private static final AtomicInteger MEDIA_UPLOADS = new AtomicInteger();
+    /** The {@code kind} of each upload sent to media-service, "-" when none was given (BUG-042). */
+    private static final java.util.List<String> MEDIA_KINDS = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static final MutableClock CLOCK = new MutableClock();
     private static HttpServer stubServer;
 
@@ -110,6 +112,8 @@ class PayoutFlowIT extends AbstractIntegrationTest {
                     send(exchange, 415, "{\"error\":{\"code\":\"UNSUPPORTED_MEDIA_TYPE\"}}");
                     return;
                 }
+                MEDIA_KINDS.add(body.contains("\"kind\":\"DOCUMENT\"") ? "DOCUMENT"
+                        : body.contains("\"kind\":\"") ? "OTHER" : "-");
                 int n = MEDIA_UPLOADS.incrementAndGet();
                 send(exchange, 200, "{\"id\":\"%s\",\"url\":\"https://cdn.psara.test/media/%d\"}".formatted(UUID.randomUUID(), n));
             });
@@ -336,9 +340,11 @@ class PayoutFlowIT extends AbstractIntegrationTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
         jdbc.update("DELETE FROM seller_payouts WHERE payout_number = 'PO-TEST'");
 
+        MEDIA_KINDS.clear();
         ResponseEntity<JsonNode> paid = post("/api/payouts/admin/payouts/" + payoutId + "/paid", ADMIN, TestUserRole.ADMIN,
                 Map.of("reference", "ABA-TRX-1", "proofUrl", PDF, "note", "Weekly run"));
         assertThat(paid.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(MEDIA_KINDS).as("BUG-042: a receipt may be a PDF").containsExactly("DOCUMENT");
         assertThat(paid.getBody().path("status").asText()).isEqualTo("PAID");
         assertThat(paid.getBody().path("paidAt").asText()).as("PAYOUT-10").isNotBlank();
         assertThat(paid.getBody().path("hasProof").asBoolean()).isTrue();
@@ -568,8 +574,10 @@ class PayoutFlowIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("PAYOUT-11, P9-T7: accounts are masked outside the owner's summary, and an edit resets verification")
     void accountsMaskingValidationAndReview() {
+        MEDIA_KINDS.clear();
         ResponseEntity<JsonNode> saved = saveAccount(STORE_A, SELLER_A, "OTHER_BANK", PNG, "Canadia Bank");
         assertThat(saved.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(MEDIA_KINDS).as("a KHQR code stays an image").containsExactly("-");
         assertThat(saved.getBody().path("accountNumber").asText()).isEqualTo("•••• 6789");
         assertThat(saved.getBody().path("hasKhqr").asBoolean()).isTrue();
         assertThat(saved.getBody().path("khqrImage").isNull()).isTrue();
