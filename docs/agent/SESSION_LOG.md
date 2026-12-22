@@ -1,5 +1,23 @@
 # Session Log
 
+## S076 — 2026-12-22 — P12 share-service — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md` (S075), spec §5.16, §20.14, §8 (share headers), legacy `share.routes.ts`, `share.service.ts`, `share.render.ts` (read-only), catalog `ProductController`/`CatalogSearchService`, store `StoreController`/`StoreLookup`, ADR-0027, `SERVICE_CATALOG.md`, `DATA_MODEL.md`, `API_CONTRACT_STRATEGY.md`.
+
+**Scope:** the owner asked to "proceed to share-service" after `feat/p12-analytics-service` merged (`a301dc0`). Fourth P12 service, under the same `ISS-023` exception; P12-T11.
+
+**Work done (`feat/p12-share-service`):**
+- share-service (new module, port 8095, no database): `ShareController` (`/api/share/product/{id}`, `/api/share/store/{idOrSlug}`, each with `/api/v1`), `SharePreviews` (legacy rules, Q-122), domain `SharePreview`, `Texts`, renderer `SharePage` (escaped Open Graph and Twitter tags, meta refresh, generic unavailable and busy pages), `CatalogClient`, `StoreClient` (public routes, 2 s timeouts), `ShareLinks` (`WEB_URL`, `API_PUBLIC_URL` required), security (`GET` share pages public, everything else denied).
+- Contracts: `contracts/openapi/share-service.yaml` (new).
+- Docs: `open-questions.md` (Q-122), `SERVICE_CATALOG.md` §3.17, `DATA_MODEL.md` (no tables), `API_CONTRACT_STRATEGY.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P12.md` (T11, G5 share item), `PROGRESS.md`, `HANDOFF.md`; root `pom.xml` (module).
+
+**Verification:**
+- `.\mvnw.cmd -B -o -pl services/share-service verify` — exit 0, BUILD SUCCESS: 12 unit (`SharePageTest` 4, `TextsTest` 3, `ShareLinksTest` 2, `ShareArchitectureTest` 3) + 10 IT (`ShareFlowIT` 9, `OpenApiContractIT` 1); JaCoCo met, Checkstyle 0, SpotBugs 0.
+- First IT run: 3 of 9 failed, all test mistakes (`doesNotContain("script")` matched the word "description"; an uppercase UUID is a valid id; the client re-encoded `%20` so the request firewall answered `400`). Fixed in the tests; the first `ShareArchitectureTest` run failed because the service had no `domain` package, fixed by moving the record and text rules there.
+- Main CI was red on `a6a1ba8` and `a301dc0`: the full-reactor step failed after about 35 s, and both runs had restored no Maven cache (`setup-java` keys it on every pom and has no restore keys). The code passed a local full reactor and a Linux container build with an empty repository. ISS-025: `b34fa90` caches `~/.m2` with `actions/cache` and a restore key; its run 51039831682 is green (full reactor, 15 min). The job log was never read, so a failed Maven Central download is the likely cause, not a confirmed one.
+
+**State on exit:** squash-merged to `main` with owner approval after main CI went green on `b34fa90`. Next P12 service: admin-service (P12-T12, T13).
+
 ## S075 — 2026-12-22 — P12 analytics-service — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md` (S074), `ISSUES.md` (ISS-024), spec §5.15, §20.7, §20.13, §20.16, §21.6 (analytics DDL), §22.2 (ANA-1…6), feature 55, Appendix A, AsyncAPI `khmercraft-events.yaml`, legacy `sellers.service.ts` `getStoreAnalytics` (read-only), order-service `InternalOrderResponse`, store-service `InternalStoreController`, `SERVICE_CATALOG.md`, `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `open-questions.md` (Q-10).

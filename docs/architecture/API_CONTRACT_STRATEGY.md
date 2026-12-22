@@ -163,6 +163,7 @@ These look like bugs. They are the contract. Changing them silently breaks the c
 | Seller dashboard (P12) | `GET /api/seller/dashboard` and `/api/v1/seller/dashboard` → `{storeId, salesToday, sales30d, ordersByStatus, lowStock[], recentOrders[], balance, degraded[]}`; money a number on the legacy path and `MoneyResponse` on v1 (C-9); `balance` null with `degraded:["balance"]` until payout offers it; cached 30 s per store; no store `404 STORE_NOT_FOUND` | §20.16, Q-120 |
 | Admin analytics (P12) | `GET /api/v1/admin/analytics` → users, stores, products, orders and revenue counts (`MoneyResponse`); admin only | §5.15, ANA-5, Q-120 |
 | Admin reports (P12) | `GET /api/admin/reports` (+ `/api/v1`) with `type`, `from`, `to`, `format`: JSON → `200 {type,from,to,columns,rows}`, CSV → `202 {jobId}`; `POST /api/v1/admin/reports` always `202`; `GET …/{jobId}` → status and, when `DONE`, a 15-minute signed `downloadUrl`; the download needs no token and a wrong or expired link is `404`; `from` after `to` `422` | §20.13, ANA-6, Q-121 |
+| Share pages (P12) | `GET /api/share/product/{id}` and `/api/share/store/{idOrSlug}?category=&sub=` (+ `/api/v1`) answer HTML, never JSON: `200` Open Graph page (`max-age=300`), one generic `404` page for anything missing or malformed (`max-age=60`), `503` page with `no-store` when catalog or store is down; always `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` | §5.16, §20.14, Q-122 |
 
 Recording a change to any of these requires an ADR and a frontend coordination note.
 

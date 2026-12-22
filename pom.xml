@@ -71,6 +71,7 @@
     <module>services/pos-service</module>
     <module>services/support-service</module>
     <module>services/analytics-service</module>
+    <module>services/share-service</module>
   </modules>
 
   <dependencyManagement>

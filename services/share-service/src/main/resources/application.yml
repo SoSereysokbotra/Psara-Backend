@@ -1,0 +1,51 @@
+server:
+  port: ${PORT:8095}
+  shutdown: graceful
+
+spring:
+  application:
+    name: share-service
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  tracing:
+    propagation:
+      type: W3C
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+khmercraft:
+  share:
+    catalog-service-uri: ${CATALOG_SERVICE_URI:http://localhost:8084}
+    store-service-uri: ${STORE_SERVICE_URI:http://localhost:8085}
+    # Where a person lands (the website) and where the share links and photos are served (the API); required,
+    # no default, so a preview never points at a wrong host.
+    web-url: ${WEB_URL}
+    api-public-url: ${API_PUBLIC_URL}
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}

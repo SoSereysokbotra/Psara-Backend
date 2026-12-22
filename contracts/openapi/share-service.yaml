@@ -1,0 +1,210 @@
+openapi: 3.1.0
+info:
+  title: Psara Share Service
+  description: "Public Open Graph preview pages for products and stores (§5.16, §\
+    20.14). Answers HTML, never JSON; a missing, archived or unfinished item is one\
+    \ generic 404 page."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+paths:
+  /api/v1/share/store/{idOrSlug}:
+    get:
+      tags:
+      - Share pages
+      summary: Store preview page
+      description: "An Open Graph page for an open store, by id or slug, or one category\
+        \ of it (category, sub). A category the store does not sell is ignored. A\
+        \ missing or unfinished store is the generic 404 page."
+      operationId: store
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sub
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The preview page
+          content:
+            text/html:
+              schema:
+                type: string
+        "404":
+          description: The generic unavailable page
+          content:
+            text/html:
+              schema:
+                type: string
+        "503":
+          description: store-service or catalog-service did not answer
+          content:
+            text/html:
+              schema:
+                type: string
+  /api/share/store/{idOrSlug}:
+    get:
+      tags:
+      - Share pages
+      summary: Store preview page
+      description: "An Open Graph page for an open store, by id or slug, or one category\
+        \ of it (category, sub). A category the store does not sell is ignored. A\
+        \ missing or unfinished store is the generic 404 page."
+      operationId: store_1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sub
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The preview page
+          content:
+            text/html:
+              schema:
+                type: string
+        "404":
+          description: The generic unavailable page
+          content:
+            text/html:
+              schema:
+                type: string
+        "503":
+          description: store-service or catalog-service did not answer
+          content:
+            text/html:
+              schema:
+                type: string
+  /api/v1/share/product/{id}:
+    get:
+      tags:
+      - Share pages
+      summary: Product preview page
+      description: "An Open Graph page for a published product, by id. A missing,\
+        \ draft or archived product, or a malformed id, is the generic 404 page."
+      operationId: product
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The preview page
+          content:
+            text/html:
+              schema:
+                type: string
+        "404":
+          description: The generic unavailable page
+          content:
+            text/html:
+              schema:
+                type: string
+        "503":
+          description: catalog-service did not answer
+          content:
+            text/html:
+              schema:
+                type: string
+  /api/share/product/{id}:
+    get:
+      tags:
+      - Share pages
+      summary: Product preview page
+      description: "An Open Graph page for a published product, by id. A missing,\
+        \ draft or archived product, or a malformed id, is the generic 404 page."
+      operationId: product_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The preview page
+          content:
+            text/html:
+              schema:
+                type: string
+        "404":
+          description: The generic unavailable page
+          content:
+            text/html:
+              schema:
+                type: string
+        "503":
+          description: catalog-service did not answer
+          content:
+            text/html:
+              schema:
+                type: string
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code

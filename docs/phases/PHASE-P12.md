@@ -43,7 +43,7 @@ Status machine: `OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED
 
 ## 3. Tasks
 
-| ID | Task | Status (S073–S075) |
+| ID | Task | Status (S073–S076) |
 |---|---|---|
 | P12-T1 | `support-service`: migrations, case/message model, numbering, status machine, ownership `404` | DONE (S073) — `V2__support_schema.sql` (§6.2 + §21.1, case-number sequence); `SupportStatusPolicy` (100% branch rule), `CaseNumbers`; store ownership `404` (A-7) |
 | P12-T2 | Buyer and admin case endpoints; reply notifications both directions; dispute resolution saga to refund | PARTIAL (S073) — buyer `POST /api/support-cases`, admin queue, `PATCH` and reply (§5.11); events for both reply directions (notification consumes them in P12-T3). **Not done:** dispute saga to refund: no dispute endpoint is specified, so no `disputes` tables (Q-10, Q-111) |
@@ -55,11 +55,11 @@ Status machine: `OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED
 | P12-T8 | Daily rollups rebuild per affected day; late refund corrects history | DONE (S075) — `Rollups.rebuild` per touched store and market day, after every order refresh and POS sale or refund (ANA-3) |
 | P12-T9 | Seller dashboard composition with per-call timeouts, 30 s cache, `degraded[]` | DONE with one gap (S075) — seller analytics (legacy `period` + v1 range, Q-119), dashboard from the local read model with a 30 s cache, admin overview (Q-120). `balance` is `degraded` until payout-service offers an internal balance route |
 | P12-T10 | Admin analytics + async report jobs (CSV/XLSX → object storage → signed URL) | DONE with defaults (S075) — JSON at once, CSV as jobs; no XLSX and no object store: files in `report_files` behind 15-minute HMAC links (Q-121) |
-| P12-T11 | `share-service`: OG pages, headers, generic 404, no data leakage | NOT STARTED |
+| P12-T11 | `share-service`: OG pages, headers, generic 404, no data leakage | DONE (S076) — legacy `share` module reproduced (Q-122): product and store pages with `/api/v1` aliases, catalog and store read through public routes, one generic `404` page that names nothing, `503` + `no-store` when an upstream is down; `ShareFlowIT` asserts the absence of title and price on the `404` page |
 | P12-T12 | `admin-service`: overview (60 s cache), sellers list with metrics, settings read/update | NOT STARTED |
 | P12-T13 | Admin command delegation (no cross-schema writes) + `admin_audit_log` in-transaction | NOT STARTED |
 | P12-T14 | Analytics backfill from migrated history (P5/P6/P9 data) | NOT BUILT (S075) — no order-service route lists orders to replay, and the P5/P6/P9 migrations have not run; the refresh queue can take any order id once such a list exists |
-| P12-T15 | OpenAPI exports for all five services + fixtures | PARTIAL (S073–S075) — `contracts/openapi/support-service.yaml`, `notification-service.yaml`, `analytics-service.yaml`; fixture `contracts/fixtures/internal/user-response.json` |
+| P12-T15 | OpenAPI exports for all five services + fixtures | PARTIAL (S073–S076) — `contracts/openapi/support-service.yaml`, `notification-service.yaml`, `analytics-service.yaml`, `share-service.yaml`; fixture `contracts/fixtures/internal/user-response.json` |
 
 Not a numbered task but needed for cut-over, as in P8–P11: the legacy support ETL (`LegacySupportMigration`, profile `migration`, collection `supportcases`) is built and tested (`LegacySupportMigrationIT`) but not yet run on the production copy.
 
@@ -89,7 +89,7 @@ P6, P8, P9, P10, P11 gates. All domain events flowing. Object storage for report
 - [ ] An admin completes a real operating day without the legacy app: approve a seller, suspend a user, unpublish a product, review a slide, create a payout, change settings, read a report — every action audited.
 - [ ] Every one of the 14 email templates sent successfully at least once (Mailpit evidence).
 - [ ] Analytics backfill reconciles to source counts and money totals.
-- [ ] Share pages return the correct OG metadata and leak nothing for missing/archived items.
+- [x] Share pages return the correct OG metadata and leak nothing for missing/archived items. *(S076: `ShareFlowIT`.)*
 - [ ] No cross-schema write by admin-service (proven).
 - [ ] Completion report appended.
 

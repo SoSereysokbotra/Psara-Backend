@@ -329,11 +329,15 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 ### 3.17 `share-service` — public previews
 
-**Responsibility:** server-rendered Open Graph pages for products and stores.
+**Responsibility:** server-rendered Open Graph pages for products and stores (legacy `share` module, Q-122).
 
-**Endpoints:** `GET /api/share/product/{id}`, `GET /api/share/store/{idOrSlug}`.
+**Owns:** nothing; no database, no events.
 
-**Invariants:** `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, `Cache-Control: public, max-age=300`; missing/archived/not-ready returns a generic 404 page that reveals nothing; HTML stays out of catalog/store.
+**Endpoints:** `GET /api/share/product/{id}` and `GET /api/share/store/{idOrSlug}?category=&sub=`, each with its `/api/v1` alias; public, `GET` only, HTML.
+
+**Calls:** catalog-service `GET /api/products/{id}` and `GET /api/products?storeId=&category=&subcategory=` (published products only), store-service `GET /api/sellers/stores/{idOrSlug}` (open stores only); public routes, 2-second timeouts. Port 8095 locally; `WEB_URL` and `API_PUBLIC_URL` are required.
+
+**Invariants:** `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, `Cache-Control: public, max-age=300`; missing, archived, draft, unfinished or malformed returns one generic `404` page (cached 60 s) that names nothing; preview text comes only from catalog and store, never from the request; a failure of catalog or store is `503` with `no-store`; HTML stays out of catalog/store.
 
 **Phase:** P12.
 
