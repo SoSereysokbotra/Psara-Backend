@@ -91,6 +91,12 @@ channels:
         $ref: '#/components/messages/slide.rejected.v1'
       slide.expired.v1:
         $ref: '#/components/messages/slide.expired.v1'
+      pos.sale.completed.v1:
+        $ref: '#/components/messages/pos.sale.completed.v1'
+      pos.refund.completed.v1:
+        $ref: '#/components/messages/pos.refund.completed.v1'
+      pos.shift.closed.v1:
+        $ref: '#/components/messages/pos.shift.closed.v1'
     bindings:
       amqp:
         is: routingKey
@@ -147,6 +153,7 @@ operations:
       - $ref: '#/channels/events/messages/review.aggregate.updated.v1'
       - $ref: '#/channels/events/messages/store.updated.v1'
       - $ref: '#/channels/events/messages/media.ready.v1'
+      - $ref: '#/channels/events/messages/pos.refund.completed.v1'
   storeServiceReceives:
     action: receive
     x-service: store-service
@@ -260,6 +267,15 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/payment.succeeded.v1'
+  posServiceSends:
+    action: send
+    x-service: pos-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/pos.sale.completed.v1'
+      - $ref: '#/channels/events/messages/pos.refund.completed.v1'
+      - $ref: '#/channels/events/messages/pos.shift.closed.v1'
 
 components:
   messages:
@@ -1345,6 +1361,111 @@ components:
               slideId: 01937b3c-7d2e-7c3a-9a1f-0000000000a0
               storeId: null
               endDate: '2027-01-05T00:00:00Z'
+    pos.sale.completed.v1:
+      name: pos.sale.completed.v1
+      title: An in-store POS sale was paid
+      summary: >-
+        Published by pos-service when a cash sale is rung up or a KHQR sale is paid (P11). A POS sale is not a
+        marketplace order: it never reaches order, payment settlement or payout (BR-22). No service consumes it yet.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: pos.sale.completed.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PosSaleCompletedData'
+      examples:
+        - name: cashSale
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fb0
+            type: pos.sale.completed.v1
+            source: pos-service
+            subject: pos-order/01937b3c-7d2e-7c3a-9a1f-0000000000b0
+            time: '2026-12-26T03:00:00Z'
+            idempotencyKey: pos-order:01937b3c-7d2e-7c3a-9a1f-0000000000b0:completed
+            version: 1
+            data:
+              posOrderId: 01937b3c-7d2e-7c3a-9a1f-0000000000b0
+              orderNumber: KC-POS-261226-A1B2C3
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              shiftId: 01937b3c-7d2e-7c3a-9a1f-0000000000b1
+              total: 25.00
+              paymentMethod: POS_CASH
+              lines:
+                - productId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+                  quantity: 2
+                  unitPrice: 12.50
+                  lineTotal: 25.00
+    pos.refund.completed.v1:
+      name: pos.refund.completed.v1
+      title: A POS sale was refunded
+      summary: >-
+        Published by pos-service when a refund is recorded (P11). catalog-service puts the
+        `returnToInventory` lines back in stock (Q-104).
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: pos.refund.completed.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PosRefundCompletedData'
+      examples:
+        - name: partialRefund
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fb1
+            type: pos.refund.completed.v1
+            source: pos-service
+            subject: pos-order/01937b3c-7d2e-7c3a-9a1f-0000000000b0
+            time: '2026-12-26T04:00:00Z'
+            idempotencyKey: pos-refund:01937b3c-7d2e-7c3a-9a1f-0000000000b2:completed
+            version: 1
+            data:
+              refundId: 01937b3c-7d2e-7c3a-9a1f-0000000000b2
+              posOrderId: 01937b3c-7d2e-7c3a-9a1f-0000000000b0
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              amount: 12.50
+              refundMethod: CASH
+              lines:
+                - productId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+                  quantity: 1
+                  lineTotal: 12.50
+                  returnToInventory: true
+    pos.shift.closed.v1:
+      name: pos.shift.closed.v1
+      title: A POS shift was closed and its drawer counted
+      summary: Published by pos-service (P11). No service consumes it yet.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: pos.shift.closed.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PosShiftClosedData'
+      examples:
+        - name: shortDrawer
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fb2
+            type: pos.shift.closed.v1
+            source: pos-service
+            subject: pos-shift/01937b3c-7d2e-7c3a-9a1f-0000000000b1
+            time: '2026-12-26T11:00:00Z'
+            idempotencyKey: pos-shift:01937b3c-7d2e-7c3a-9a1f-0000000000b1:closed
+            version: 1
+            data:
+              shiftId: 01937b3c-7d2e-7c3a-9a1f-0000000000b1
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              expectedCash: 112.50
+              actualCash: 110.00
+              variance: -2.50
   schemas:
     EventEnvelope:
       type: object
@@ -2005,3 +2126,90 @@ components:
         endDate:
           type: string
           format: date-time
+    PosSaleCompletedData:
+      type: object
+      required: [posOrderId, orderNumber, storeId, shiftId, total, paymentMethod, lines]
+      properties:
+        posOrderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+          pattern: '^KC-POS-[0-9]{6}-[A-Z0-9]{6}$'
+        storeId:
+          type: string
+          format: uuid
+        shiftId:
+          type: string
+          format: uuid
+        total:
+          type: number
+        paymentMethod:
+          type: string
+          enum: [POS_CASH, POS_KHQR]
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, quantity, unitPrice, lineTotal]
+            properties:
+              productId:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+              unitPrice:
+                type: number
+              lineTotal:
+                type: number
+    PosRefundCompletedData:
+      type: object
+      required: [refundId, posOrderId, storeId, amount, refundMethod, lines]
+      properties:
+        refundId:
+          type: string
+          format: uuid
+        posOrderId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        refundMethod:
+          type: string
+          enum: [CASH, KHQR, STORE_CREDIT]
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, quantity, lineTotal, returnToInventory]
+            properties:
+              productId:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+              lineTotal:
+                type: number
+              returnToInventory:
+                type: boolean
+    PosShiftClosedData:
+      type: object
+      required: [shiftId, storeId, expectedCash, actualCash, variance]
+      properties:
+        shiftId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        expectedCash:
+          type: number
+        actualCash:
+          type: number
+        variance:
+          type: number

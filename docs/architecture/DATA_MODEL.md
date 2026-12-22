@@ -87,7 +87,7 @@ The physical schema is defined once, in the specification. Use this map to find 
 | review | `reviews`, `review_images` (v1). `review_replies` / `review_flags` are **not created** in v1 — see Q-06; a single `seller_response` column carries replies | §6.2 review-service |
 | promotion | `promotion_campaigns`, `promotion_slides`, `discounts` (§21.8, with the partial unique code index), plus the local support table `promotion_audit` (Q-91). Implemented in P10 `V2__promotion_schema.sql`; see "Promotion schema as built" below | §6.2 + §21.8 |
 | pos | `pos_registers`, `pos_shifts` | §6.2 |
-| pos | `pos_orders`, `pos_order_lines`, `pos_cash_movements`, `pos_refunds`, `pos_refund_lines` | §21.4 |
+| pos | `pos_orders`, `pos_order_lines`, `pos_cash_movements`, `pos_refunds`, `pos_refund_lines`, plus the local table `pos_khqr_settings` (Q-103). Implemented in P11 `V2__pos_schema.sql`; see "POS schema as built" below | §21.4 |
 | support | `support_cases`, `support_messages` + `buyer_user_id`, `order_id`, `resolution` columns | §6.2 + §21.1 |
 | notification | `notifications`, `email_logs`, `email_templates` | §6.2 + §21.7 |
 | media | `media_assets`, `media_variants`, `upload_sessions` | §21.3 |
@@ -129,6 +129,25 @@ No table stores a balance or running total: available and on-hold balances are s
 Indexes: `ix_promotion_slides_live (placement, status, sort_order)` for the homepage query, `ix_promotion_slides_seller`, and a partial `ix_promotion_slides_expiry (end_date) WHERE status IN ('APPROVED','PAUSED')` for the expiry job.
 
 **payment-service `V3__slide_payments.sql` (P10).** `payway_transactions.promotion_slide_id UUID` (nullable) and a partial unique index `ux_payment_intents_slide ON payment_intents (promotion_slide_id) WHERE promotion_slide_id IS NOT NULL`, so a slide has at most one payment intent. The `payment_intents.promotion_slide_id` column already existed (§6.2).
+
+### POS schema as built (P11, `services/pos-service` `V2__pos_schema.sql`)
+
+`pos_registers` and `pos_shifts` follow §6.2 and the legacy Mongo fields; the sale, line, movement and refund tables follow §21.4. The differences:
+
+| Table | Difference | Why |
+|---|---|---|
+| `pos_registers`, `pos_shifts` | `legacy_id VARCHAR(24)` with a partial unique index | ETL traceability (P11-T12) |
+| `pos_registers` | `UNIQUE (store_id, register_number)`; `CHECK` on status | POS-10 |
+| `pos_shifts` | `register_name`, `cashier_name`, `version BIGINT` (`@Version`), and `ux_open_shift_register (register_id) WHERE status = 'OPEN'` | legacy shows the names; P11-T11; POS-1 |
+| `pos_cash_movements` | `cashier_name` | legacy shows it |
+| `pos_orders` | `register_name`, `payment_status` (`PENDING`/`PAID`, default `PAID`), `paid_at`, `discount_code`, `tax_amount`, `customer_name`, `customer_phone`, `customer_id`, partial unique `ux_pos_orders_khqr_tran (khqr_tran_id)` | a KHQR sale waits for payment (POS-4, Q-103); legacy receipt fields (Q-102); one sale per KHQR |
+| `pos_refunds` | `refund_number UNIQUE` (`KC-RF-…`), `cashier_name`, `ux_pos_refund_completed (order_id) WHERE status = 'COMPLETED'` | legacy refund number; POS-5 |
+| `pos_refund_lines` | `product_name`, `return_to_inventory` | legacy fields; catalog restocks from the event (Q-104) |
+| `pos_khqr_settings` | new: `store_id` PK, `bakong_account_id`, `merchant_name` (25), `city` (15), `updated_by`, `updated_at` | the store's own Bakong account, moved from the legacy store document (Q-103) |
+
+POS money columns are `NUMERIC(14,2)`. No POS table is read by payout-service: POS sales never enter `payable_ledger` (BR-22).
+
+**payment-service `V4__pos_khqr.sql` (P11).** `pos_khqr_transactions` gains `mode` (`BAKONG`/`PAYWAY`, default `BAKONG`), `deeplink`, `expires_at`, `confirmed_by` (`GATEWAY`/`MANUAL`/`SIMULATED`), a `CHECK` on status (`PENDING`/`PAID`/`EXPIRED`) and `ix_pos_khqr_store`. pos-service reaches it only through `/internal/payments/pos-khqr` (Q-103).
 
 **Three spec entries are explicitly invalid and are corrected in §21.1 — implement the corrections, not the originals:**
 1. The payout double-payment partial index cannot reference another table; use `payout_lines.status` (`ACTIVE`/`RELEASED`) with `UNIQUE (order_id) WHERE status='ACTIVE'`.
@@ -192,6 +211,8 @@ Per-service, reversible, verified (spec §6.5). Non-negotiables:
 **catalog-service (P2-T4).** The `migration` profile loads `products` and the category tree. Photos kept as data URIs become files and URLs; a `CHECK` on every image column refuses a `data:` value. The job compares counts, counts per status and the sums of price, stock, sales and reviews on both sides, and fails unless all are equal, nothing was rejected and no photo was lost. Procedure: [`../ops/catalog-migration.md`](../ops/catalog-migration.md).
 
 **store-service (P3-T2).** The `migration` profile loads `sellers` into `stores`, and `sellerapplications`, `storecategories` with their subcategories, `storecollections` and `warehouses`. It works and fails in the same way as the catalog job. A second store of one person is refused (Q-66). Procedure: [`../ops/store-migration.md`](../ops/store-migration.md).
+
+**pos-service (P11-T12).** The `migration` profile loads `posregisters`, `posshifts` with their embedded `cashMovements` (written only with a newly inserted shift), and each store's `posKhqr` from `sellers` into `pos_khqr_settings` (a re-run never overwrites a changed account). Legacy POS sales and refunds stay in the migrated order history (Q-05). The report reconciles every source record (migrated, already present or rejected) and gives each store an explicit **opening balance**: the counted cash of its last closed shift, or the expected cash of a shift still open. A second open shift on one register is rejected and counted, not guessed at.
 
 **cart-service (P4-T11).** Rehearse the legacy `userId` plus `items[{productId, quantity}]` mapping with fabricated Mongo documents; map user/product ObjectIds with `LegacyIds` and make re-import idempotent by the cart's unique `user_id` and each `(cart_id, product_id)`. Do not use real customer data in P4; the production snapshot, migration and reconciliation remain a P13 cutover task.
 

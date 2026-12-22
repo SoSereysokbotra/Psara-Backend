@@ -1,0 +1,4174 @@
+openapi: 3.1.0
+info:
+  title: Psara POS Service
+  description: "In-store registers, shifts, cash drawer, sales, refunds, voids, reports\
+    \ and KHQR (§5.12, §20.10)."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/v1/sellers/my-stores/{storeId}/pos/khqr/settings:
+    get:
+      tags:
+      - POS KHQR
+      summary: The store's KHQR settings
+      description: "Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: settings
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KhqrSettingsView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/settings
+                    code: STORE_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/settings
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - POS KHQR
+      summary: Set the store's Bakong account
+      description: "An empty bakongAccountId removes it. Errors: 404 STORE_NOT_FOUND,\
+        \ 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: updateSettings
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KhqrSettingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KhqrSettingsView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/settings
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/settings
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/settings
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/khqr/settings:
+    get:
+      tags:
+      - POS KHQR
+      summary: The store's KHQR settings
+      description: "Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: settings_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KhqrSettingsView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - POS KHQR
+      summary: Set the store's Bakong account
+      description: "An empty bakongAccountId removes it. Errors: 404 STORE_NOT_FOUND,\
+        \ 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: updateSettings_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KhqrSettingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KhqrSettingsView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/shift/open:
+    post:
+      tags:
+      - POS shifts
+      summary: Open a shift (v1 money)
+      description: "One open shift per register; registerId defaults to the first\
+        \ register. Errors: 400 SHIFT_ALREADY_OPEN, 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: openV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenShiftRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftViewMoneyResponse"
+        "400":
+          description: SHIFT_ALREADY_OPEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                SHIFT_ALREADY_OPEN:
+                  value:
+                    type: https://khmercraft.com/errors/shift-already-open
+                    title: Bad Request
+                    status: 400
+                    detail: Shift already open
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/open
+                    code: SHIFT_ALREADY_OPEN
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/open
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/open
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/open
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/shift/close:
+    post:
+      tags:
+      - POS shifts
+      summary: Close the shift (v1 money)
+      description: "Sets actualCash and variance. Errors: 404 STORE_NOT_FOUND, 404\
+        \ NOT_FOUND (no open shift), 409 ILLEGAL_TRANSITION (closed meanwhile), 422\
+        \ VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: closeV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseShiftRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftViewMoneyResponse"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/close
+                    code: STORE_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/close
+                    code: NOT_FOUND
+        "409":
+          description: ILLEGAL_TRANSITION
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ILLEGAL_TRANSITION:
+                  value:
+                    type: https://khmercraft.com/errors/illegal-transition
+                    title: Conflict
+                    status: 409
+                    detail: Illegal transition
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/close
+                    code: ILLEGAL_TRANSITION
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/close
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/close
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/shift/cash-movement:
+    post:
+      tags:
+      - POS shifts
+      summary: Record a cash movement (v1 money)
+      description: "IN adds to and OUT takes from the drawer; ADJUSTMENT sets expectedCash\
+        \ to the formula plus the amount. Errors: 400 INVALID_AMOUNT, 404 STORE_NOT_FOUND,\
+        \ 404 NOT_FOUND (no open shift), 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: movementV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashMovementRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftViewMoneyResponse"
+        "400":
+          description: INVALID_AMOUNT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_AMOUNT:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-amount
+                    title: Bad Request
+                    status: 400
+                    detail: Invalid amount
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/cash-movement
+                    code: INVALID_AMOUNT
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/cash-movement
+                    code: STORE_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/cash-movement
+                    code: NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/cash-movement
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift/cash-movement
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/registers:
+    get:
+      tags:
+      - POS registers
+      summary: A store's registers
+      description: "Oldest first. A store with none gets \"Main Register\" (REG-01),\
+        \ as in the legacy POS. Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: list
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegisterView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers
+                    code: STORE_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - POS registers
+      summary: Add a register
+      description: "registerNumber defaults to REG-NN. Errors: 404 STORE_NOT_FOUND,\
+        \ 409 REGISTER_NUMBER_TAKEN, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: create
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers
+                    code: STORE_NOT_FOUND
+        "409":
+          description: REGISTER_NUMBER_TAKEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                REGISTER_NUMBER_TAKEN:
+                  value:
+                    type: https://khmercraft.com/errors/register-number-taken
+                    title: Conflict
+                    status: 409
+                    detail: Register number taken
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers
+                    code: REGISTER_NUMBER_TAKEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/registers:
+    get:
+      tags:
+      - POS registers
+      summary: A store's registers
+      description: "Oldest first. A store with none gets \"Main Register\" (REG-01),\
+        \ as in the legacy POS. Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: list_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegisterView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - POS registers
+      summary: Add a register
+      description: "registerNumber defaults to REG-NN. Errors: 404 STORE_NOT_FOUND,\
+        \ 409 REGISTER_NUMBER_TAKEN, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: create_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "409":
+          description: REGISTER_NUMBER_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                REGISTER_NUMBER_TAKEN:
+                  value:
+                    error:
+                      code: REGISTER_NUMBER_TAKEN
+                      message: Register number taken
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/orders:
+    get:
+      tags:
+      - POS sales
+      summary: A store's POS sales (v1 money)
+      description: "Newest first; limit defaults to 30. status is PENDING, DELIVERED\
+        \ or CANCELLED. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: listV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: shiftId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderPageViewMoneyResponse"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - POS sales
+      summary: Ring up a sale (v1 money)
+      description: "Prices come from catalog. A cash sale takes stock and is paid\
+        \ at once; a KHQR sale is PENDING and takes stock only when paid (POS-4):\
+        \ without paymentTranId it answers the khqr to show. Errors: 400 CART_EMPTY,\
+        \ 400 INVALID_AMOUNT, 404 STORE_NOT_FOUND, 404 NOT_FOUND (no open shift or\
+        \ KHQR), 404 PRODUCT_NOT_FOUND, 409 INSUFFICIENT_STOCK, 409 PRODUCT_UNAVAILABLE,\
+        \ 409 KHQR_EXPIRED, 409 KHQR_NOT_SET_UP, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE,\
+        \ 503 PAYMENT_UNAVAILABLE."
+      operationId: createV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaleRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaleViewMoneyResponse"
+        "400":
+          description: "CART_EMPTY, INVALID_AMOUNT"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                CART_EMPTY:
+                  value:
+                    type: https://khmercraft.com/errors/cart-empty
+                    title: Bad Request
+                    status: 400
+                    detail: Cart empty
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: CART_EMPTY
+                INVALID_AMOUNT:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-amount
+                    title: Bad Request
+                    status: 400
+                    detail: Invalid amount
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: INVALID_AMOUNT
+        "404":
+          description: "STORE_NOT_FOUND, PRODUCT_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: STORE_NOT_FOUND
+                PRODUCT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/product-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Product not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: PRODUCT_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: NOT_FOUND
+        "409":
+          description: "INSUFFICIENT_STOCK, PRODUCT_UNAVAILABLE, KHQR_EXPIRED, KHQR_NOT_SET_UP"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INSUFFICIENT_STOCK:
+                  value:
+                    type: https://khmercraft.com/errors/insufficient-stock
+                    title: Not enough stock
+                    status: 409
+                    detail: Insufficient stock
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: INSUFFICIENT_STOCK
+                PRODUCT_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/product-unavailable
+                    title: Conflict
+                    status: 409
+                    detail: Product unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: PRODUCT_UNAVAILABLE
+                KHQR_EXPIRED:
+                  value:
+                    type: https://khmercraft.com/errors/khqr-expired
+                    title: Conflict
+                    status: 409
+                    detail: Khqr expired
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: KHQR_EXPIRED
+                KHQR_NOT_SET_UP:
+                  value:
+                    type: https://khmercraft.com/errors/khqr-not-set-up
+                    title: Conflict
+                    status: 409
+                    detail: Khqr not set up
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: KHQR_NOT_SET_UP
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: VALIDATION_ERROR
+        "503":
+          description: "PAYMENT_UNAVAILABLE, UPSTREAM_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYMENT_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/payment-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Payment unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: PAYMENT_UNAVAILABLE
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/orders/{orderId}/void:
+    post:
+      tags:
+      - POS sales
+      summary: Void a sale
+      description: "An unpaid KHQR sale, or a cash sale while its shift is open; totals\
+        \ and stock are given back. Voiding again answers the voided sale. Errors:\
+        \ 400 ORDER_REFUNDED, 404 STORE_NOT_FOUND, 404 NOT_FOUND, 409 VOID_NOT_ALLOWED,\
+        \ 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: voidSale
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoidRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoidView"
+        "400":
+          description: ORDER_REFUNDED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ORDER_REFUNDED:
+                  value:
+                    error:
+                      code: ORDER_REFUNDED
+                      message: Order refunded
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: VOID_NOT_ALLOWED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VOID_NOT_ALLOWED:
+                  value:
+                    error:
+                      code: VOID_NOT_ALLOWED
+                      message: Void not allowed
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/orders/{orderId}/void:
+    post:
+      tags:
+      - POS sales
+      summary: Void a sale
+      description: "An unpaid KHQR sale, or a cash sale while its shift is open; totals\
+        \ and stock are given back. Voiding again answers the voided sale. Errors:\
+        \ 400 ORDER_REFUNDED, 404 STORE_NOT_FOUND, 404 NOT_FOUND, 409 VOID_NOT_ALLOWED,\
+        \ 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: voidSale_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoidRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoidView"
+        "400":
+          description: ORDER_REFUNDED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ORDER_REFUNDED:
+                  value:
+                    type: https://khmercraft.com/errors/order-refunded
+                    title: Bad Request
+                    status: 400
+                    detail: Order refunded
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/void
+                    code: ORDER_REFUNDED
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/void
+                    code: STORE_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/void
+                    code: NOT_FOUND
+        "409":
+          description: VOID_NOT_ALLOWED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VOID_NOT_ALLOWED:
+                  value:
+                    type: https://khmercraft.com/errors/void-not-allowed
+                    title: Conflict
+                    status: 409
+                    detail: Void not allowed
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/void
+                    code: VOID_NOT_ALLOWED
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/void
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/void
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/orders/{orderId}/refund:
+    post:
+      tags:
+      - POS sales
+      summary: Refund a sale (v1 money)
+      description: "One refund per sale (POS-5); the amount is the returned goods'\
+        \ share of what was paid. Needs an open shift. Errors: 400 ORDER_VOIDED, 400\
+        \ REFUND_LIMIT_EXCEEDED, 400 INVALID_AMOUNT, 404 STORE_NOT_FOUND, 404 NOT_FOUND,\
+        \ 409 ALREADY_REFUNDED, 409 ILLEGAL_TRANSITION (not paid), 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: refundV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefundRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundViewMoneyResponse"
+        "400":
+          description: "INVALID_AMOUNT, ORDER_VOIDED, REFUND_LIMIT_EXCEEDED"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_AMOUNT:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-amount
+                    title: Bad Request
+                    status: 400
+                    detail: Invalid amount
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: INVALID_AMOUNT
+                ORDER_VOIDED:
+                  value:
+                    type: https://khmercraft.com/errors/order-voided
+                    title: Bad Request
+                    status: 400
+                    detail: Order voided
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: ORDER_VOIDED
+                REFUND_LIMIT_EXCEEDED:
+                  value:
+                    type: https://khmercraft.com/errors/refund-limit-exceeded
+                    title: Bad Request
+                    status: 400
+                    detail: Refund limit exceeded
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: REFUND_LIMIT_EXCEEDED
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: STORE_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: NOT_FOUND
+        "409":
+          description: "ILLEGAL_TRANSITION, ALREADY_REFUNDED"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ILLEGAL_TRANSITION:
+                  value:
+                    type: https://khmercraft.com/errors/illegal-transition
+                    title: Conflict
+                    status: 409
+                    detail: Illegal transition
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: ILLEGAL_TRANSITION
+                ALREADY_REFUNDED:
+                  value:
+                    type: https://khmercraft.com/errors/already-refunded
+                    title: Conflict
+                    status: 409
+                    detail: Already refunded
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: ALREADY_REFUNDED
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/orders/orderId/refund
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/khqr/generate:
+    post:
+      tags:
+      - POS KHQR
+      summary: A KHQR for an amount (v1 money)
+      description: "BAKONG with the store's account, else PAYWAY. Errors: 400 INVALID_AMOUNT,\
+        \ 404 STORE_NOT_FOUND, 409 KHQR_NOT_SET_UP, 503 PAYMENT_UNAVAILABLE, 503 UPSTREAM_UNAVAILABLE."
+      operationId: generateV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KhqrGenerateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KhqrViewMoneyResponse"
+        "400":
+          description: INVALID_AMOUNT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_AMOUNT:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-amount
+                    title: Bad Request
+                    status: 400
+                    detail: Invalid amount
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/generate
+                    code: INVALID_AMOUNT
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/generate
+                    code: STORE_NOT_FOUND
+        "409":
+          description: KHQR_NOT_SET_UP
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                KHQR_NOT_SET_UP:
+                  value:
+                    type: https://khmercraft.com/errors/khqr-not-set-up
+                    title: Conflict
+                    status: 409
+                    detail: Khqr not set up
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/generate
+                    code: KHQR_NOT_SET_UP
+        "503":
+          description: "PAYMENT_UNAVAILABLE, UPSTREAM_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYMENT_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/payment-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Payment unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/generate
+                    code: PAYMENT_UNAVAILABLE
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/generate
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/shift/open:
+    post:
+      tags:
+      - POS shifts
+      summary: Open a shift
+      description: "One open shift per register; registerId defaults to the first\
+        \ register. Errors: 400 SHIFT_ALREADY_OPEN, 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: open
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenShiftRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftViewBigDecimal"
+        "400":
+          description: SHIFT_ALREADY_OPEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                SHIFT_ALREADY_OPEN:
+                  value:
+                    error:
+                      code: SHIFT_ALREADY_OPEN
+                      message: Shift already open
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/shift/close:
+    post:
+      tags:
+      - POS shifts
+      summary: Close the shift
+      description: "Sets actualCash and variance. Errors: 404 STORE_NOT_FOUND, 404\
+        \ NOT_FOUND (no open shift), 409 ILLEGAL_TRANSITION (closed meanwhile), 422\
+        \ VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: close
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseShiftRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftViewBigDecimal"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: ILLEGAL_TRANSITION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ILLEGAL_TRANSITION:
+                  value:
+                    error:
+                      code: ILLEGAL_TRANSITION
+                      message: Illegal transition
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/shift/cash-movement:
+    post:
+      tags:
+      - POS shifts
+      summary: Record a cash movement
+      description: "IN adds to and OUT takes from the drawer; ADJUSTMENT sets expectedCash\
+        \ to the formula plus the amount. Errors: 400 INVALID_AMOUNT, 404 STORE_NOT_FOUND,\
+        \ 404 NOT_FOUND (no open shift), 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: movement
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashMovementRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftViewBigDecimal"
+        "400":
+          description: INVALID_AMOUNT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_AMOUNT:
+                  value:
+                    error:
+                      code: INVALID_AMOUNT
+                      message: Invalid amount
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/orders:
+    get:
+      tags:
+      - POS sales
+      summary: A store's POS sales
+      description: "Newest first; limit defaults to 30. status is PENDING, DELIVERED\
+        \ or CANCELLED. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: list_2
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: shiftId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderPageViewBigDecimal"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - POS sales
+      summary: Ring up a sale
+      description: "Prices come from catalog. A cash sale takes stock and is paid\
+        \ at once; a KHQR sale is PENDING and takes stock only when paid (POS-4):\
+        \ without paymentTranId it answers the khqr to show. Errors: 400 CART_EMPTY,\
+        \ 400 INVALID_AMOUNT, 404 STORE_NOT_FOUND, 404 NOT_FOUND (no open shift or\
+        \ KHQR), 404 PRODUCT_NOT_FOUND, 409 INSUFFICIENT_STOCK, 409 PRODUCT_UNAVAILABLE,\
+        \ 409 KHQR_EXPIRED, 409 KHQR_NOT_SET_UP, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE,\
+        \ 503 PAYMENT_UNAVAILABLE."
+      operationId: create_2
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaleRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaleViewBigDecimal"
+        "400":
+          description: "CART_EMPTY, INVALID_AMOUNT"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                CART_EMPTY:
+                  value:
+                    error:
+                      code: CART_EMPTY
+                      message: Cart empty
+                INVALID_AMOUNT:
+                  value:
+                    error:
+                      code: INVALID_AMOUNT
+                      message: Invalid amount
+        "404":
+          description: "STORE_NOT_FOUND, PRODUCT_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                PRODUCT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PRODUCT_NOT_FOUND
+                      message: Product not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: "INSUFFICIENT_STOCK, PRODUCT_UNAVAILABLE, KHQR_EXPIRED, KHQR_NOT_SET_UP"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INSUFFICIENT_STOCK:
+                  value:
+                    error:
+                      code: INSUFFICIENT_STOCK
+                      message: Insufficient stock
+                PRODUCT_UNAVAILABLE:
+                  value:
+                    error:
+                      code: PRODUCT_UNAVAILABLE
+                      message: Product unavailable
+                KHQR_EXPIRED:
+                  value:
+                    error:
+                      code: KHQR_EXPIRED
+                      message: Khqr expired
+                KHQR_NOT_SET_UP:
+                  value:
+                    error:
+                      code: KHQR_NOT_SET_UP
+                      message: Khqr not set up
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: "PAYMENT_UNAVAILABLE, UPSTREAM_UNAVAILABLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYMENT_UNAVAILABLE:
+                  value:
+                    error:
+                      code: PAYMENT_UNAVAILABLE
+                      message: Payment unavailable
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/orders/{orderId}/refund:
+    post:
+      tags:
+      - POS sales
+      summary: Refund a sale
+      description: "One refund per sale (POS-5); the amount is the returned goods'\
+        \ share of what was paid. Needs an open shift. Errors: 400 ORDER_VOIDED, 400\
+        \ REFUND_LIMIT_EXCEEDED, 400 INVALID_AMOUNT, 404 STORE_NOT_FOUND, 404 NOT_FOUND,\
+        \ 409 ALREADY_REFUNDED, 409 ILLEGAL_TRANSITION (not paid), 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: refund
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefundRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundViewBigDecimal"
+        "400":
+          description: "INVALID_AMOUNT, ORDER_VOIDED, REFUND_LIMIT_EXCEEDED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_AMOUNT:
+                  value:
+                    error:
+                      code: INVALID_AMOUNT
+                      message: Invalid amount
+                ORDER_VOIDED:
+                  value:
+                    error:
+                      code: ORDER_VOIDED
+                      message: Order voided
+                REFUND_LIMIT_EXCEEDED:
+                  value:
+                    error:
+                      code: REFUND_LIMIT_EXCEEDED
+                      message: Refund limit exceeded
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: "ILLEGAL_TRANSITION, ALREADY_REFUNDED"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ILLEGAL_TRANSITION:
+                  value:
+                    error:
+                      code: ILLEGAL_TRANSITION
+                      message: Illegal transition
+                ALREADY_REFUNDED:
+                  value:
+                    error:
+                      code: ALREADY_REFUNDED
+                      message: Already refunded
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/khqr/generate:
+    post:
+      tags:
+      - POS KHQR
+      summary: A KHQR for an amount
+      description: "BAKONG with the store's account, else PAYWAY. Errors: 400 INVALID_AMOUNT,\
+        \ 404 STORE_NOT_FOUND, 409 KHQR_NOT_SET_UP, 503 PAYMENT_UNAVAILABLE, 503 UPSTREAM_UNAVAILABLE."
+      operationId: generate
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KhqrGenerateRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KhqrViewBigDecimal"
+        "400":
+          description: INVALID_AMOUNT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_AMOUNT:
+                  value:
+                    error:
+                      code: INVALID_AMOUNT
+                      message: Invalid amount
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "409":
+          description: KHQR_NOT_SET_UP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                KHQR_NOT_SET_UP:
+                  value:
+                    error:
+                      code: KHQR_NOT_SET_UP
+                      message: Khqr not set up
+        "503":
+          description: "PAYMENT_UNAVAILABLE, UPSTREAM_UNAVAILABLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYMENT_UNAVAILABLE:
+                  value:
+                    error:
+                      code: PAYMENT_UNAVAILABLE
+                      message: Payment unavailable
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/registers/{registerId}:
+    patch:
+      tags:
+      - POS registers
+      summary: Change a register
+      description: "Only the given fields change; settings are merged. Errors: 404\
+        \ STORE_NOT_FOUND, 404 NOT_FOUND, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: update
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: registerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterView"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers/registerId
+                    code: STORE_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers/registerId
+                    code: NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers/registerId
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/registers/registerId
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/registers/{registerId}:
+    patch:
+      tags:
+      - POS registers
+      summary: Change a register
+      description: "Only the given fields change; settings are merged. Errors: 404\
+        \ STORE_NOT_FOUND, 404 NOT_FOUND, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: update_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: registerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterView"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/shifts:
+    get:
+      tags:
+      - POS shifts
+      summary: A store's shifts (v1 money)
+      description: "Latest opened first; limit defaults to 20. Errors: 404 STORE_NOT_FOUND,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: listV1_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftPageViewMoneyResponse"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shifts
+                    code: STORE_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shifts
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/shift:
+    get:
+      tags:
+      - POS shifts
+      summary: The open shift (v1 money)
+      description: "The open shift, or JSON null. Errors: 404 STORE_NOT_FOUND, 503\
+        \ UPSTREAM_UNAVAILABLE."
+      operationId: currentV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: registerId
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: "The open shift, or null"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift
+                    code: STORE_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/shift
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/reports:
+    get:
+      tags:
+      - POS sales
+      summary: Sales and cash report (v1 money)
+      description: "Paid, not voided sales and completed refunds in [startDate, endDate];\
+        \ a plain date is that whole day in Phnom Penh. Errors: 404 STORE_NOT_FOUND,\
+        \ 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: reportV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: startDate
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: endDate
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportViewMoneyResponse"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/reports
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/pos/reports
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/reports
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/refunds:
+    get:
+      tags:
+      - POS sales
+      summary: A store's refunds (v1 money)
+      description: "The 50 latest. Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: refundsV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RefundViewMoneyResponse"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/refunds
+                    code: STORE_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/refunds
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/pos/khqr/check/{tranId}:
+    get:
+      tags:
+      - POS KHQR
+      summary: Is the KHQR paid?
+      description: "PENDING, PAID or EXPIRED. A Bakong transfer is confirmed by the\
+        \ cashier (manual: true). A paid KHQR completes its waiting sale. Errors:\
+        \ 404 STORE_NOT_FOUND, 404 NOT_FOUND, 503 PAYMENT_UNAVAILABLE, 503 UPSTREAM_UNAVAILABLE."
+      operationId: check
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: tranId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KhqrCheckView"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/check/tranId
+                    code: STORE_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/check/tranId
+                    code: NOT_FOUND
+        "503":
+          description: "PAYMENT_UNAVAILABLE, UPSTREAM_UNAVAILABLE"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYMENT_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/payment-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Payment unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/check/tranId
+                    code: PAYMENT_UNAVAILABLE
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/pos/khqr/check/tranId
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/khqr/check/{tranId}:
+    get:
+      tags:
+      - POS KHQR
+      summary: Is the KHQR paid?
+      description: "PENDING, PAID or EXPIRED. A Bakong transfer is confirmed by the\
+        \ cashier (manual: true). A paid KHQR completes its waiting sale. Errors:\
+        \ 404 STORE_NOT_FOUND, 404 NOT_FOUND, 503 PAYMENT_UNAVAILABLE, 503 UPSTREAM_UNAVAILABLE."
+      operationId: check_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: tranId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KhqrCheckView"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "503":
+          description: "PAYMENT_UNAVAILABLE, UPSTREAM_UNAVAILABLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYMENT_UNAVAILABLE:
+                  value:
+                    error:
+                      code: PAYMENT_UNAVAILABLE
+                      message: Payment unavailable
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/shifts:
+    get:
+      tags:
+      - POS shifts
+      summary: A store's shifts
+      description: "Latest opened first; limit defaults to 20. Errors: 404 STORE_NOT_FOUND,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: list_3
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftPageViewBigDecimal"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/shift:
+    get:
+      tags:
+      - POS shifts
+      summary: The open shift
+      description: "The open shift, or JSON null. Errors: 404 STORE_NOT_FOUND, 503\
+        \ UPSTREAM_UNAVAILABLE."
+      operationId: current
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: registerId
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: "The open shift, or null"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/reports:
+    get:
+      tags:
+      - POS sales
+      summary: Sales and cash report
+      description: "Paid, not voided sales and completed refunds in [startDate, endDate];\
+        \ a plain date is that whole day in Phnom Penh. Errors: 404 STORE_NOT_FOUND,\
+        \ 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: report
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: startDate
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: endDate
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportViewBigDecimal"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/pos/refunds:
+    get:
+      tags:
+      - POS sales
+      summary: A store's refunds
+      description: "The 50 latest. Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: refunds
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RefundViewBigDecimal"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    KhqrSettingsRequest:
+      type: object
+      properties:
+        bakongAccountId:
+          type: string
+        merchantName:
+          type: string
+        city:
+          type: string
+    KhqrSettingsView:
+      type: object
+      properties:
+        bakongAccountId:
+          type: string
+        merchantName:
+          type: string
+        city:
+          type: string
+        configured:
+          type: boolean
+        paywayAvailable:
+          type: boolean
+    OpenShiftRequest:
+      type: object
+      properties:
+        startingCash:
+          type: number
+        registerId:
+          type: string
+        notes:
+          type: string
+    CashMovementViewMoneyResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MoneyResponse"
+        reason:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        cashierName:
+          type: string
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    ShiftViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        sellerUserId:
+          type: string
+          format: uuid
+        registerId:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        cashierId:
+          type: string
+          format: uuid
+        cashierName:
+          type: string
+        status:
+          type: string
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        startingCash:
+          $ref: "#/components/schemas/MoneyResponse"
+        cashSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        khqrSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        totalSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        cashIn:
+          $ref: "#/components/schemas/MoneyResponse"
+        cashOut:
+          $ref: "#/components/schemas/MoneyResponse"
+        refundsTotal:
+          $ref: "#/components/schemas/MoneyResponse"
+        returnsCount:
+          type: integer
+          format: int32
+        voidsCount:
+          type: integer
+          format: int32
+        expectedCash:
+          $ref: "#/components/schemas/MoneyResponse"
+        actualCash:
+          $ref: "#/components/schemas/MoneyResponse"
+        variance:
+          $ref: "#/components/schemas/MoneyResponse"
+        notes:
+          type: string
+        cashMovements:
+          type: array
+          items:
+            $ref: "#/components/schemas/CashMovementViewMoneyResponse"
+        orderIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CloseShiftRequest:
+      type: object
+      properties:
+        actualCash:
+          type: number
+        notes:
+          type: string
+    CashMovementRequest:
+      type: object
+      properties:
+        type:
+          type: string
+        amount:
+          type: number
+        reason:
+          type: string
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        registerNumber:
+          type: string
+        location:
+          type: string
+        status:
+          type: string
+        settings:
+          type: object
+          additionalProperties:
+            type: object
+    RegisterView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        registerNumber:
+          type: string
+        location:
+          type: string
+        status:
+          type: string
+        currentShiftId:
+          type: string
+          format: uuid
+        currentCashierId:
+          type: string
+          format: uuid
+        settings:
+          type: object
+          additionalProperties:
+            type: object
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SaleItemRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        variant:
+          type: string
+    SaleRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaleItemRequest"
+        paymentMethod:
+          type: string
+        cashReceived:
+          type: number
+        discountAmount:
+          type: number
+        discountCode:
+          type: string
+        taxAmount:
+          type: number
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        customerId:
+          type: string
+        registerId:
+          type: string
+        notes:
+          type: string
+        paymentTranId:
+          type: string
+    KhqrViewMoneyResponse:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - BAKONG
+          - PAYWAY
+        tranId:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MoneyResponse"
+        currency:
+          type: string
+        qrString:
+          type: string
+        deeplink:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        payTo:
+          type: string
+        merchantName:
+          type: string
+    ReceiptItemViewMoneyResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        qty:
+          type: integer
+          format: int32
+        price:
+          $ref: "#/components/schemas/MoneyResponse"
+        subtotal:
+          $ref: "#/components/schemas/MoneyResponse"
+    ReceiptViewMoneyResponse:
+      type: object
+      properties:
+        receiptNumber:
+          type: string
+        storeName:
+          type: string
+        date:
+          type: string
+          format: date-time
+        cashier:
+          type: string
+        registerName:
+          type: string
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        paymentMethod:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceiptItemViewMoneyResponse"
+        subtotal:
+          $ref: "#/components/schemas/MoneyResponse"
+        discount:
+          $ref: "#/components/schemas/MoneyResponse"
+        tax:
+          $ref: "#/components/schemas/MoneyResponse"
+        total:
+          $ref: "#/components/schemas/MoneyResponse"
+        cashReceived:
+          $ref: "#/components/schemas/MoneyResponse"
+        change:
+          $ref: "#/components/schemas/MoneyResponse"
+    SaleOrderViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        totalAmount:
+          $ref: "#/components/schemas/MoneyResponse"
+        paymentStatus:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        khqrTranId:
+          type: string
+    SaleViewMoneyResponse:
+      type: object
+      properties:
+        order:
+          $ref: "#/components/schemas/SaleOrderViewMoneyResponse"
+        receipt:
+          $ref: "#/components/schemas/ReceiptViewMoneyResponse"
+        khqr:
+          $ref: "#/components/schemas/KhqrViewMoneyResponse"
+    VoidRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+    VoidView:
+      type: object
+      properties:
+        success:
+          type: boolean
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        isVoided:
+          type: boolean
+        voidReason:
+          type: string
+        voidedAt:
+          type: string
+          format: date-time
+    RefundItemRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        returnToInventory:
+          type: boolean
+    RefundRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefundItemRequest"
+        reason:
+          type: string
+        refundMethod:
+          type: string
+    RefundItemViewMoneyResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        refundAmount:
+          $ref: "#/components/schemas/MoneyResponse"
+        returnToInventory:
+          type: boolean
+    RefundViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        refundNumber:
+          type: string
+        registerId:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        shiftId:
+          type: string
+          format: uuid
+        cashierId:
+          type: string
+          format: uuid
+        cashierName:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefundItemViewMoneyResponse"
+        totalRefundAmount:
+          $ref: "#/components/schemas/MoneyResponse"
+        reason:
+          type: string
+        refundMethod:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    KhqrGenerateRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+    CashMovementViewBigDecimal:
+      type: object
+      properties:
+        type:
+          type: string
+        amount:
+          type: number
+        reason:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        cashierName:
+          type: string
+    ShiftViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        sellerUserId:
+          type: string
+          format: uuid
+        registerId:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        cashierId:
+          type: string
+          format: uuid
+        cashierName:
+          type: string
+        status:
+          type: string
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        startingCash:
+          type: number
+        cashSales:
+          type: number
+        khqrSales:
+          type: number
+        totalSales:
+          type: number
+        cashIn:
+          type: number
+        cashOut:
+          type: number
+        refundsTotal:
+          type: number
+        returnsCount:
+          type: integer
+          format: int32
+        voidsCount:
+          type: integer
+          format: int32
+        expectedCash:
+          type: number
+        actualCash:
+          type: number
+        variance:
+          type: number
+        notes:
+          type: string
+        cashMovements:
+          type: array
+          items:
+            $ref: "#/components/schemas/CashMovementViewBigDecimal"
+        orderIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    KhqrViewBigDecimal:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - BAKONG
+          - PAYWAY
+        tranId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        qrString:
+          type: string
+        deeplink:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        payTo:
+          type: string
+        merchantName:
+          type: string
+    ReceiptItemViewBigDecimal:
+      type: object
+      properties:
+        name:
+          type: string
+        qty:
+          type: integer
+          format: int32
+        price:
+          type: number
+        subtotal:
+          type: number
+    ReceiptViewBigDecimal:
+      type: object
+      properties:
+        receiptNumber:
+          type: string
+        storeName:
+          type: string
+        date:
+          type: string
+          format: date-time
+        cashier:
+          type: string
+        registerName:
+          type: string
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        paymentMethod:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceiptItemViewBigDecimal"
+        subtotal:
+          type: number
+        discount:
+          type: number
+        tax:
+          type: number
+        total:
+          type: number
+        cashReceived:
+          type: number
+        change:
+          type: number
+    SaleOrderViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        totalAmount:
+          type: number
+        paymentStatus:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        khqrTranId:
+          type: string
+    SaleViewBigDecimal:
+      type: object
+      properties:
+        order:
+          $ref: "#/components/schemas/SaleOrderViewBigDecimal"
+        receipt:
+          $ref: "#/components/schemas/ReceiptViewBigDecimal"
+        khqr:
+          $ref: "#/components/schemas/KhqrViewBigDecimal"
+    RefundItemViewBigDecimal:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        refundAmount:
+          type: number
+        returnToInventory:
+          type: boolean
+    RefundViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        refundNumber:
+          type: string
+        registerId:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        shiftId:
+          type: string
+          format: uuid
+        cashierId:
+          type: string
+          format: uuid
+        cashierName:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefundItemViewBigDecimal"
+        totalRefundAmount:
+          type: number
+        reason:
+          type: string
+        refundMethod:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ShiftPageViewMoneyResponse:
+      type: object
+      properties:
+        shifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftViewMoneyResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    CashMovementViewObject:
+      type: object
+      properties:
+        type:
+          type: string
+        amount:
+          type: object
+        reason:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        cashierName:
+          type: string
+    ShiftView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        sellerUserId:
+          type: string
+          format: uuid
+        registerId:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        cashierId:
+          type: string
+          format: uuid
+        cashierName:
+          type: string
+        status:
+          type: string
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        startingCash:
+          type: object
+        cashSales:
+          type: object
+        khqrSales:
+          type: object
+        totalSales:
+          type: object
+        cashIn:
+          type: object
+        cashOut:
+          type: object
+        refundsTotal:
+          type: object
+        returnsCount:
+          type: integer
+          format: int32
+        voidsCount:
+          type: integer
+          format: int32
+        expectedCash:
+          type: object
+        actualCash:
+          type: object
+        variance:
+          type: object
+        notes:
+          type: string
+        cashMovements:
+          type: array
+          items:
+            $ref: "#/components/schemas/CashMovementViewObject"
+        orderIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    RecentShiftViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        cashierName:
+          type: string
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        startingCash:
+          $ref: "#/components/schemas/MoneyResponse"
+        totalSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        expectedCash:
+          $ref: "#/components/schemas/MoneyResponse"
+        actualCash:
+          $ref: "#/components/schemas/MoneyResponse"
+        variance:
+          $ref: "#/components/schemas/MoneyResponse"
+        status:
+          type: string
+    ReportViewMoneyResponse:
+      type: object
+      properties:
+        totalOrders:
+          type: integer
+          format: int32
+        grossSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        netSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        totalRefunds:
+          $ref: "#/components/schemas/MoneyResponse"
+        refundsCount:
+          type: integer
+          format: int32
+        cashVolume:
+          $ref: "#/components/schemas/MoneyResponse"
+        khqrVolume:
+          $ref: "#/components/schemas/MoneyResponse"
+        totalDiscounts:
+          $ref: "#/components/schemas/MoneyResponse"
+        totalTax:
+          $ref: "#/components/schemas/MoneyResponse"
+        topProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopProductViewMoneyResponse"
+        recentShifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentShiftViewMoneyResponse"
+    TopProductViewMoneyResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        units:
+          type: integer
+          format: int32
+        revenue:
+          $ref: "#/components/schemas/MoneyResponse"
+    OrderItemViewMoneyResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        price:
+          $ref: "#/components/schemas/MoneyResponse"
+        quantity:
+          type: integer
+          format: int32
+        subtotal:
+          $ref: "#/components/schemas/MoneyResponse"
+    OrderPageViewMoneyResponse:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderRowViewMoneyResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    OrderRowViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        buyerName:
+          type: string
+        buyerPhone:
+          type: string
+        date:
+          type: string
+          format: date-time
+        total:
+          type: string
+        totalAmount:
+          $ref: "#/components/schemas/MoneyResponse"
+        paymentMethod:
+          type: string
+        paymentStatus:
+          type: string
+        orderStatus:
+          type: string
+        refundStatus:
+          type: string
+        refundedAmount:
+          $ref: "#/components/schemas/MoneyResponse"
+        isVoided:
+          type: boolean
+        cashierName:
+          type: string
+        shiftId:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        itemsCount:
+          type: integer
+          format: int32
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemViewMoneyResponse"
+    KhqrCheckView:
+      type: object
+      properties:
+        tranId:
+          type: string
+        status:
+          type: string
+        paid:
+          type: boolean
+        manual:
+          type: boolean
+    ShiftPageViewBigDecimal:
+      type: object
+      properties:
+        shifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftViewBigDecimal"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    RecentShiftViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        cashierName:
+          type: string
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        startingCash:
+          type: number
+        totalSales:
+          type: number
+        expectedCash:
+          type: number
+        actualCash:
+          type: number
+        variance:
+          type: number
+        status:
+          type: string
+    ReportViewBigDecimal:
+      type: object
+      properties:
+        totalOrders:
+          type: integer
+          format: int32
+        grossSales:
+          type: number
+        netSales:
+          type: number
+        totalRefunds:
+          type: number
+        refundsCount:
+          type: integer
+          format: int32
+        cashVolume:
+          type: number
+        khqrVolume:
+          type: number
+        totalDiscounts:
+          type: number
+        totalTax:
+          type: number
+        topProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopProductViewBigDecimal"
+        recentShifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentShiftViewBigDecimal"
+    TopProductViewBigDecimal:
+      type: object
+      properties:
+        name:
+          type: string
+        units:
+          type: integer
+          format: int32
+        revenue:
+          type: number
+    OrderItemViewBigDecimal:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        price:
+          type: number
+        quantity:
+          type: integer
+          format: int32
+        subtotal:
+          type: number
+    OrderPageViewBigDecimal:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderRowViewBigDecimal"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    OrderRowViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        buyerName:
+          type: string
+        buyerPhone:
+          type: string
+        date:
+          type: string
+          format: date-time
+        total:
+          type: string
+        totalAmount:
+          type: number
+        paymentMethod:
+          type: string
+        paymentStatus:
+          type: string
+        orderStatus:
+          type: string
+        refundStatus:
+          type: string
+        refundedAmount:
+          type: number
+        isVoided:
+          type: boolean
+        cashierName:
+          type: string
+        shiftId:
+          type: string
+          format: uuid
+        registerName:
+          type: string
+        itemsCount:
+          type: integer
+          format: int32
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemViewBigDecimal"
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

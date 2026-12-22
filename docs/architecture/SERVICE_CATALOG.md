@@ -29,7 +29,7 @@ Find your service row, read its section. Each section states responsibility, own
 | 11 | `review-service` | Reviews | `reviews`, `review_images`, `review_replies`▲, `review_flags`▲ | `/api/reviews`, `/api/products/*/reviews`, `/api/sellers/my-stores/*/reviews` | P8 |
 | 12 | `payout-service` | Settlement | `payout_accounts`, `platform_settings`, `payable_ledger`, `seller_payouts`, `payout_lines` | `/api/payouts` | P9 |
 | 13 | `promotion-service` | Advertising & discounts | `promotion_campaigns`, `promotion_slides`, `discounts` | `/api/promotions`, `/api/sellers/my-stores/*/promotions` | P10 |
-| 14 | `pos-service` | In-store POS | `pos_registers`, `pos_shifts`, `pos_cash_movements`, `pos_orders`, `pos_order_lines`, `pos_refunds`, `pos_refund_lines` | `/api/sellers/my-stores/*/pos` | P11 |
+| 14 | `pos-service` | In-store POS | `pos_registers`, `pos_shifts`, `pos_cash_movements`, `pos_orders`, `pos_order_lines`, `pos_refunds`, `pos_refund_lines`, `pos_khqr_settings` | `/api/sellers/my-stores/*/pos` | P11 |
 | 15 | `support-service` | Support & disputes | `support_cases`, `support_messages`, `disputes`▲, `dispute_notes`▲ | `/api/sellers/my-stores/*/support-cases`, `/api/support-cases`, `/api/admin/support-cases` | P12 |
 | 16 | `notification-service` | Notifications | `notifications`, `email_templates`, `email_logs`, `notification_preferences`▲ | `/api/notifications` | P1 templates · P12 in-app |
 | 17 | `analytics-service` | Reporting read models | `fact_sales`, `fact_payments`▲, `fact_users`▲, `dim_store`, `dim_product`, `daily_rollups`, `report_jobs` | `/api/seller/dashboard`, `/api/sellers/my-stores/*/analytics`, `/api/admin/analytics`, `/api/admin/reports` | P12 |
@@ -84,7 +84,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Internal:** `POST /internal/products/batch` and `GET /internal/sellers` (products and units sold per store, for the seller directory; both since P3), `POST /internal/stock/reserve`, `POST /internal/stock/release`, `GET /internal/products/{id}`.
 
 **Publishes:** `product.created.v1`, `product.updated.v1`, `product.archived.v1`, `stock.decremented.v1`, `stock.restored.v1`.
-**Consumes:** `review.aggregate.updated.v1`, `store.updated.v1`, `media.ready.v1`.
+**Consumes:** `review.aggregate.updated.v1`, `store.updated.v1`, `media.ready.v1`, `pos.refund.completed.v1` (puts `returnToInventory` lines back in stock, P11, Q-104).
 
 **Invariants:** BR-08…BR-12 (single conditional stock update), BR-38…BR-45 (paging caps 12/60, closed sort whitelist, escaped regex search, slug rules, server-derived seller fields), BR-57 (archive blocked by open orders).
 
@@ -155,7 +155,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Owns:** `payment_intents`, `payment_attempts`, `payway_transactions`, `refunds`, `subscription_payments`, `plan_prices`, `pos_khqr_transactions`.
 
 **Endpoints:** spec §20.5 (8), §20.16 `GET /api/subscriptions/plans`, §20.13 subscription-payments admin view.
-**Internal:** `POST /internal/payments`.
+**Internal:** `POST /internal/payments`, `POST /internal/payments/slides` (P10), and for pos-service `POST /internal/payments/pos-khqr`, `GET /internal/payments/pos-khqr/{tranId}?storeId=`, `POST /internal/payments/pos-khqr/{tranId}/confirm` (P11, Q-103). A POS KHQR publishes no event: pos-service owns the sale.
 
 **Publishes:** `payment.succeeded.v1`, `payment.failed.v1`, `payment.refunded.v1`, `subscription.paid.v1`.
 **Consumes:** `order.placed.v1`, `order.cancelled.v1`, `slide.approved.v1`.
@@ -242,13 +242,15 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 **Responsibility:** registers, shifts, cash drawer movements, POS sales, refunds, voids, shift reports, KHQR generation and polling.
 
-**Owns:** `pos_registers`, `pos_shifts`, `pos_cash_movements`, `pos_orders`, `pos_order_lines`, `pos_refunds`, `pos_refund_lines`.
+**Owns:** `pos_registers`, `pos_shifts`, `pos_cash_movements`, `pos_orders`, `pos_order_lines`, `pos_refunds`, `pos_refund_lines`, `pos_khqr_settings` (the store's Bakong account, moved from the legacy store document, Q-103).
 
-**Endpoints:** spec §20.10 (17 endpoints, all store-scoped).
+**Endpoints:** spec §20.10 (17 endpoints, all store-scoped), each also under `/api/v1/sellers/my-stores/{storeId}/pos` (C-1). `POST /pos/khqr/simulate/{tranId}` exists only in the `dev` profile (POS-12).
 
 **Publishes:** `pos.sale.completed.v1`, `pos.refund.completed.v1`, `pos.shift.closed.v1`. **Consumes:** none required.
 
-**Invariants:** one open shift per register (partial unique index), `expectedCash = startingCash + cashSales + cashIn − cashOut − refundsTotal`, void restores stock, refund unique per order, POS sales numbered `KC-POS-…` and **excluded from marketplace settlement** (BR-22), online-only (D15).
+**Calls:** store-service `GET /internal/stores/{id}` (ownership, store name), catalog-service `POST /internal/products/batch` (price, status, stock), `POST /internal/stock/reserve` and `/release` (keyed by the sale id, outside any transaction, compensated on failure), payment-service `/internal/payments/pos-khqr` (KHQR transactions, Q-103). Port 8092 locally.
+
+**Invariants:** one open shift per register (partial unique index), `expectedCash = startingCash + cashSales + cashIn − cashOut − refundsTotal`, void restores stock, refund unique per order, POS sales numbered `KC-POS-…` and **excluded from marketplace settlement** (BR-22), online-only (D15). A KHQR sale takes stock only when paid (POS-4).
 
 **Phase:** P11.
 

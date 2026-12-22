@@ -1,5 +1,28 @@
 # Session Log
 
+## S072 — 2026-12-22 — P11 pos-service — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P11.md`, spec §5.12, §6.2, §19.3 (BR-07, BR-22), §20.10, §21.4, legacy `PosRegister.ts`, `PosShift.ts`, `PosRefund.ts`, `Store.ts` (`posKhqr`), `Order.ts`, `sellers.service.ts` and `utils/khqr.ts` (read-only), `EVENT_AND_SAGA_DESIGN.md`, `DATA_MODEL.md`, `API_CONTRACT_STRATEGY.md`, `SERVICE_CATALOG.md`.
+
+**Scope:** the owner asked to "proceed" after P10 merged (`0e6ec09`, CI green). P11 depends on P7, whose gate is open, so it runs under the `ISS-023` exception (extended to P11).
+
+**Work done (`feat/p11-pos-service`):**
+- `services/pos-service` (`P11-T1`–`P11-T13`): `V2__pos_schema.sql` (§6.2 registers/shifts, §21.4 sales/lines/movements/refunds, `pos_khqr_settings` Q-103); `ShiftReconciliation` (pure drawer formula, `ADJUSTMENT`, variance; 100% branch rule), `PosSalePricing` (catalog prices, discount/tax, change, proportional refunds), `PosNumbers` (`KC-POS-`/`KC-RF-`), `KhqrPayload` (Bakong EMVCo QR, CRC-16); registers, shifts, cash movements, cash and KHQR sales, refunds, voids, reports, KHQR settings/generate/check and the dev-only simulate; every route with an `/api/v1` alias (v1 money `{amount,currency}`); `LegacyPosMigration` with an opening balance per store.
+- Stock goes through catalog reserve/release keyed by the sale id, outside any transaction and compensated on failure (A-6); a KHQR sale takes stock only when paid (POS-4). A void racing a KHQR completion now keeps the void and gives the stock back.
+- payment-service: `V4__pos_khqr.sql`, `PosKhqrService`, `/internal/payments/pos-khqr` (create, find with PayWay polling, confirm `MANUAL`/`SIMULATED`); tests in `PaymentFlowIT`.
+- catalog-service: `PosRefundCompletedConsumer` restocks `returnToInventory` lines (queue `catalog.pos-refund-completed`); `PosRefundCompletedConsumerIT`.
+- platform-common: `INVALID_AMOUNT`, `ORDER_VOIDED`, `ORDER_REFUNDED`, `REFUND_LIMIT_EXCEEDED` (400), `ALREADY_REFUNDED`, `VOID_NOT_ALLOWED`, `REGISTER_NUMBER_TAKEN`, `PRODUCT_UNAVAILABLE`, `KHQR_EXPIRED` (409); `KHQR_NOT_SET_UP` 503 → 409 (§20.10). Root `pom.xml`: module + `*ShiftReconciliation` rule.
+- Contracts: `contracts/openapi/pos-service.yaml` (new); AsyncAPI `pos.sale.completed/refund.completed/shift.closed.v1`, pos-service send and catalog receive operations.
+- Docs: `open-questions.md` (Q-101…Q-106; Q-03/Q-05 outcomes), `ISSUES.md` (`ISS-023` → P11), `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `SERVICE_CATALOG.md`, `PHASE-P11.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:**
+- `.\mvnw.cmd -B -o -pl services/pos-service verify` — exit 0, BUILD SUCCESS, 1:53 min: 26 unit (`ShiftReconciliationTest` 12, `PosSalePricingTest` 5, `KhqrPayloadTest` 4, `PosNumbersTest` 2, `PosArchitectureTest` 3) + 14 IT (`PosFlowIT` 10, `LegacyPosMigrationIT` 2, `OpenApiContractIT` 2), 0 failures; JaCoCo met, Checkstyle 0, SpotBugs 0.
+- `.\mvnw.cmd -B -o -pl services/payment-service verify` — exit 0 (`PaymentFlowIT` 5 incl. two POS KHQR tests). `.\mvnw.cmd -B -o -pl services/catalog-service verify` — exit 0, 177 IT incl. `PosRefundCompletedConsumerIT` 5.
+- Lints and `ErrorEnvelopeTest`: see `HANDOFF.md` §2.
+- Not run: full reactor `clean verify` (CI on the pushed commit is the full check).
+
+**State on exit:** committed on `feat/p11-pos-service`, not merged; waiting for the owner to approve the squash-merge and push. Gate open: the legacy POS ETL run on the production copy.
+
 ## S071 — 2026-12-22 — P10 promotion-service — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P10.md`, spec §5.8, §19.2, §19.3 (BR-46…BR-49), §20.9, §21.8, legacy `Promotion.ts`, `Discount.ts`, `promotions.service.ts` / `promotions.validation.ts` / `promotions.routes.ts` and the web client's `promotions.data.ts` (read-only), `EVENT_AND_SAGA_DESIGN.md`, `DATA_MODEL.md`, `API_CONTRACT_STRATEGY.md`.

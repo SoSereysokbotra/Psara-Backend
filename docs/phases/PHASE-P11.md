@@ -1,6 +1,6 @@
 # Phase P11 — In-Store POS (`pos-service`)
 
-> **Status:** BLOCKED (P7) · **Milestone:** M4 · **Gate:** G4 · **Depends on:** P7 · **Effort:** ~8 person-weeks
+> **Status:** IN_PROGRESS (started under exception `ISS-023`; P7 gate still open) · **Milestone:** M4 · **Gate:** G4 · **Depends on:** P7 · **Effort:** ~8 person-weeks
 > **Spec:** §5.12, §19.3 (BR-22, BR-07 POS prefix), §20.10, §21.4, §22.1 (P11), §22.2 (POS-1…POS-12)
 > **Services:** `pos-service`
 
@@ -47,22 +47,21 @@ Let a physical shop sell from a register: open a shift, take cash or KHQR, refun
 
 ## 3. Tasks
 
-| ID | Task |
-|---|---|
-| P11-T1 | Migrations for all POS tables + outbox |
-| P11-T2 | Register CRUD with unique `(store_id, register_number)` |
-| P11-T3 | Shift open (one open per register, concurrency-safe), close, cash movement, list |
-| P11-T4 | `ShiftReconciliation` policy (`expectedCash`, `variance`, `ADJUSTMENT` semantics) — pure, table-driven |
-| P11-T5 | POS sale: validate stock, price from catalog, cash change computation, insert order + lines, update shift totals |
-| P11-T6 | KHQR sale: pending until paid; stock decremented only on payment (POS-4) |
-| P11-T7 | Refund with item validation and partial amounts; unique completed refund per order |
-| P11-T8 | Void: reverses totals, restores stock, idempotent per order |
-| P11-T9 | Shift report for a date range matching included sales/refunds |
-| P11-T10 | KHQR settings + generate + check + dev-only simulate (absent in prod) |
-| P11-T11 | `@Version` on shifts to prevent double-close |
-| P11-T12 | ETL: registers, shifts, cash movements, with an explicit opening balance per store |
-| P11-T13 | OpenAPI export + fixtures for shift/report shapes |
-
+| ID | Task | Status (S072) |
+|---|---|---|
+| P11-T1 | Migrations for all POS tables + outbox | DONE — `V2__pos_schema.sql` (outbox/processed_events from platform `V1`); `pos_khqr_settings` (Q-103); payment-service `V4__pos_khqr.sql` |
+| P11-T2 | Register CRUD with unique `(store_id, register_number)` | DONE — `409 REGISTER_NUMBER_TAKEN`, default `REG-NN`, "Main Register" provisioned on first list (Q-101) |
+| P11-T3 | Shift open (one open per register, concurrency-safe), close, cash movement, list | DONE — pre-check plus `ux_open_shift_register`; close locks the row and re-checks the status |
+| P11-T4 | `ShiftReconciliation` policy (`expectedCash`, `variance`, `ADJUSTMENT` semantics) — pure, table-driven | DONE — `ShiftReconciliationTest` asserts the formula independently; JaCoCo 100% branch rule on `*ShiftReconciliation` (Q-105) |
+| P11-T5 | POS sale: validate stock, price from catalog, cash change computation, insert order + lines, update shift totals | DONE — reserve outside the transaction, released on failure (A-6); under-tender `400 INVALID_AMOUNT` (Q-102) |
+| P11-T6 | KHQR sale: pending until paid; stock decremented only on payment (POS-4) | DONE — `payment_status PENDING`; `SaleCompletion` reserves on payment (Q-103) |
+| P11-T7 | Refund with item validation and partial amounts; unique completed refund per order | DONE — proportional amount, `ux_pos_refund_completed`; restock by catalog from `pos.refund.completed.v1` (Q-104) |
+| P11-T8 | Void: reverses totals, restores stock, idempotent per order | DONE — `200` on a repeat; paid KHQR or closed-shift cash → `409 VOID_NOT_ALLOWED` (Q-104) |
+| P11-T9 | Shift report for a date range matching included sales/refunds | DONE — whole Phnom Penh days, inclusive end (Q-106) |
+| P11-T10 | KHQR settings + generate + check + dev-only simulate (absent in prod) | DONE — Bakong QR built locally (`KhqrPayload`), transactions in payment-service `/internal/payments/pos-khqr`; simulate is `@Profile("dev")` |
+| P11-T11 | `@Version` on shifts to prevent double-close | DONE — `PosShift.version` plus row lock and status guard |
+| P11-T12 | ETL: registers, shifts, cash movements, with an explicit opening balance per store | DONE (code) — `LegacyPosMigration` + `LegacyPosMigrationIT`; also `sellers.posKhqr`; not yet run against the production copy |
+| P11-T13 | OpenAPI export + fixtures for shift/report shapes | DONE — `contracts/openapi/pos-service.yaml`; shapes asserted in `PosFlowIT` |
 ---
 
 ## 4. Dependencies and prerequisites
@@ -85,12 +84,12 @@ P7 (products, stores, media). Catalog stock endpoints stable. Payment KHQR path 
 
 ## 6. Exit gate (G4, POS items)
 
-- [ ] `POS-1 … POS-12` green.
-- [ ] `ShiftReconciliation` at 100% branch coverage with the formula asserted independently.
-- [ ] A full simulated shop day: open → 5 cash sales → 2 KHQR sales → 1 refund → 1 void → cash movement → close → report reconciles to the cent.
-- [ ] POS sales proven absent from the payout ledger (query evidence).
-- [ ] Legacy POS ETL reconciles counts and opening balances.
-- [ ] Completion report appended.
+- [x] `POS-1 … POS-12` green. (`PosFlowIT`; POS-12 in `OpenApiContractIT`, S072)
+- [x] `ShiftReconciliation` at 100% branch coverage with the formula asserted independently. (`ShiftReconciliationTest`; JaCoCo rule)
+- [x] A full simulated shop day: open → 5 cash sales → 2 KHQR sales → 1 refund → 1 void → cash movement → close → report reconciles to the cent. (`PosFlowIT.aFullShopDay`)
+- [x] POS sales proven absent from the payout ledger (query evidence). (`PosFlowIT.aFullShopDay`: the outbox holds only `pos.*` events and the AsyncAPI contract gives payout and order no `pos.*` receive operation)
+- [ ] Legacy POS ETL reconciles counts and opening balances. — **Half done:** `LegacyPosMigrationIT` proves it on legacy-shaped documents; the run on the production copy is a P13 cutover step.
+- [ ] Completion report appended. — after the owner reviews S072.
 
 ---
 

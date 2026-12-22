@@ -167,6 +167,7 @@ class PaymentFlowIT extends AbstractIntegrationTest {
         jdbcTemplate.update("DELETE FROM processed_events");
         jdbcTemplate.update("DELETE FROM outbox_events");
         jdbcTemplate.update("DELETE FROM refunds");
+        jdbcTemplate.update("DELETE FROM pos_khqr_transactions");
         jdbcTemplate.update("DELETE FROM payway_transactions");
         jdbcTemplate.update("DELETE FROM payment_attempts");
         jdbcTemplate.update("DELETE FROM payment_intents");
@@ -403,6 +404,90 @@ class PaymentFlowIT extends AbstractIntegrationTest {
         assertThat(again.getBody().at("/error/code").asText()).isEqualTo("ALREADY_PAID");
     }
 
+    @Test
+    void posKhqrRecordsBakongConfirmsByHandAndScopesByStore() {
+        UUID store = UUID.randomUUID();
+        UUID otherStore = UUID.randomUUID();
+        Map<String, Object> bakong = Map.of("storeId", store, "mode", "BAKONG",
+                "tranId", "POS-BK-001", "amount", new BigDecimal("12.50"), "qrString", "00020101021229");
+
+        ResponseEntity<JsonNode> invalid = callInternal(HttpMethod.POST, "/internal/payments/pos-khqr",
+                Map.of("storeId", store, "mode", "CARD", "amount", new BigDecimal("1.00")));
+        assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        ResponseEntity<JsonNode> noQr = callInternal(HttpMethod.POST, "/internal/payments/pos-khqr",
+                Map.of("storeId", store, "mode", "BAKONG", "amount", new BigDecimal("1.00")));
+        assertThat(noQr.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+
+        ResponseEntity<JsonNode> created = callInternal(HttpMethod.POST, "/internal/payments/pos-khqr", bakong);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(created.getBody().path("status").asText()).isEqualTo("PENDING");
+        assertThat(created.getBody().path("amount").decimalValue()).isEqualByComparingTo("12.50");
+        assertThat(created.getBody().has("qrImage")).as("A-15").isFalse();
+
+        assertThat(callInternal(HttpMethod.GET, "/internal/payments/pos-khqr/POS-BK-001?storeId=" + otherStore, null)
+                .getStatusCode()).as("A-7: another store's KHQR").isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(callInternal(HttpMethod.POST, "/internal/payments/pos-khqr/POS-BK-001/confirm",
+                Map.of("storeId", otherStore, "source", "MANUAL")).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(callInternal(HttpMethod.POST, "/internal/payments/pos-khqr/POS-BK-001/confirm",
+                Map.of("storeId", store, "source", "GATEWAY")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+
+        ResponseEntity<JsonNode> pending = callInternal(HttpMethod.GET, "/internal/payments/pos-khqr/POS-BK-001?storeId=" + store, null);
+        assertThat(pending.getBody().path("status").asText()).as("Bakong is never checked with PayWay").isEqualTo("PENDING");
+
+        ResponseEntity<JsonNode> confirmed = callInternal(HttpMethod.POST, "/internal/payments/pos-khqr/POS-BK-001/confirm",
+                Map.of("storeId", store, "source", "MANUAL"));
+        assertThat(confirmed.getBody().path("status").asText()).isEqualTo("PAID");
+        assertThat(callInternal(HttpMethod.POST, "/internal/payments/pos-khqr/POS-BK-001/confirm",
+                Map.of("storeId", store, "source", "SIMULATED")).getBody().path("status").asText())
+                .as("idempotent").isEqualTo("PAID");
+        assertThat(jdbcTemplate.queryForObject("SELECT confirmed_by FROM pos_khqr_transactions WHERE tran_id = 'POS-BK-001'",
+                String.class)).isEqualTo("MANUAL");
+
+        jdbcTemplate.update("UPDATE pos_khqr_transactions SET status = 'EXPIRED', confirmed_by = NULL, paid_at = NULL");
+        ResponseEntity<JsonNode> expired = callInternal(HttpMethod.POST, "/internal/payments/pos-khqr/POS-BK-001/confirm",
+                Map.of("storeId", store, "source", "MANUAL"));
+        assertThat(expired.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(expired.getBody().at("/error/code").asText()).isEqualTo("KHQR_EXPIRED");
+    }
+
+    @Test
+    void posKhqrPaywayIsSettledByPaywayNotByHand() {
+        UUID store = UUID.randomUUID();
+        Map<String, Object> payway = Map.of("storeId", store, "mode", "PAYWAY", "amount", new BigDecimal("8.00"),
+                "label", "In-Store POS Sale");
+
+        checkStatusJson.set("{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":2}}");
+        ResponseEntity<JsonNode> created = callInternal(HttpMethod.POST, "/internal/payments/pos-khqr", payway);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.OK);
+        String tranId = created.getBody().path("tranId").asText();
+        assertThat(created.getBody().path("qrString").asText()).isEqualTo("000201010212");
+        assertThat(created.getBody().path("deeplink").asText()).isEqualTo("abapay://pay/123");
+        assertThat(created.getBody().path("mode").asText()).isEqualTo("PAYWAY");
+
+        ResponseEntity<JsonNode> manual = callInternal(HttpMethod.POST, "/internal/payments/pos-khqr/" + tranId + "/confirm",
+                Map.of("storeId", store, "source", "MANUAL"));
+        assertThat(manual.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(manual.getBody().at("/error/code").asText()).isEqualTo("ILLEGAL_TRANSITION");
+
+        String path = "/internal/payments/pos-khqr/" + tranId + "?storeId=" + store;
+        assertThat(callInternal(HttpMethod.GET, path, null).getBody().path("status").asText()).isEqualTo("PENDING");
+
+        checkStatusJson.set("{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":0}}");
+        ResponseEntity<JsonNode> paid = callInternal(HttpMethod.GET, path, null);
+        assertThat(paid.getBody().path("status").asText()).isEqualTo("PAID");
+        assertThat(paid.getBody().path("paidAt").isNull()).isFalse();
+        assertThat(jdbcTemplate.queryForObject("SELECT confirmed_by FROM pos_khqr_transactions WHERE tran_id = ?",
+                String.class, tranId)).isEqualTo("GATEWAY");
+
+        // A declined or abandoned PayWay KHQR expires.
+        ResponseEntity<JsonNode> second = callInternal(HttpMethod.POST, "/internal/payments/pos-khqr", payway);
+        checkStatusJson.set("{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":3}}");
+        assertThat(callInternal(HttpMethod.GET, "/internal/payments/pos-khqr/" + second.getBody().path("tranId").asText()
+                + "?storeId=" + store, null).getBody().path("status").asText()).isEqualTo("EXPIRED");
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM outbox_events", Integer.class))
+                .as("POS KHQR publishes nothing; pos-service owns the sale").isZero();
+    }
+
     private ResponseEntity<JsonNode> call(
             HttpMethod method, String path, Object body, UUID userId, TestUserRole role) {
         HttpHeaders headers = new HttpHeaders();
@@ -412,11 +497,15 @@ class PaymentFlowIT extends AbstractIntegrationTest {
     }
 
     private ResponseEntity<JsonNode> callInternal(String path, Object body) {
+        return callInternal(HttpMethod.POST, path, body);
+    }
+
+    private ResponseEntity<JsonNode> callInternal(HttpMethod method, String path, Object body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set(ServiceTokens.HEADER,
                 new ServiceTokens("order-service", SERVICE_TOKEN_SECRET, Clock.systemUTC()).mint("payment-service"));
-        return http.exchange(path, HttpMethod.POST, new HttpEntity<>(body, headers), JsonNode.class);
+        return http.exchange(path, method, new HttpEntity<>(body, headers), JsonNode.class);
     }
 
     private static void respond(com.sun.net.httpserver.HttpExchange exchange, int status, String json)

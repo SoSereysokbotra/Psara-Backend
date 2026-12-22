@@ -111,7 +111,7 @@ Full payload keys: spec §19.8. Summary by producer:
 | Consumer | Must react to |
 |---|---|
 | notification | `user.registered`, `user.verified`, `user.password.changed`, `order.placed`, `order.status.changed`, `order.cancelled`, `payment.succeeded`, `payment.failed`, `subscription.paid`, `payout.paid`, `review.replied`, `slide.approved`, `slide.rejected`, `store.approved`, `store.rejected`, `support.message.added`, `email.requested` |
-| catalog | `review.aggregate.updated` (built in P2 behind `CATALOG_REVIEW_AGGREGATES_ENABLED`, off until P8 publishes it), `store.updated`, `media.ready` |
+| catalog | `review.aggregate.updated` (built in P2 behind `CATALOG_REVIEW_AGGREGATES_ENABLED`, off until P8 publishes it), `store.updated`, `media.ready`, `pos.refund.completed` (P11; consumer group `catalog.pos-refund-completed`) |
 | store | `user.registered` (seller intent → create draft store), `subscription.paid`, `review.aggregate.updated` |
 | cart | `product.updated` |
 | order | `payment.succeeded`, `payment.failed`, `payment.refunded` |
@@ -245,6 +245,21 @@ POS sales never produce ledger entries (BR-22). COD produces a **negative** net 
 `isPaid` is never set by the request itself in production. The legacy no-charge shortcut exists only as `SLIDE_PAYMENT_MODE=LEGACY_NO_CHARGE` for non-production use (Q-09, TD-017).
 
 Slide events go through the outbox with aggregate `slide` and key `slide:<id>:<type>:<epochMillis>`. `slide.expired.v1` comes from the expiry job (every 5 minutes by default), which locks each due slide and re-checks it, so overlapping runs publish once.
+
+### POS sale, KHQR and refund (P11, BR-22, Q-103, Q-104)
+
+A POS sale is not a marketplace order: it never writes `orders`, never publishes `order.*` or `payment.*`, and no settlement consumer listens to `pos.*`, so it never reaches `payable_ledger` (BR-22).
+
+| Step | Effect |
+|---|---|
+| cash sale | pos-service checks the products with catalog (`POST /internal/products/batch`), reserves the stock **outside any transaction** (`POST /internal/stock/reserve`, keyed by the new sale id), then in one transaction writes the sale, its lines, the drawer change and `pos.sale.completed.v1`. If the write fails, the reservation is released (compensation). |
+| KHQR sale | the sale is written `PENDING` and **takes no stock** (POS-4). A Bakong KHQR is built by pos-service and recorded in payment-service; a PayWay one is opened by payment-service. |
+| KHQR paid | on a status check that sees `PAID`, the dev-only simulation, or the cashier ringing up a Bakong KHQR, pos-service reserves the stock, then marks the sale `PAID`, adds it to the shift and publishes `pos.sale.completed.v1`. If the goods are gone the sale stays `PENDING` for a void. |
+| void | the sale is voided and the drawer reversed in one transaction; a paid sale's stock is released after the commit (idempotent per sale id). |
+| refund | one transaction writes the refund, its lines, the drawer change and `pos.refund.completed.v1`. catalog-service consumes it and puts the `returnToInventory` lines back in stock (stock up, sold count down, as legacy did). |
+| shift close | the row is locked and its status re-checked; `pos.shift.closed.v1` is written with the counted cash. |
+
+POS events use aggregate `pos-order` or `pos-shift` and keys `pos-order:<id>:completed`, `pos-refund:<id>:completed`, `pos-shift:<id>:closed`, so a retried write publishes once. No consumer of `pos.sale.completed.v1` or `pos.shift.closed.v1` exists yet (analytics, P12).
 
 ---
 

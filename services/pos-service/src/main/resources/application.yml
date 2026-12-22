@@ -1,0 +1,86 @@
+server:
+  port: ${PORT:8092}
+  shutdown: graceful
+
+spring:
+  application:
+    name: pos-service
+  jackson:
+    deserialization:
+      # The legacy POS routes had no request schema except KHQR settings, so an extra field is ignored
+      # rather than refused; a client-sent price or refund amount is never read (A-10, Q-102).
+      fail-on-unknown-properties: false
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DB_POS_URL}
+    username: ${DB_POS_USER}
+    password: ${DB_POS_PASSWORD}
+    hikari:
+      maximum-pool-size: 6
+      connection-init-sql: SET search_path TO pos, public
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: pos
+  flyway:
+    locations: classpath:db/platform,classpath:db/migration
+    schemas: pos
+    default-schema: pos
+    create-schemas: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  tracing:
+    propagation:
+      type: W3C
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+khmercraft:
+  pos:
+    store-service-uri: ${STORE_SERVICE_URI:http://localhost:8085}
+    catalog-service-uri: ${CATALOG_SERVICE_URI:http://localhost:8084}
+    payment-service-uri: ${PAYMENT_SERVICE_URI:http://localhost:8088}
+    # Shown by GET /pos/khqr/settings as paywayAvailable; payment-service decides for real (Q-103).
+    payway-available: ${PAYWAY_ENABLED:false}
+  platform:
+    messaging:
+      exchange: kc.events
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}

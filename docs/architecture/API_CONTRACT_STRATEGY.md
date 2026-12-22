@@ -64,17 +64,19 @@ Rules:
 
 | Status | Meaning | Examples |
 |---:|---|---|
-| 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED`, `WRONG_PASSWORD` (change-password, §20.1; P1-T9), `INVALID_SORT_FIELD` (product list; P2), `MISSING_TITLE` (slide submit; P10), `ALREADY_PAID` (slide pay; P10) |
+| 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED`, `WRONG_PASSWORD` (change-password, §20.1; P1-T9), `INVALID_SORT_FIELD` (product list; P2), `MISSING_TITLE` (slide submit; P10), `ALREADY_PAID` (slide pay; P10), `INVALID_AMOUNT`, `ORDER_VOIDED`, `ORDER_REFUNDED`, `REFUND_LIMIT_EXCEEDED` (POS; P11, Q-102, Q-104) |
 | 401 | no/invalid token, or credentials failed | `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `TOKEN_STALE` |
 | 403 | authenticated, wrong role, or inactive/unverified account | `ACCOUNT_INACTIVE`, `EMAIL_NOT_VERIFIED`, `FORBIDDEN` (wrong role; platform-security, Q-28) |
 | 404 | missing **or** not owned | `ORDER_NOT_FOUND`, `STORE_NOT_FOUND`, `COLLECTION_NOT_FOUND` (store collections; P3), `PRODUCT_NOT_FOUND`, `IMAGE_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `ORDER_ITEM_NOT_FOUND`, `ADDRESS_NOT_FOUND`, `USER_NOT_FOUND`, `PAYOUT_NOT_FOUND`, `NOT_FOUND` (payout account review; P9, Q-78) |
-| 409 | domain conflict | `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `ILLEGAL_TRANSITION`, `ALREADY_IN_STATUS`, `ALREADY_REVIEWED`, `ORDER_NOT_DELIVERED`, `PRODUCT_IN_OPEN_ORDERS`, `SLUG_TAKEN`, `EMAIL_IN_USE`, `ALREADY_REPLIED`, `ORDER_NOT_PAYABLE`, `CASE_CLOSED`, `MEDIA_IN_USE`, `ADDRESS_LIMIT`, `NO_PAYOUT_ACCOUNT`, `PAYOUT_ACCOUNT_UNVERIFIED`, `PAYOUT_IN_PROGRESS`, `NOTHING_TO_PAY`, `PAYOUT_NOT_PENDING` (payouts; P9, Q-78), `SLIDE_NOT_SUBMITTED`, `INVALID_SLIDE_TRANSITION`, `SLIDE_NOT_PAYABLE` (slides; P10, Q-88), `DISCOUNT_CODE_TAKEN` (discounts; P10, Q-96) |
+| 409 | domain conflict | `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `ILLEGAL_TRANSITION`, `ALREADY_IN_STATUS`, `ALREADY_REVIEWED`, `ORDER_NOT_DELIVERED`, `PRODUCT_IN_OPEN_ORDERS`, `SLUG_TAKEN`, `EMAIL_IN_USE`, `ALREADY_REPLIED`, `ORDER_NOT_PAYABLE`, `CASE_CLOSED`, `MEDIA_IN_USE`, `ADDRESS_LIMIT`, `NO_PAYOUT_ACCOUNT`, `PAYOUT_ACCOUNT_UNVERIFIED`, `PAYOUT_IN_PROGRESS`, `NOTHING_TO_PAY`, `PAYOUT_NOT_PENDING` (payouts; P9, Q-78), `SLIDE_NOT_SUBMITTED`, `INVALID_SLIDE_TRANSITION`, `SLIDE_NOT_PAYABLE` (slides; P10, Q-88), `DISCOUNT_CODE_TAKEN` (discounts; P10, Q-96), `ALREADY_REFUNDED`, `VOID_NOT_ALLOWED`, `REGISTER_NUMBER_TAKEN`, `PRODUCT_UNAVAILABLE`, `KHQR_EXPIRED`, `KHQR_NOT_SET_UP` (POS; P11, Q-101…Q-104) |
 | 413/415 | upload rejected | `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
 | 422 | validation | `VALIDATION_ERROR` |
 | 423 | locked | `ACCOUNT_LOCKED` |
 | 429 | rate limited | `RATE_LIMITED` (+ `Retry-After`) |
 | 500 | unexpected | `INTERNAL_ERROR` (no detail leakage) |
-| 502/503 | dependency failure / feature unavailable | `PAYWAY_REQUEST_FAILED`, `PAYMENT_UNAVAILABLE`, `EMAIL_NOT_CONFIGURED`, `OAUTH_NOT_CONFIGURED`, `KHQR_NOT_SET_UP`, `UPSTREAM_UNAVAILABLE` (gateway; Q-61) |
+| 502/503 | dependency failure / feature unavailable | `PAYWAY_REQUEST_FAILED`, `PAYMENT_UNAVAILABLE`, `EMAIL_NOT_CONFIGURED`, `OAUTH_NOT_CONFIGURED`, `UPSTREAM_UNAVAILABLE` (gateway; Q-61) |
+
+`KHQR_NOT_SET_UP` moved from 503 to **409** in P11: §20.10 and the legacy POS test answer `409` when a store has no Bakong account and PayWay is off, and no other code used it.
 
 ---
 
@@ -143,6 +145,11 @@ These look like bugs. They are the contract. Changing them silently breaks the c
 | `GET /orders/my-orders` | validates `status` but does not filter on it — filtering is a permitted *fix*; document whichever you ship | §20.4 |
 | Payout account number | masked `•••• 1234` except in the owner's own full view | §19.6 |
 | Discount `status` | computed at read time (`EXPIRED`/`SCHEDULED`/`ACTIVE`), stored value ignored for display | §20.9 |
+| POS current shift | `GET /pos/shift` answers `200` with a JSON `null` body when no shift is open | §20.10 |
+| POS order rows (P11) | `total` is the text `"$12.50"` next to `totalAmount` on legacy paths only; `orderStatus` is `DELIVERED`, `PENDING` (KHQR not paid) or `CANCELLED` (voided); `buyerName` is `Walk-in Customer` when none was given | legacy client, Q-102 |
+| POS refund and register lists | `GET /pos/refunds` and `GET /pos/registers` are bare **arrays** | §20.10 |
+| POS KHQR (P11) | `generate` and a KHQR sale return `qrString` and `tranId`, never `qrImage`; `check` answers `PENDING` with `manual: true` for a Bakong KHQR where legacy said `MANUAL_CONFIRMATION` | A-15, Q-103 |
+| POS void (P11) | a repeated void answers `200` with the voided sale (legacy `400 ALREADY_VOIDED`) | Q-104 |
 
 Recording a change to any of these requires an ADR and a frontend coordination note.
 
