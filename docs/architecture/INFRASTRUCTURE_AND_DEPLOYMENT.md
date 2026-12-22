@@ -88,6 +88,8 @@ MinIO is local/dev only; production uses S3-compatible object storage behind a C
 
 **Request body limits (P13-T4, Q-128).** `GATEWAY_MAX_BODY_SIZE` (default `6MB`) caps every non-multipart body and `GATEWAY_MAX_MULTIPART_BODY_SIZE` (default `25MB`) caps `multipart/*` bodies. A larger body is refused with `413 FILE_TOO_LARGE` before or while it streams; nothing past the limit reaches a service.
 
+**Retries and circuit breakers (P13-T5, Q-129).** A `GET` or `HEAD` the gateway gets no answer to is tried up to twice more; nothing else is retried. Each route has a circuit breaker that opens when at least half of the last 20 calls (after 10) got no answer, and stays open for 10 s: `GATEWAY_BREAKER_WINDOW`, `GATEWAY_BREAKER_MIN_CALLS`, `GATEWAY_BREAKER_FAILURE_RATE`, `GATEWAY_BREAKER_OPEN_FOR`. Breaker state is per gateway instance and is exported with the Resilience4j metrics.
+
 When an upstream refuses or drops a call, the gateway answers `503 UPSTREAM_UNAVAILABLE` in the platform error envelope and logs the path and exception type at `WARN` (Q-61).
 
 **Per-service cutover switches (P1-T22, P2-T16, P3-T18, P4-T12; since P13-T1 one per service, Q-127).** Every switch is **off by default**. `GATEWAY_<SERVICE>_ROUTE_ENABLED=true` sends every path in that service's contract, all methods, unchanged, to `<SERVICE>_SERVICE_URI`; with the switch off those paths stay on `LEGACY_UPSTREAM_URI`. The paths are listed in `platform-services/gateway/src/main/resources/gateway-routes.yml`, generated from `contracts/openapi/` (never edit it by hand).

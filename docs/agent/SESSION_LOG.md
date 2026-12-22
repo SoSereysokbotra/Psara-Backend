@@ -1,5 +1,20 @@
 # Session Log
 
+## S085 — 2026-12-23 — P13-T5 gateway retries and circuit breakers — Claude
+
+**Documents read:** `PHASE-P13.md` (T5), spec §10.9 (retry, breakers), §19.5, Q-61, `GatewayConfiguration`, `GatewayErrorHandler`, Spring Cloud CircuitBreaker 3.3 configuration metadata.
+
+**Scope:** next local P13 task after T4 merged (`2838e80`, main CI green). Branch `feat/p13-gateway-resilience` from `main` `2838e80`.
+
+**Work done:**
+- Gateway: `spring-cloud-starter-circuitbreaker-reactor-resilience4j`; `GatewayConfiguration.resilient` puts a breaker named after the route around a `GET`/`HEAD` retry (2 more tries, only on `IOException`/`TimeoutException`) on every service route and the legacy route. `GatewayErrorHandler` renders an open breaker as `503 UPSTREAM_UNAVAILABLE`. `application.yml`: breaker defaults (`GATEWAY_BREAKER_*`), `PlatformException` ignored, time limiter and bulkhead off (Q-129).
+- Tests: `ResilienceIT` (5: a read is tried 3 times, a write once, an open breaker fails fast without calling the service while other routes work, a 1.5 s answer is not cut, 413 refusals do not open a breaker). `GatewayTestSupport` upstreams drop (`drop=true`) or delay (`slow=true`) by query.
+- Docs: `open-questions.md` (Q-129), `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:** `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 11 unit + 449 IT, coverage met, Checkstyle 0, SpotBugs 0. No contract change.
+
+**State on exit:** committed on `feat/p13-gateway-resilience`, not pushed or merged.
+
 ## S084 — 2026-12-23 — P13-T4 gateway request size limits — Claude
 
 **Documents read:** `PHASE-P13.md` (T4), spec §10.9 and §12.8 (body limits), §19.5 (`FILE_TOO_LARGE`), gateway `GlobalRateLimitFilter`, `GatewayErrorHandler`, `GatewayProperties`, `ErrorResponseRenderer`.

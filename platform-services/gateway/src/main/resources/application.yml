@@ -5,6 +5,15 @@ server:
 spring:
   application:
     name: api-gateway
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        # No time limit: long downloads and the notification stream (SSE) must not be cut (P13-T5, Q-129).
+        disable-time-limiter: true
+      bulkhead:
+        resilience4j:
+          # No per-route concurrency cap (the library default would allow 25 calls at a time).
+          enabled: false
   lifecycle:
     timeout-per-shutdown-phase: 20s
   data:
@@ -122,3 +131,19 @@ spring.cloud.gateway:
       actuator:
         verbose:
           enabled: false
+
+# One circuit breaker per gateway route (P13-T5, Q-129). Only a call the gateway gets no answer to counts as a
+# failure; a refusal by the gateway itself (PlatformException, e.g. 413) does not.
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: ${GATEWAY_BREAKER_WINDOW:20}
+        minimum-number-of-calls: ${GATEWAY_BREAKER_MIN_CALLS:10}
+        failure-rate-threshold: ${GATEWAY_BREAKER_FAILURE_RATE:50}
+        wait-duration-in-open-state: ${GATEWAY_BREAKER_OPEN_FOR:10s}
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        ignore-exceptions:
+          - dev.khmercraft.common.api.error.PlatformException

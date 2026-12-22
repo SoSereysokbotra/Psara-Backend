@@ -1,26 +1,28 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S084 · 2026-12-23 · Agent: Claude · Branch: `feat/p13-gateway-size-limits` (from `main` `b56eec0`); committed, not pushed
+> **Session:** S085 · 2026-12-23 · Agent: Claude · Branch: `feat/p13-gateway-resilience` (from `main` `2838e80`); committed, not pushed
 
 ## 1. Phase state
 
 - **Current phase:** P13 (gateway), started under exception `ISS-023` at the owner's request; the P12 gate (and P5–P11 gates) are still open. BUG-041, BUG-042 and BUG-043 are merged (`40f4c27`, `54283ba`, `26280ea`).
 - **Last completed work:**
   - P13-T1/T2 and the external half of T3, merged as `b56eec0` (main CI green): every service's contract paths behind one off-by-default switch per service (Q-127). See S083.
-  - P13-T4: request body limits, 6 MB (25 MB multipart), `413 FILE_TOO_LARGE` (Q-128). See S084.
+  - P13-T4: request body limits, 6 MB (25 MB multipart), `413 FILE_TOO_LARGE` (Q-128), merged as `2838e80` (main CI green). See S084.
+  - P13-T5: a circuit breaker per route around a `GET`/`HEAD`-only retry (Q-129). See S085.
 - **Next exact action:**
-  1. Owner approval to push `feat/p13-gateway-size-limits` and squash-merge it to `main` (`P13/gateway: refuse request bodies over the size limits (P13-T4)`).
-  2. Then the remaining local P13 tasks: T5 retries for idempotent GETs and a circuit breaker per route (`GatewayConfiguration.gatewayRoutes`), T11 `Deprecation`/`Sunset` headers on legacy routes. T9, T10, T12 and T14 need staging.
+  1. Owner approval to push `feat/p13-gateway-resilience` and squash-merge it to `main` (`P13/gateway: circuit breaker per route and GET-only retries (P13-T5)`).
+  2. Then the remaining local P13 tasks: T11 `Deprecation`/`Sunset` headers on legacy routes, T6 OpenAPI aggregation. T9, T10, T12 and T14 need staging.
   3. Owner decision on ISS-027 (the seller finance endpoint no service serves).
 
 ## 2. Verification status
 
-- `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 11 unit + 444 IT (`RouteMapIT` 341, `RequestSizeIT` 5), coverage met, Checkstyle 0, SpotBugs 0.
+- `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 11 unit + 449 IT (`RouteMapIT` 341, `RequestSizeIT` 5, `ResilienceIT` 5), coverage met, Checkstyle 0, SpotBugs 0.
 - No contract change. Full reactor not run locally (CI runs it).
-- Main CI green on `54283ba` (the three bug fixes) and on `b56eec0` (route table).
+- Main CI green on `54283ba` (the three bug fixes), `b56eec0` (route table) and `2838e80` (size limits).
 
 ## 3. Files touched
 
+- **S085 gateway:** `pom.xml` (reactive Resilience4j breaker), `config/GatewayConfiguration` (`resilient`), `filter/GatewayErrorHandler` (open breaker is 503), `application.yml` (breaker settings); tests `ResilienceIT` (new), `GatewayTestSupport` (`drop=true`, `slow=true`). Docs: Q-129, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
 - **S084 gateway:** `filter/RequestSizeFilter` (new), `filter/GatewayErrorHandler` (a `PlatformException` keeps its code), `config/GatewayProperties` (two limits), `application.yml`; tests `RequestSizeIT` (new), `GatewayTestSupport` (body-reading upstream path). Docs: Q-128, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
 - **S083 gateway main:** `config/RouteTable` (new, reads the table), `config/ServiceRouteProperties` (new, one switch per service), `config/GatewayConfiguration` (routes from the table), `resources/gateway-routes.yml` (new, generated), `resources/application.yml` (16 switches); removed `Auth/Catalog/Store/CartRouteProperties`.
 - **gateway tests:** `config/GatewayRouteTableTest` (new), `RouteMapIT` (new), `GatewayTestSupport` (an upstream per service), `AuthRouteIT`, `WebsiteRoutesEnabledIT` (property names; catalog and store writes follow their switch).
@@ -34,6 +36,7 @@
   - Paths no contract declares stay on legacy, and so does `/.well-known/jwks.json` (it moves with the identity cutover, ADR-0023).
   - When a contract changes, rerun the gateway tests with `GATEWAY_ROUTES_EXPORT=true` to regenerate `gateway-routes.yml`.
 - **Q-128 (body limits):** every non-multipart body gets the 6 MB limit, not only JSON; a body without a length is counted as it streams; the refusal is `413 FILE_TOO_LARGE`.
+- **Q-129 (retries, breakers):** only `GET`/`HEAD` with no answer are retried; a breaker counts only calls with no answer, never a service's own error; no custom fallback bodies; time limiter and bulkhead off.
 - **ISS-027:** `GET /api/sellers/my-stores/{id}/finance` has no service, so it stays on legacy. The owner decides whether payout-service builds it.
 - Q-115 and Q-117…Q-126 are still open.
 
@@ -41,7 +44,7 @@
 
 - The finance endpoint is missing (ISS-027).
 - The media and review services both default to port 8089, so one URI must be set explicitly when both switches are on.
-- P13-T5…T15 are not started.
+- P13-T6…T15 are not started. Breaker state is per gateway instance.
 - Not built: P12-T14 backfill. The G5 Mailpit evidence has not been taken. The support ETL has not been run on the production copy.
 - Still open from earlier phases: Q-83 and the P11 POS ETL.
 - No open defects in `BUGS.md`.
