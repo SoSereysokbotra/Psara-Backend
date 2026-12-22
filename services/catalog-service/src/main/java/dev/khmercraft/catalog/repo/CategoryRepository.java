@@ -10,5 +10,11 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
 
     List<Category> findByVisibleTrueOrderBySortOrderAscNameAsc();
 
+    List<Category> findAllByOrderBySortOrderAscNameAsc();
+
+    List<Category> findByParentId(UUID parentId);
+
     Optional<Category> findBySlug(String slug);
+
+    boolean existsBySlug(String slug);
 }

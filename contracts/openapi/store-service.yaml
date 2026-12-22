@@ -8,6 +8,1351 @@ servers:
 - url: https://api.khmercraft.com
   description: Psara API gateway
 paths:
+  /api/sellers/my-stores/{storeId}/profile:
+    put:
+      tags:
+      - Stores
+      summary: Update the caller's store profile
+      operationId: updateProfile
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileCommand"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/profile:
+    put:
+      tags:
+      - Stores
+      summary: Update the caller's store profile
+      operationId: updateProfile_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileCommand"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/warehouses/my-stores/{storeId}:
+    get:
+      tags:
+      - Warehouses
+      summary: List warehouses of the caller's store
+      operationId: list
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarehouseListResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Warehouses
+      summary: Create a warehouse
+      operationId: create
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarehouseCommand"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarehouseResponse"
+      security:
+      - bearerAuth: []
+  /api/warehouses/my-stores/{storeId}:
+    get:
+      tags:
+      - Warehouses
+      summary: List warehouses of the caller's store
+      operationId: list_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarehouseListResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Warehouses
+      summary: Create a warehouse
+      operationId: create_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarehouseCommand"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarehouseResponse"
+      security:
+      - bearerAuth: []
+  /api/store-collections/my-stores/{storeId}:
+    get:
+      tags:
+      - Store collections
+      summary: List all collections of the caller's store
+      operationId: listOwned
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerCollectionsResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Store collections
+      summary: Create a store collection
+      operationId: create_2
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCollectionRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerCollectionItem"
+      security:
+      - bearerAuth: []
+  /api/v1/store-collections/my-stores/{storeId}:
+    get:
+      tags:
+      - Store collections
+      summary: List all collections of the caller's store
+      operationId: listOwned_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerCollectionsResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Store collections
+      summary: Create a store collection
+      operationId: create_3
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCollectionRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerCollectionItem"
+      security:
+      - bearerAuth: []
+  /api/store-categories/my-stores/{storeId}/{categoryId}/subcategories:
+    post:
+      tags:
+      - Store categories
+      summary: Create a store subcategory
+      operationId: createSubcategory
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubcategoryRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubcategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/store-categories/my-stores/{storeId}/{categoryId}/subcategories:
+    post:
+      tags:
+      - Store categories
+      summary: Create a store subcategory
+      operationId: createSubcategory_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubcategoryRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubcategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/store-categories/my-stores/{storeId}:
+    get:
+      tags:
+      - Store categories
+      summary: Get the full category tree of the caller's store
+      description: "With hidden entries. Errors: 401 INVALID_CREDENTIALS, 404 STORE_NOT_FOUND\
+        \ (unknown, or owned by someone else)."
+      operationId: all
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategories"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/store-categories/my-stores/storeId
+                    code: INVALID_CREDENTIALS
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/store-categories/my-stores/storeId
+                    code: STORE_NOT_FOUND
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Store categories
+      summary: Create a store category
+      operationId: createCategory
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/store-categories/my-stores/{storeId}:
+    get:
+      tags:
+      - Store categories
+      summary: Get the full category tree of the caller's store
+      description: "With hidden entries. Errors: 401 INVALID_CREDENTIALS, 404 STORE_NOT_FOUND\
+        \ (unknown, or owned by someone else)."
+      operationId: all_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategories"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Store categories
+      summary: Create a store category
+      operationId: createCategory_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores:
+    get:
+      tags:
+      - Stores
+      summary: List the caller's stores
+      description: "An empty list for a user without a store. Errors: 401 INVALID_CREDENTIALS."
+      operationId: mine
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OwnerStoreResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-credentials
+                    title: Unauthorized
+                    status: 401
+                    detail: Invalid credentials
+                    instance: /api/v1/sellers/my-stores
+                    code: INVALID_CREDENTIALS
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Stores
+      summary: Create the caller's store
+      operationId: create_4
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStoreCommand"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateStoreResponse"
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores:
+    get:
+      tags:
+      - Stores
+      summary: List the caller's stores
+      description: "An empty list for a user without a store. Errors: 401 INVALID_CREDENTIALS."
+      operationId: mine_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OwnerStoreResponse"
+        "401":
+          description: INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Invalid credentials
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Stores
+      summary: Create the caller's store
+      operationId: create_5
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStoreCommand"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateStoreResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/apply:
+    get:
+      tags:
+      - Seller Applications
+      summary: List seller applications (admin)
+      operationId: queue
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseApplicationResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Seller Applications
+      summary: Submit a seller application
+      operationId: apply
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+      security:
+      - bearerAuth: []
+  /api/sellers/apply:
+    get:
+      tags:
+      - Seller Applications
+      summary: List seller applications (admin)
+      operationId: queue_1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseApplicationResponse"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Seller Applications
+      summary: Submit a seller application
+      operationId: apply_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/warehouses/my-stores/{storeId}/{warehouseId}:
+    delete:
+      tags:
+      - Warehouses
+      summary: Delete a warehouse
+      operationId: delete
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: warehouseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Warehouses
+      summary: Update a warehouse
+      operationId: update
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: warehouseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarehouseCommand"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarehouseResponse"
+      security:
+      - bearerAuth: []
+  /api/warehouses/my-stores/{storeId}/{warehouseId}:
+    delete:
+      tags:
+      - Warehouses
+      summary: Delete a warehouse
+      operationId: delete_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: warehouseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Warehouses
+      summary: Update a warehouse
+      operationId: update_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: warehouseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarehouseCommand"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarehouseResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/store-collections/my-stores/{storeId}/{collectionId}:
+    delete:
+      tags:
+      - Store collections
+      summary: Delete a store collection
+      operationId: delete_2
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Store collections
+      summary: Update a store collection
+      operationId: update_2
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCollectionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerCollectionItem"
+      security:
+      - bearerAuth: []
+  /api/store-collections/my-stores/{storeId}/{collectionId}:
+    delete:
+      tags:
+      - Store collections
+      summary: Delete a store collection
+      operationId: delete_3
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Store collections
+      summary: Update a store collection
+      operationId: update_3
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCollectionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerCollectionItem"
+      security:
+      - bearerAuth: []
+  /api/store-categories/my-stores/{storeId}/{categoryId}/subcategories/{subcategoryId}:
+    delete:
+      tags:
+      - Store categories
+      summary: Delete a store subcategory
+      operationId: deleteSubcategory
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: subcategoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Store categories
+      summary: Update a store subcategory
+      operationId: updateSubcategory
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: subcategoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubcategoryRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubcategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/store-categories/my-stores/{storeId}/{categoryId}/subcategories/{subcategoryId}:
+    delete:
+      tags:
+      - Store categories
+      summary: Delete a store subcategory
+      operationId: deleteSubcategory_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: subcategoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Store categories
+      summary: Update a store subcategory
+      operationId: updateSubcategory_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: subcategoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubcategoryRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubcategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/store-categories/my-stores/{storeId}/{categoryId}/subcategories/reorder:
+    patch:
+      tags:
+      - Store categories
+      summary: Reorder store subcategories
+      operationId: reorderSubcategories
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/store-categories/my-stores/{storeId}/{categoryId}/subcategories/reorder:
+    patch:
+      tags:
+      - Store categories
+      summary: Reorder store subcategories
+      operationId: reorderSubcategories_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/store-categories/my-stores/{storeId}/{categoryId}:
+    delete:
+      tags:
+      - Store categories
+      summary: Delete a store category
+      operationId: deleteCategory
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Store categories
+      summary: Update a store category
+      operationId: updateCategory
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/store-categories/my-stores/{storeId}/{categoryId}:
+    delete:
+      tags:
+      - Store categories
+      summary: Delete a store category
+      operationId: deleteCategory_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResponse"
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Store categories
+      summary: Update a store category
+      operationId: updateCategory_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategoryResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/store-categories/my-stores/{storeId}/reorder:
+    patch:
+      tags:
+      - Store categories
+      summary: Reorder store categories
+      operationId: reorderCategories
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategories"
+      security:
+      - bearerAuth: []
+  /api/store-categories/my-stores/{storeId}/reorder:
+    patch:
+      tags:
+      - Store categories
+      summary: Reorder store categories
+      operationId: reorderCategories_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStoreCategories"
+      security:
+      - bearerAuth: []
+  /api/sellers/apply/{applicationId}:
+    patch:
+      tags:
+      - Seller Applications
+      summary: Review a seller application (admin)
+      operationId: decide
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecisionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/apply/{applicationId}:
+    patch:
+      tags:
+      - Seller Applications
+      summary: Review a seller application (admin)
+      operationId: decide_1
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecisionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+      security:
+      - bearerAuth: []
   /api/v1/store-collections/stores/{idOrSlug}:
     get:
       tags:
@@ -193,106 +1538,6 @@ paths:
                     instance: /api/v1/store-categories/stores/idOrSlug
                     code: STORE_NOT_FOUND
       security: []
-  /api/v1/store-categories/my-stores/{storeId}:
-    get:
-      tags:
-      - Store categories
-      summary: Get the full category tree of the caller's store
-      description: "With hidden entries. Errors: 401 INVALID_CREDENTIALS, 404 STORE_NOT_FOUND\
-        \ (unknown, or owned by someone else)."
-      operationId: all
-      parameters:
-      - name: storeId
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/OwnerStoreCategories"
-        "401":
-          description: INVALID_CREDENTIALS
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemResponse"
-              examples:
-                INVALID_CREDENTIALS:
-                  value:
-                    type: https://khmercraft.com/errors/invalid-credentials
-                    title: Unauthorized
-                    status: 401
-                    detail: Invalid credentials
-                    instance: /api/v1/store-categories/my-stores/storeId
-                    code: INVALID_CREDENTIALS
-        "404":
-          description: STORE_NOT_FOUND
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemResponse"
-              examples:
-                STORE_NOT_FOUND:
-                  value:
-                    type: https://khmercraft.com/errors/store-not-found
-                    title: Not Found
-                    status: 404
-                    detail: Store not found
-                    instance: /api/v1/store-categories/my-stores/storeId
-                    code: STORE_NOT_FOUND
-      security:
-      - bearerAuth: []
-  /api/store-categories/my-stores/{storeId}:
-    get:
-      tags:
-      - Store categories
-      summary: Get the full category tree of the caller's store
-      description: "With hidden entries. Errors: 401 INVALID_CREDENTIALS, 404 STORE_NOT_FOUND\
-        \ (unknown, or owned by someone else)."
-      operationId: all_1
-      parameters:
-      - name: storeId
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/OwnerStoreCategories"
-        "401":
-          description: INVALID_CREDENTIALS
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                INVALID_CREDENTIALS:
-                  value:
-                    error:
-                      code: INVALID_CREDENTIALS
-                      message: Invalid credentials
-        "404":
-          description: STORE_NOT_FOUND
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                STORE_NOT_FOUND:
-                  value:
-                    error:
-                      code: STORE_NOT_FOUND
-                      message: Store not found
-      security:
-      - bearerAuth: []
   /api/v1/sellers/stores:
     get:
       tags:
@@ -508,69 +1753,6 @@ paths:
                       message: Store not found
       security:
       - bearerAuth: []
-  /api/v1/sellers/my-stores:
-    get:
-      tags:
-      - Stores
-      summary: List the caller's stores
-      description: "An empty list for a user without a store. Errors: 401 INVALID_CREDENTIALS."
-      operationId: mine
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/OwnerStoreResponse"
-        "401":
-          description: INVALID_CREDENTIALS
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemResponse"
-              examples:
-                INVALID_CREDENTIALS:
-                  value:
-                    type: https://khmercraft.com/errors/invalid-credentials
-                    title: Unauthorized
-                    status: 401
-                    detail: Invalid credentials
-                    instance: /api/v1/sellers/my-stores
-                    code: INVALID_CREDENTIALS
-      security:
-      - bearerAuth: []
-  /api/sellers/my-stores:
-    get:
-      tags:
-      - Stores
-      summary: List the caller's stores
-      description: "An empty list for a user without a store. Errors: 401 INVALID_CREDENTIALS."
-      operationId: mine_1
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/OwnerStoreResponse"
-        "401":
-          description: INVALID_CREDENTIALS
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                INVALID_CREDENTIALS:
-                  value:
-                    error:
-                      code: INVALID_CREDENTIALS
-                      message: Invalid credentials
-      security:
-      - bearerAuth: []
   /api/v1/sellers:
     get:
       tags:
@@ -636,7 +1818,7 @@ paths:
       - Store collections
       summary: List the visible collections of a store
       description: "Published products only. Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
-      operationId: list
+      operationId: list_2
       parameters:
       - name: idOrSlug
         in: path
@@ -738,7 +1920,7 @@ paths:
       summary: List stores
       description: "Every store that finished onboarding, newest first; isVerified\
         \ is a badge, not a filter. At most 60 a page. Errors: 422 VALIDATION_ERROR."
-      operationId: list_1
+      operationId: list_3
       parameters:
       - name: page
         in: query
@@ -776,6 +1958,424 @@ paths:
       security: []
 components:
   schemas:
+    StoreAppearance:
+      type: object
+      properties:
+        style:
+          type: string
+        font:
+          type: string
+        brandColor:
+          type: string
+        shade:
+          type: integer
+          format: int32
+    UpdateProfileCommand:
+      type: object
+      properties:
+        storeName:
+          type: string
+        storeDescription:
+          type: string
+        appearance:
+          $ref: "#/components/schemas/StoreAppearance"
+        storeTagline:
+          type: string
+        announcement:
+          type: string
+        theme:
+          type: string
+        showContact:
+          type: boolean
+        featuredProductIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        location:
+          type: string
+        phoneNumber:
+          type: string
+        category:
+          type: string
+        logoUrl:
+          type: string
+        bannerUrl:
+          type: string
+        storeAvatarUrl:
+          type: string
+        storeCoverImages:
+          type: array
+          items:
+            type: string
+    OwnerStoreResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        storeName:
+          type: string
+        storeDescription:
+          type: string
+        storeTagline:
+          type: string
+        announcement:
+          type: string
+        theme:
+          type: string
+        appearance:
+          $ref: "#/components/schemas/StoreAppearance"
+        showContact:
+          type: boolean
+        featuredProductIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        location:
+          type: string
+        phoneNumber:
+          type: string
+        logoUrl:
+          type: string
+        bannerUrl:
+          type: string
+        subscriptionPlan:
+          type: string
+        planExpiresAt:
+          type: string
+          format: date-time
+        onboardingStatus:
+          type: string
+        verificationStatus:
+          type: string
+        verifiedAt:
+          type: string
+          format: date-time
+        category:
+          type: string
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int32
+    WarehouseCommand:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        province:
+          type: string
+        district:
+          type: string
+        commune:
+          type: string
+        addressLine:
+          type: string
+        notes:
+          type: string
+        contactName:
+          type: string
+        phoneNumber:
+          type: string
+        openingHours:
+          type: string
+        isDefault:
+          type: boolean
+        isActive:
+          type: boolean
+    WarehouseResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+        province:
+          type: string
+        district:
+          type: string
+        commune:
+          type: string
+        addressLine:
+          type: string
+        notes:
+          type: string
+        contactName:
+          type: string
+        phoneNumber:
+          type: string
+        openingHours:
+          type: string
+        isDefault:
+          type: boolean
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateCollectionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        coverImage:
+          type: string
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        visible:
+          type: boolean
+    OwnerCollectionItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        coverImage:
+          type: string
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        visible:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+    CreateSubcategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+    StoreSubcategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        visible:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+    CreateCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+    OwnerStoreCategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        visible:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+        subcategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreSubcategoryResponse"
+    CreateStoreCommand:
+      type: object
+      properties:
+        storeName:
+          type: string
+        storeDescription:
+          type: string
+        appearance:
+          $ref: "#/components/schemas/StoreAppearance"
+        location:
+          type: string
+        phoneNumber:
+          type: string
+        category:
+          type: string
+        logoUrl:
+          type: string
+        bannerUrl:
+          type: string
+        subscriptionPlan:
+          type: string
+        paymentMethod:
+          type: string
+    CreateStoreResponse:
+      type: object
+      properties:
+        store:
+          $ref: "#/components/schemas/OwnerStoreResponse"
+        roleChanged:
+          type: boolean
+        pendingPlan:
+          type: string
+    ApplyRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phoneNumber:
+          type: string
+        province:
+          type: string
+        primaryCategory:
+          type: string
+    ApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phoneNumber:
+          type: string
+        province:
+          type: string
+        primaryCategory:
+          type: string
+        status:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        reviewedBy:
+          type: string
+          format: uuid
+        reviewedAt:
+          type: string
+          format: date-time
+        rejectionReason:
+          type: string
+        adminNotes:
+          type: string
+    UpdateCollectionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        coverImage:
+          type: string
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        visible:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+    UpdateSubcategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        visible:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+    ReorderRequest:
+      type: object
+      properties:
+        orderedIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    UpdateCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        visible:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+    OwnerStoreCategories:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnerStoreCategoryResponse"
+    DecisionRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+        rejectionReason:
+          type: string
+        adminNotes:
+          type: string
+    WarehouseListResponse:
+      type: object
+      properties:
+        warehouses:
+          type: array
+          items:
+            $ref: "#/components/schemas/WarehouseResponse"
     MoneyResponse:
       type: object
       properties:
@@ -838,6 +2438,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StoreCollectionResponseV1CollectionProductResponse"
+    OwnerCollectionsResponse:
+      type: object
+      properties:
+        collections:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnerCollectionItem"
     PublicStoreCategories:
       type: object
       properties:
@@ -859,54 +2466,6 @@ components:
           type: string
         imageUrl:
           type: string
-        subcategories:
-          type: array
-          items:
-            $ref: "#/components/schemas/StoreSubcategoryResponse"
-    StoreSubcategoryResponse:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        slug:
-          type: string
-        visible:
-          type: boolean
-        sortOrder:
-          type: integer
-          format: int32
-    OwnerStoreCategories:
-      type: object
-      properties:
-        categories:
-          type: array
-          items:
-            $ref: "#/components/schemas/OwnerStoreCategoryResponse"
-    OwnerStoreCategoryResponse:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        storeId:
-          type: string
-          format: uuid
-        name:
-          type: string
-        slug:
-          type: string
-        description:
-          type: string
-        imageUrl:
-          type: string
-        visible:
-          type: boolean
-        sortOrder:
-          type: integer
-          format: int32
         subcategories:
           type: array
           items:
@@ -985,72 +2544,24 @@ components:
           format: date-time
         isPaidPlan:
           type: boolean
-    StoreAppearance:
+    PageResponseApplicationResponse:
       type: object
       properties:
-        style:
-          type: string
-        font:
-          type: string
-        brandColor:
-          type: string
-        shade:
-          type: integer
-          format: int32
-    OwnerStoreResponse:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        slug:
-          type: string
-        storeName:
-          type: string
-        storeDescription:
-          type: string
-        storeTagline:
-          type: string
-        announcement:
-          type: string
-        theme:
-          type: string
-        appearance:
-          $ref: "#/components/schemas/StoreAppearance"
-        showContact:
-          type: boolean
-        featuredProductIds:
+        items:
           type: array
           items:
-            type: string
-            format: uuid
-        location:
-          type: string
-        phoneNumber:
-          type: string
-        logoUrl:
-          type: string
-        bannerUrl:
-          type: string
-        subscriptionPlan:
-          type: string
-        planExpiresAt:
-          type: string
-          format: date-time
-        onboardingStatus:
-          type: string
-        verificationStatus:
-          type: string
-        verifiedAt:
-          type: string
-          format: date-time
-        category:
-          type: string
-        rating:
-          type: number
-        reviewCount:
+            $ref: "#/components/schemas/ApplicationResponse"
+        page:
           type: integer
           format: int32
+        limit:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        hasNext:
+          type: boolean
     SellerListResponse:
       type: object
       properties:
@@ -1167,6 +2678,11 @@ components:
             $ref: "#/components/schemas/PublicStoreResponse"
         pagination:
           $ref: "#/components/schemas/Pagination"
+    DeleteResponse:
+      type: object
+      properties:
+        deleted:
+          type: boolean
     ErrorResponse:
       type: object
       properties:

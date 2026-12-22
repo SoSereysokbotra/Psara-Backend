@@ -27,6 +27,10 @@ public interface ProductRepository
 
     boolean existsBySlug(String slug);
 
+    boolean existsBySlugAndIdNot(String slug, UUID id);
+
+    List<Product> findByStoreId(UUID storeId);
+
     @EntityGraph(attributePaths = "images")
     @Query("select p from Product p where p.id in :ids order by p.id")
     List<Product> findByIdIn(Collection<UUID> ids);

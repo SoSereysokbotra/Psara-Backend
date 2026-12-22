@@ -56,6 +56,46 @@ public class StoreCollection {
     protected StoreCollection() {
     }
 
+    public StoreCollection(
+            UUID id,
+            UUID storeId,
+            String name,
+            String slug,
+            String description,
+            String coverImage,
+            List<UUID> productIds,
+            boolean visible,
+            int sortOrder,
+            Instant now) {
+        this.id = id;
+        this.storeId = storeId;
+        this.name = name;
+        this.slug = slug;
+        this.description = description;
+        this.coverImage = coverImage;
+        this.productIds = productIds == null ? new ArrayList<>() : new ArrayList<>(productIds);
+        this.visible = visible;
+        this.sortOrder = sortOrder;
+        this.createdAt = now;
+    }
+
+    public void update(
+            String name,
+            String description,
+            String coverImage,
+            List<UUID> productIds,
+            boolean visible,
+            int sortOrder) {
+        this.name = name;
+        this.description = description;
+        this.coverImage = coverImage;
+        if (productIds != null) {
+            this.productIds = new ArrayList<>(productIds);
+        }
+        this.visible = visible;
+        this.sortOrder = sortOrder;
+    }
+
     public UUID getId() {
         return id;
     }

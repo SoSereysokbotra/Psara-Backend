@@ -111,11 +111,11 @@ public class Product {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("sortOrder ASC")
     private Set<ProductImage> images = new LinkedHashSet<>();
 
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("sortOrder ASC")
     private Set<ProductVariant> variants = new LinkedHashSet<>();
 
@@ -215,6 +215,18 @@ public class Product {
         return subcategory;
     }
 
+    public UUID getStoreCategoryId() {
+        return storeCategoryId;
+    }
+
+    public UUID getStoreSubcategoryId() {
+        return storeSubcategoryId;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
     public String getLocation() {
         return location;
     }
@@ -264,6 +276,61 @@ public class Product {
         }
         this.stock += quantity;
         this.soldCount = Math.max(0, this.soldCount - quantity);
+    }
+
+    public void setStock(int stock) {
+        if (stock < 0) {
+            throw new IllegalArgumentException("stock must not be negative");
+        }
+        this.stock = stock;
+    }
+
+    public void setStatus(ProductStatus status) {
+        this.status = Objects.requireNonNull(status, "status");
+    }
+
+    public void updateSellerNames(String sellerName, String storeName) {
+        this.sellerName = Objects.requireNonNull(sellerName, "sellerName");
+        this.storeName = storeName;
+    }
+
+    public void updateDetails(
+            String name,
+            String slug,
+            String description,
+            BigDecimal price,
+            BigDecimal compareAtPrice,
+            String category,
+            String subcategory,
+            UUID storeCategoryId,
+            UUID storeSubcategoryId,
+            String location,
+            UUID warehouseId,
+            ProductStatus status) {
+        this.name = name;
+        this.slug = slug;
+        this.description = description;
+        this.price = price;
+        this.compareAtPrice = compareAtPrice;
+        this.category = category;
+        this.subcategory = subcategory;
+        this.storeCategoryId = storeCategoryId;
+        this.storeSubcategoryId = storeSubcategoryId;
+        this.location = location;
+        this.warehouseId = warehouseId;
+        this.status = status;
+    }
+
+    public void replaceImages(List<ProductImage> newImages, String primaryUrl, String primaryThumbUrl) {
+        this.images.clear();
+        this.images.addAll(newImages);
+        this.imageUrl = primaryUrl;
+        this.thumbnailUrl = primaryThumbUrl;
+    }
+
+    public void replaceVariants(List<ProductVariant> newVariants) {
+        this.variants.clear();
+        this.variants.addAll(newVariants);
     }
 
     public UUID getWarehouseId() {

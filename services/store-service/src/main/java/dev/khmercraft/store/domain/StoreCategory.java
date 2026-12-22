@@ -49,6 +49,30 @@ public class StoreCategory {
     protected StoreCategory() {
     }
 
+    public StoreCategory(
+            UUID id, UUID storeId, String name, String slug, String description, String imageUrl, int sortOrder) {
+        this.id = id;
+        this.storeId = storeId;
+        this.name = name;
+        this.slug = slug;
+        this.description = description;
+        this.imageUrl = imageUrl;
+        this.visible = true;
+        this.sortOrder = sortOrder;
+    }
+
+    public void update(String name, String description, String imageUrl, boolean visible, int sortOrder) {
+        this.name = name;
+        this.description = description;
+        this.imageUrl = imageUrl;
+        this.visible = visible;
+        this.sortOrder = sortOrder;
+    }
+
+    public void setSortOrder(int sortOrder) {
+        this.sortOrder = sortOrder;
+    }
+
     public UUID getId() {
         return id;
     }

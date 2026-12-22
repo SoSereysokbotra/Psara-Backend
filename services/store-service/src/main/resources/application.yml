@@ -69,6 +69,8 @@ khmercraft:
   store:
     catalog:
       base-url: ${CATALOG_SERVICE_URI:http://localhost:8084}
+    auth:
+      base-url: ${AUTH_SERVICE_URI:http://localhost:8082}
   platform:
     messaging:
       exchange: kc.events

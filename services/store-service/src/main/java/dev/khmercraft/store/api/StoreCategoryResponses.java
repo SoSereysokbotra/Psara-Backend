@@ -14,7 +14,7 @@ public final class StoreCategoryResponses {
 
     public record StoreSubcategoryResponse(UUID id, String name, String slug, boolean visible, int sortOrder) {
 
-        private static StoreSubcategoryResponse from(StoreSubcategory subcategory) {
+        static StoreSubcategoryResponse from(StoreSubcategory subcategory) {
             return new StoreSubcategoryResponse(subcategory.getId(), subcategory.getName(), subcategory.getSlug(),
                     subcategory.isVisible(), subcategory.getSortOrder());
         }
@@ -28,6 +28,14 @@ public final class StoreCategoryResponses {
     public record OwnerStoreCategoryResponse(
             UUID id, UUID storeId, String name, String slug, String description, String imageUrl, boolean visible,
             int sortOrder, List<StoreSubcategoryResponse> subcategories) {
+
+        static OwnerStoreCategoryResponse from(StoreCategory category) {
+            return new OwnerStoreCategoryResponse(category.getId(), category.getStoreId(),
+                    category.getName(), category.getSlug(), category.getDescription(),
+                    MediaUrl.publicOrNull(category.getImageUrl()), category.isVisible(),
+                    category.getSortOrder(),
+                    category.getSubcategories().stream().map(StoreSubcategoryResponse::from).toList());
+        }
     }
 
     public record PublicStoreCategories(List<PublicStoreCategoryResponse> categories) {

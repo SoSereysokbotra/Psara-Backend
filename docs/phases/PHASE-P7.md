@@ -1,6 +1,6 @@
 # Phase P7 — Store Write Path and Media (`store-service`, `catalog-service` writes, `media-service`)
 
-> **Status:** IN_PROGRESS (S068, 2026-12-21) · **Milestone:** M2 (media) / M4 (writes) · **Gate:** G2 (media) + G4 (writes) · **Depends on:** P3, P2 · **Effort:** ~12 person-weeks
+> **Status:** IN_PROGRESS (S069, 2026-12-22; `media-service`, `catalog-service` writes & `store-service` writes implemented; exit gate awaits live legacy data import/reconciliation) · **Milestone:** M2 (media) / M4 (writes) · **Gate:** G2 (media) + G4 (writes) · **Depends on:** P3, P2 · **Effort:** ~12 person-weeks
 > **Spec:** §5.2, §5.3, §5.14, §19.3 (BR-43…BR-45, BR-57), §20.2 (writes), §20.7, §20.8, §20.16 (media), §21.3, §22.1 (P7), §22.2 (STORE-5…16, MEDIA-1…5)
 > **Services:** `media-service`, `store-service` (writes), `catalog-service` (writes + stock)
 

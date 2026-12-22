@@ -1,5 +1,24 @@
 # Session Log
 
+## S069 — 2026-12-22 — P7 catalog-service & store-service writes — Antigravity
+
+**Work done (`feat/p7-catalog-writes`):**
+- **`catalog-service` (`P7-T5`–`P7-T10`, `P7-T14`, `P7-T15`):**
+  - Added cross-service clients `StoreClient`, `MediaClient` (requiring `READY` status, rejecting `data:` URIs), and fail-closed `OrderClient` (`503 UPSTREAM_UNAVAILABLE` if unreachable).
+  - Implemented `ProductWriteService` & `ProductWriteController` (`GET /api/products/mine`, `POST /api/products`, `PATCH /api/products/{id}`, `DELETE /api/products/{id}` BR-57 archive, `PATCH /api/products/{id}/stock`, plus `/api/v1/...` aliases) with BR-43 server-derived seller fields, BR-45 slug auto-suffixing (`-2`/`-3`), `@Version` optimistic locking, and transactional outbox events (`product.created.v1`, `product.updated.v1`, `product.archived.v1`, `stock.decremented.v1`, `stock.restored.v1`).
+  - Implemented `AdminCatalogService`, `AdminProductController`, and `AdminCategoryController` (product moderation, category CRUD with immutable slug and cascade deactivation).
+  - Added `StoreUpdatedConsumer` (`store.updated.v1`) and `MediaReadyConsumer` (`media.ready.v1`).
+  - Added `CatalogWriteIT` and `AdminCatalogIT`; exported `contracts/openapi/catalog-service.yaml`.
+- **`store-service` (`P7-T11`–`P7-T13`):**
+  - Added `SellerApplication` and `Warehouse` entities + repositories, and mutation methods on `Store`, `StoreCategory`, `StoreSubcategory`, and `StoreCollection`.
+  - Implemented `StoreWriteService`/`StoreWriteController` (`POST /api/sellers/my-stores` persisting `STARTER`, echoing `pendingPlan`, calling `AuthClient` for role flip + cookie reissue when onboarding includes plan/paymentMethod; `PUT /api/sellers/my-stores/{storeId}/profile` rejecting empty body `422`), `SellerApplicationService`/`SellerApplicationController`, `StoreCategoryWriteService`/`StoreCategoryWriteController`, `StoreCollectionWriteService`/`StoreCollectionWriteController`, and `WarehouseService`/`WarehouseController` (atomic single-default warehouse rule).
+  - Added `ErrorCode` entries (`APPLICATION_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `WAREHOUSE_NOT_FOUND`, `ALREADY_APPLIED`) and updated `ErrorEnvelopeTest`.
+  - Added `StoreWriteIT`, exported `contracts/openapi/store-service.yaml`, and updated `contracts/asyncapi/khmercraft-events.yaml`.
+
+**Verification:**
+- `.\mvnw.cmd -pl services/catalog-service -am clean verify` — exit 0, BUILD SUCCESS (52 unit + 172 ITs, JaCoCo, Checkstyle 0, SpotBugs 0).
+- `.\mvnw.cmd -pl services/store-service -am verify` — exit 0, BUILD SUCCESS (57 ITs + unit tests, JaCoCo, Checkstyle 0, SpotBugs 0).
+
 ## S068 — 2026-12-21 — P5 merge & P6 payment-service — Antigravity
 
 **Work done:**

@@ -52,6 +52,18 @@ public class StoreConfiguration {
     }
 
     @Bean
+    RestClient authRestClient(
+            RestClient.Builder builder,
+            @Value("${khmercraft.store.auth.base-url:http://localhost:8082}") String baseUrl) {
+        JdkClientHttpRequestFactory requests = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(INTERNAL_CALL_TIMEOUT)
+                .build());
+        requests.setReadTimeout(INTERNAL_CALL_TIMEOUT);
+        return builder.baseUrl(baseUrl).requestFactory(requests).build();
+    }
+
+    @Bean
     OpenAPI storeOpenApi() {
         return new OpenAPI()
                 .components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()

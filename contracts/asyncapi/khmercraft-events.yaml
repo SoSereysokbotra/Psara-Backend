@@ -57,6 +57,22 @@ channels:
         $ref: '#/components/messages/subscription.paid.v1'
       media.ready.v1:
         $ref: '#/components/messages/media.ready.v1'
+      product.created.v1:
+        $ref: '#/components/messages/product.created.v1'
+      product.updated.v1:
+        $ref: '#/components/messages/product.updated.v1'
+      product.archived.v1:
+        $ref: '#/components/messages/product.archived.v1'
+      stock.decremented.v1:
+        $ref: '#/components/messages/stock.decremented.v1'
+      stock.restored.v1:
+        $ref: '#/components/messages/stock.restored.v1'
+      store.updated.v1:
+        $ref: '#/components/messages/store.updated.v1'
+      store.approved.v1:
+        $ref: '#/components/messages/store.approved.v1'
+      store.rejected.v1:
+        $ref: '#/components/messages/store.rejected.v1'
     bindings:
       amqp:
         is: routingKey
@@ -93,6 +109,17 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/email.requested.v1'
+  catalogServiceSends:
+    action: send
+    x-service: catalog-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/product.created.v1'
+      - $ref: '#/channels/events/messages/product.updated.v1'
+      - $ref: '#/channels/events/messages/product.archived.v1'
+      - $ref: '#/channels/events/messages/stock.decremented.v1'
+      - $ref: '#/channels/events/messages/stock.restored.v1'
   catalogServiceReceives:
     action: receive
     x-service: catalog-service
@@ -100,6 +127,8 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/review.aggregate.updated.v1'
+      - $ref: '#/channels/events/messages/store.updated.v1'
+      - $ref: '#/channels/events/messages/media.ready.v1'
   storeServiceReceives:
     action: receive
     x-service: store-service
@@ -121,6 +150,9 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/store.created.v1'
+      - $ref: '#/channels/events/messages/store.updated.v1'
+      - $ref: '#/channels/events/messages/store.approved.v1'
+      - $ref: '#/channels/events/messages/store.rejected.v1'
   orderServiceSends:
     action: send
     x-service: order-service
@@ -742,6 +774,208 @@ components:
                 thumb: https://cdn.khmercraft.com/media/01937b3c-7d2e-7c3a-9a1f-000000000030/thumb.png
                 card: https://cdn.khmercraft.com/media/01937b3c-7d2e-7c3a-9a1f-000000000030/card.png
                 full: https://cdn.khmercraft.com/media/01937b3c-7d2e-7c3a-9a1f-000000000030/full.png
+    product.created.v1:
+      name: product.created.v1
+      title: A product was created
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: product.created.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ProductEventData'
+      examples:
+        - name: productCreated
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f90
+            type: product.created.v1
+            source: catalog-service
+            subject: product/01937b3c-7d2e-7c3a-9a1f-000000000040
+            time: '2026-12-01T04:00:00Z'
+            version: 1
+            data:
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000040
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              sellerUserId: 01937b3c-7d2e-7c3a-9a1f-000000000011
+              name: Silk Krama
+              slug: silk-krama
+              price: 18.50
+              category: Weaving
+              status: ACTIVE
+              stock: 10
+    product.archived.v1:
+      name: product.archived.v1
+      title: A product was archived
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: product.archived.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ProductEventData'
+      examples:
+        - name: productArchived
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f92
+            type: product.archived.v1
+            source: catalog-service
+            subject: product/01937b3c-7d2e-7c3a-9a1f-000000000040
+            time: '2026-12-01T04:10:00Z'
+            version: 1
+            data:
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000040
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              sellerUserId: 01937b3c-7d2e-7c3a-9a1f-000000000011
+              name: Silk Krama
+              slug: silk-krama
+              price: 20.00
+              category: Weaving
+              status: ARCHIVED
+              stock: 10
+    stock.decremented.v1:
+      name: stock.decremented.v1
+      title: Product stock decreased
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: stock.decremented.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/StockChangedData'
+      examples:
+        - name: stockDecremented
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f93
+            type: stock.decremented.v1
+            source: catalog-service
+            subject: product/01937b3c-7d2e-7c3a-9a1f-000000000040
+            time: '2026-12-01T04:15:00Z'
+            version: 1
+            data:
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000040
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              previousStock: 10
+              newStock: 4
+              delta: 6
+    stock.restored.v1:
+      name: stock.restored.v1
+      title: Product stock increased
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: stock.restored.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/StockChangedData'
+      examples:
+        - name: stockRestored
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f94
+            type: stock.restored.v1
+            source: catalog-service
+            subject: product/01937b3c-7d2e-7c3a-9a1f-000000000040
+            time: '2026-12-01T04:20:00Z'
+            version: 1
+            data:
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000040
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              previousStock: 4
+              newStock: 8
+              delta: 4
+    store.updated.v1:
+      name: store.updated.v1
+      title: A store was updated
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: store.updated.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/StoreEventData'
+      examples:
+        - name: storeUpdated
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f96
+            type: store.updated.v1
+            source: store-service
+            subject: store/01937b3c-7d2e-7c3a-9a1f-000000000001
+            time: '2026-12-01T04:30:00Z'
+            version: 1
+            data:
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000001
+              ownerUserId: 01937b3c-7d2e-7c3a-9a1f-000000000011
+              storeName: Angkor Silk Atelier
+              slug: angkor-silk-studio
+              subscriptionPlan: STARTER
+              verificationStatus: VERIFIED
+    store.approved.v1:
+      name: store.approved.v1
+      title: A seller application was approved
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: store.approved.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ApplicationDecisionData'
+      examples:
+        - name: storeApproved
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f97
+            type: store.approved.v1
+            source: store-service
+            subject: seller-application/01937b3c-7d2e-7c3a-9a1f-000000000050
+            time: '2026-12-01T04:35:00Z'
+            version: 1
+            data:
+              applicationId: 01937b3c-7d2e-7c3a-9a1f-000000000050
+              userId: 01937b3c-7d2e-7c3a-9a1f-000000000011
+              decision: APPROVED
+    store.rejected.v1:
+      name: store.rejected.v1
+      title: A seller application was rejected
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: store.rejected.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ApplicationDecisionData'
+      examples:
+        - name: storeRejected
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f98
+            type: store.rejected.v1
+            source: store-service
+            subject: seller-application/01937b3c-7d2e-7c3a-9a1f-000000000050
+            time: '2026-12-01T04:40:00Z'
+            version: 1
+            data:
+              applicationId: 01937b3c-7d2e-7c3a-9a1f-000000000050
+              userId: 01937b3c-7d2e-7c3a-9a1f-000000000011
+              decision: REJECTED
+              rejectionReason: Incomplete phone number
 
   schemas:
     EventEnvelope:
@@ -1119,19 +1353,76 @@ components:
           format: date-time
         amount:
           type: number
-    MediaReadyData:
+    ProductEventData:
       type: object
-      required: [mediaId, ownerId, url, variants]
+      required: [productId, storeId, sellerUserId, name, slug, price, category, status, stock]
       properties:
-        mediaId:
+        productId:
           type: string
           format: uuid
-        ownerId:
+        storeId:
           type: string
           format: uuid
-        url:
+        sellerUserId:
           type: string
-        variants:
-          type: object
-          additionalProperties:
-            type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        price:
+          type: number
+        category:
+          type: string
+        status:
+          type: string
+        stock:
+          type: integer
+    StockChangedData:
+      type: object
+      required: [productId, storeId, previousStock, newStock, delta]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        previousStock:
+          type: integer
+        newStock:
+          type: integer
+        delta:
+          type: integer
+    StoreEventData:
+      type: object
+      required: [storeId, ownerUserId, storeName, slug, subscriptionPlan, verificationStatus]
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        ownerUserId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        slug:
+          type: string
+        subscriptionPlan:
+          type: string
+        verificationStatus:
+          type: string
+    ApplicationDecisionData:
+      type: object
+      required: [applicationId, userId, decision]
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+        rejectionReason:
+          type: string

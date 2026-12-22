@@ -2,11 +2,13 @@ openapi: 3.1.0
 info:
   title: Psara Catalog Service
   description: |
-    Public product and category reads (spec §20.2). Legacy paths answer the legacy JSON with numeric money and the `{error:{code,message,details?}}` envelope; `/api/v1` answers string money with a currency and RFC 9457 problem+json with the same `code` (ADR-0019).
+    Catalog reads and writes (spec §20.2, §20.16). Legacy paths answer the legacy JSON with numeric money and the `{error:{code,message,details?}}` envelope; `/api/v1` answers string money with a currency and RFC 9457 problem+json with the same `code` (ADR-0019).
   version: 1.0.0
 servers:
 - url: https://api.khmercraft.com
   description: Psara API gateway
+security:
+- bearerAuth: []
 paths:
   /api/v1/products:
     get:
@@ -120,20 +122,37 @@ paths:
                     instance: /api/v1/products
                     code: VALIDATION_ERROR
       security: []
-  /api/v1/products/{idOrSlug}:
-    get:
+    post:
       tags:
       - Products
-      summary: Get a product by id or slug
-      description: "The product with its photos, variants and related products. Errors:\
-        \ 404 PRODUCT_NOT_FOUND (unknown or not published)."
-      operationId: detailV1
+      summary: Create a product
+      operationId: createV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommand"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ProductDetailResponse"
+  /api/v1/admin/products/{id}/unpublish:
+    post:
+      tags:
+      - Admin Products
+      summary: Unpublish a product (admin)
+      operationId: unpublishV1
       parameters:
-      - name: idOrSlug
+      - name: id
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       responses:
         "200":
           description: OK
@@ -141,130 +160,68 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/V1ProductDetailResponse"
-        "404":
-          description: PRODUCT_NOT_FOUND
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemResponse"
-              examples:
-                PRODUCT_NOT_FOUND:
-                  value:
-                    type: https://khmercraft.com/errors/product-not-found
-                    title: Not Found
-                    status: 404
-                    detail: Product not found
-                    instance: /api/v1/products/idOrSlug
-                    code: PRODUCT_NOT_FOUND
-      security: []
-  /api/v1/products/{idOrSlug}/image:
+  /api/v1/admin/categories:
     get:
       tags:
-      - Products
-      summary: Redirect to the card photo of a product
-      description: "Errors: 404 PRODUCT_NOT_FOUND, 404 IMAGE_NOT_FOUND (the product\
-        \ has no photo)."
-      operationId: image
-      parameters:
-      - name: idOrSlug
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        "302":
-          description: Redirect to the image on the CDN
-        "404":
-          description: "PRODUCT_NOT_FOUND, IMAGE_NOT_FOUND"
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemResponse"
-              examples:
-                PRODUCT_NOT_FOUND:
-                  value:
-                    type: https://khmercraft.com/errors/product-not-found
-                    title: Not Found
-                    status: 404
-                    detail: Product not found
-                    instance: /api/v1/products/idOrSlug/image
-                    code: PRODUCT_NOT_FOUND
-                IMAGE_NOT_FOUND:
-                  value:
-                    type: https://khmercraft.com/errors/image-not-found
-                    title: Not Found
-                    status: 404
-                    detail: Image not found
-                    instance: /api/v1/products/idOrSlug/image
-                    code: IMAGE_NOT_FOUND
-      security: []
-  /api/products/{idOrSlug}/image:
-    get:
-      tags:
-      - Products
-      summary: Redirect to the card photo of a product
-      description: "Errors: 404 PRODUCT_NOT_FOUND, 404 IMAGE_NOT_FOUND (the product\
-        \ has no photo)."
-      operationId: image_1
-      parameters:
-      - name: idOrSlug
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        "302":
-          description: Redirect to the image on the CDN
-        "404":
-          description: "PRODUCT_NOT_FOUND, IMAGE_NOT_FOUND"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                PRODUCT_NOT_FOUND:
-                  value:
-                    error:
-                      code: PRODUCT_NOT_FOUND
-                      message: Product not found
-                IMAGE_NOT_FOUND:
-                  value:
-                    error:
-                      code: IMAGE_NOT_FOUND
-                      message: Image not found
-      security: []
-  /api/categories:
-    get:
-      tags:
-      - Categories
-      summary: Get the category tree
-      description: "Two levels, with the number of published products; empty categories\
-        \ are left out."
-      operationId: categories
+      - Admin Categories
+      summary: List all categories including hidden (admin)
+      operationId: list
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CategoryListResponse"
-      security: []
-  /api/v1/categories:
+                $ref: "#/components/schemas/AdminCategoryListResponse"
+    post:
+      tags:
+      - Admin Categories
+      summary: Create a category (admin)
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCategoryItem"
+  /api/admin/categories:
     get:
       tags:
-      - Categories
-      summary: Get the category tree
-      description: "Two levels, with the number of published products; empty categories\
-        \ are left out."
-      operationId: categories_1
+      - Admin Categories
+      summary: List all categories including hidden (admin)
+      operationId: list_1
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CategoryListResponse"
-      security: []
+                $ref: "#/components/schemas/AdminCategoryListResponse"
+    post:
+      tags:
+      - Admin Categories
+      summary: Create a category (admin)
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCategoryItem"
   /api/products:
     get:
       tags:
@@ -272,7 +229,7 @@ paths:
       summary: "List, search and filter products"
       description: "A page of product summaries. Errors: 400 INVALID_SORT_FIELD (sort\
         \ outside newest, price-low, price-high, rating, popular), 422 VALIDATION_ERROR."
-      operationId: list
+      operationId: list_2
       parameters:
       - name: search
         in: query
@@ -371,6 +328,293 @@ paths:
                       code: VALIDATION_ERROR
                       message: Validation error
       security: []
+    post:
+      tags:
+      - Products
+      summary: Create a product
+      operationId: create_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommand"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+  /api/admin/products/{id}/unpublish:
+    post:
+      tags:
+      - Admin Products
+      summary: Unpublish a product (admin)
+      operationId: unpublish
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+  /api/v1/products/{id}/stock:
+    patch:
+      tags:
+      - Products
+      summary: Update product stock
+      operationId: updateStockV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ProductDetailResponse"
+  /api/v1/products/{idOrSlug}:
+    get:
+      tags:
+      - Products
+      summary: Get a product by id or slug
+      description: "The product with its photos, variants and related products. Errors:\
+        \ 404 PRODUCT_NOT_FOUND (unknown or not published)."
+      operationId: detailV1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ProductDetailResponse"
+        "404":
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/product-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Product not found
+                    instance: /api/v1/products/idOrSlug
+                    code: PRODUCT_NOT_FOUND
+      security: []
+    delete:
+      tags:
+      - Products
+      summary: "Archive a product (soft delete, BR-57)"
+      operationId: archive
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchiveResponse"
+    patch:
+      tags:
+      - Products
+      summary: Update a product
+      operationId: updateV1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCommand"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ProductDetailResponse"
+  /api/v1/admin/products/{id}/status:
+    patch:
+      tags:
+      - Admin Products
+      summary: Set product status (admin)
+      operationId: updateStatusV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1ProductDetailResponse"
+  /api/admin/categories/{id}:
+    delete:
+      tags:
+      - Admin Categories
+      summary: Deactivate a category and its subcategories (admin)
+      operationId: deactivate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeactivateResponse"
+    patch:
+      tags:
+      - Admin Categories
+      summary: Update a category (admin; slug is immutable)
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCategoryItem"
+  /api/v1/admin/categories/{id}:
+    delete:
+      tags:
+      - Admin Categories
+      summary: Deactivate a category and its subcategories (admin)
+      operationId: deactivate_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeactivateResponse"
+    patch:
+      tags:
+      - Admin Categories
+      summary: Update a category (admin; slug is immutable)
+      operationId: update_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCategoryItem"
+  /api/products/{id}/stock:
+    patch:
+      tags:
+      - Products
+      summary: Update product stock
+      operationId: updateStock
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
   /api/products/{idOrSlug}:
     get:
       tags:
@@ -405,8 +649,413 @@ paths:
                       code: PRODUCT_NOT_FOUND
                       message: Product not found
       security: []
+    delete:
+      tags:
+      - Products
+      summary: "Archive a product (soft delete, BR-57)"
+      operationId: archive_1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchiveResponse"
+    patch:
+      tags:
+      - Products
+      summary: Update a product
+      operationId: update_2
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCommand"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+  /api/admin/products/{id}/status:
+    patch:
+      tags:
+      - Admin Products
+      summary: Set product status (admin)
+      operationId: updateStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+  /api/v1/products/{idOrSlug}/image:
+    get:
+      tags:
+      - Products
+      summary: Redirect to the card photo of a product
+      description: "Errors: 404 PRODUCT_NOT_FOUND, 404 IMAGE_NOT_FOUND (the product\
+        \ has no photo)."
+      operationId: image
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect to the image on the CDN
+        "404":
+          description: "PRODUCT_NOT_FOUND, IMAGE_NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/product-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Product not found
+                    instance: /api/v1/products/idOrSlug/image
+                    code: PRODUCT_NOT_FOUND
+                IMAGE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/image-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Image not found
+                    instance: /api/v1/products/idOrSlug/image
+                    code: IMAGE_NOT_FOUND
+      security: []
+  /api/products/{idOrSlug}/image:
+    get:
+      tags:
+      - Products
+      summary: Redirect to the card photo of a product
+      description: "Errors: 404 PRODUCT_NOT_FOUND, 404 IMAGE_NOT_FOUND (the product\
+        \ has no photo)."
+      operationId: image_1
+      parameters:
+      - name: idOrSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Redirect to the image on the CDN
+        "404":
+          description: "PRODUCT_NOT_FOUND, IMAGE_NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PRODUCT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PRODUCT_NOT_FOUND
+                      message: Product not found
+                IMAGE_NOT_FOUND:
+                  value:
+                    error:
+                      code: IMAGE_NOT_FOUND
+                      message: Image not found
+      security: []
+  /api/v1/products/mine:
+    get:
+      tags:
+      - Products
+      summary: List caller's products (seller-scoped)
+      operationId: mineV1
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 12
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseV1ProductResponse"
+  /api/categories:
+    get:
+      tags:
+      - Categories
+      summary: Get the category tree
+      description: "Two levels, with the number of published products; empty categories\
+        \ are left out."
+      operationId: categories
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryListResponse"
+      security: []
+  /api/v1/categories:
+    get:
+      tags:
+      - Categories
+      summary: Get the category tree
+      description: "Two levels, with the number of published products; empty categories\
+        \ are left out."
+      operationId: categories_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryListResponse"
+      security: []
+  /api/v1/admin/products:
+    get:
+      tags:
+      - Admin Products
+      summary: List all products for admin moderation
+      operationId: listV1_1
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 12
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseV1ProductResponse"
+  /api/products/mine:
+    get:
+      tags:
+      - Products
+      summary: List caller's products (seller-scoped)
+      operationId: mine
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 12
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MineListResponse"
+  /api/admin/products:
+    get:
+      tags:
+      - Admin Products
+      summary: List all products for admin moderation
+      operationId: list_3
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 12
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductListResponse"
 components:
   schemas:
+    CreateCommand:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        compareAtPrice:
+          type: number
+        category:
+          type: string
+        subcategory:
+          type: string
+        storeCategoryId:
+          type: string
+          format: uuid
+        storeSubcategoryId:
+          type: string
+          format: uuid
+        location:
+          type: string
+        image:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/VariantInput"
+        stock:
+          type: integer
+          format: int32
+        warehouseId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        status:
+          type: string
+    VariantInput:
+      type: object
+      properties:
+        label:
+          type: string
+        image:
+          type: string
     MoneyResponse:
       type: object
       properties:
@@ -414,55 +1063,6 @@ components:
           type: string
         currency:
           type: string
-    PageResponseV1ProductResponse:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/V1ProductResponse"
-        page:
-          type: integer
-          format: int32
-        limit:
-          type: integer
-          format: int32
-        total:
-          type: integer
-          format: int64
-        hasNext:
-          type: boolean
-    V1ProductResponse:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        slug:
-          type: string
-        category:
-          type: string
-        subcategory:
-          type: string
-        price:
-          $ref: "#/components/schemas/MoneyResponse"
-        image:
-          type: string
-        hasImage:
-          type: boolean
-        rating:
-          type: number
-        reviewCount:
-          type: integer
-          format: int32
-        stock:
-          type: integer
-          format: int32
-        soldCount:
-          type: integer
-          format: int32
     V1ProductDetailResponse:
       type: object
       properties:
@@ -530,6 +1130,37 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/V1ProductResponse"
+    V1ProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        subcategory:
+          type: string
+        price:
+          $ref: "#/components/schemas/MoneyResponse"
+        image:
+          type: string
+        hasImage:
+          type: boolean
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+          format: int32
+        stock:
+          type: integer
+          format: int32
+        soldCount:
+          type: integer
+          format: int32
     V1ProductVariantResponse:
       type: object
       properties:
@@ -537,85 +1168,106 @@ components:
           type: string
         imageUrl:
           type: string
-    CategoryListResponse:
+    CreateCategoryRequest:
       type: object
       properties:
-        categories:
-          type: array
-          items:
-            $ref: "#/components/schemas/CategoryResponse"
-        total:
+        name:
+          type: string
+        slug:
+          type: string
+        parentId:
+          type: string
+          format: uuid
+        sortOrder:
           type: integer
           format: int32
-    CategoryResponse:
+        visible:
+          type: boolean
+    AdminCategoryItem:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
+        parentId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        sortOrder:
+          type: integer
+          format: int32
+        visible:
+          type: boolean
+    ProductDetailResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         slug:
           type: string
-        productCount:
-          type: integer
-          format: int64
-        subcategories:
-          type: array
-          items:
-            $ref: "#/components/schemas/SubcategoryResponse"
-    SubcategoryResponse:
-      type: object
-      properties:
-        name:
+        description:
           type: string
-        slug:
-          type: string
-        productCount:
-          type: integer
-          format: int64
-    AppliedFilters:
-      type: object
-      properties:
-        search:
-          type: string
+        price:
+          type: number
+        compareAtPrice:
+          type: number
         category:
           type: string
         subcategory:
           type: string
-        storeId:
+        sellerId:
           type: string
           format: uuid
+        sellerName:
+          type: string
+        storeName:
+          type: string
         location:
           type: string
-        collection:
+        image:
           type: string
-        priceMin:
+        images:
+          type: array
+          items:
+            type: string
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariantResponse"
+        rating:
           type: number
-        priceMax:
-          type: number
-        sort:
+        reviewCount:
+          type: integer
+          format: int32
+        stock:
+          type: integer
+          format: int32
+        warehouseId:
           type: string
+          format: uuid
+        soldCount:
+          type: integer
+          format: int32
         status:
           type: string
-    ProductListResponse:
-      type: object
-      properties:
-        products:
+        hasImage:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        related:
           type: array
           items:
             $ref: "#/components/schemas/ProductResponse"
-        total:
-          type: integer
-          format: int64
-        page:
-          type: integer
-          format: int32
-        limit:
-          type: integer
-          format: int32
-        totalPages:
-          type: integer
-          format: int32
-        appliedFilters:
-          $ref: "#/components/schemas/AppliedFilters"
     ProductResponse:
       type: object
       properties:
@@ -688,12 +1340,15 @@ components:
           type: string
         imageUrl:
           type: string
-    ProductDetailResponse:
+    StockRequest:
       type: object
       properties:
-        id:
-          type: string
-          format: uuid
+        stock:
+          type: integer
+          format: int32
+    UpdateCommand:
+      type: object
+      properties:
         name:
           type: string
         slug:
@@ -708,13 +1363,12 @@ components:
           type: string
         subcategory:
           type: string
-        sellerId:
+        storeCategoryId:
           type: string
           format: uuid
-        sellerName:
+        storeSubcategoryId:
           type: string
-        storeName:
-          type: string
+          format: uuid
         location:
           type: string
         image:
@@ -726,35 +1380,187 @@ components:
         variants:
           type: array
           items:
-            $ref: "#/components/schemas/ProductVariantResponse"
-        rating:
-          type: number
-        reviewCount:
-          type: integer
-          format: int32
+            $ref: "#/components/schemas/VariantInput"
         stock:
           type: integer
           format: int32
         warehouseId:
           type: string
           format: uuid
-        soldCount:
-          type: integer
-          format: int32
         status:
           type: string
-        hasImage:
+    StatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+    UpdateCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        sortOrder:
+          type: integer
+          format: int32
+        visible:
           type: boolean
-        createdAt:
+    PageResponseV1ProductResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1ProductResponse"
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        hasNext:
+          type: boolean
+    CategoryListResponse:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryResponse"
+        total:
+          type: integer
+          format: int32
+    CategoryResponse:
+      type: object
+      properties:
+        name:
           type: string
-          format: date-time
-        updatedAt:
+        slug:
           type: string
-          format: date-time
-        related:
+        productCount:
+          type: integer
+          format: int64
+        subcategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubcategoryResponse"
+    SubcategoryResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        productCount:
+          type: integer
+          format: int64
+    AdminCategoryListResponse:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCategoryItem"
+        total:
+          type: integer
+          format: int32
+    AppliedFilters:
+      type: object
+      properties:
+        search:
+          type: string
+        category:
+          type: string
+        subcategory:
+          type: string
+        storeId:
+          type: string
+          format: uuid
+        location:
+          type: string
+        collection:
+          type: string
+        priceMin:
+          type: number
+        priceMax:
+          type: number
+        sort:
+          type: string
+        status:
+          type: string
+    ProductListResponse:
+      type: object
+      properties:
+        products:
           type: array
           items:
             $ref: "#/components/schemas/ProductResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        appliedFilters:
+          $ref: "#/components/schemas/AppliedFilters"
+    MineListResponse:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    AdminProductListResponse:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    ArchiveResponse:
+      type: object
+      properties:
+        archived:
+          type: boolean
+    DeactivateResponse:
+      type: object
+      properties:
+        deactivated:
+          type: boolean
     ErrorResponse:
       type: object
       properties:
@@ -798,3 +1604,10 @@ components:
       - detail
       - instance
       - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

@@ -23,4 +23,12 @@ public interface StoreCollectionRepository extends JpaRepository<StoreCollection
 
     @EntityGraph(attributePaths = "productIds")
     Optional<StoreCollection> findByStoreIdAndSlugAndVisibleTrue(UUID storeId, String slug);
+
+    @EntityGraph(attributePaths = "productIds")
+    List<StoreCollection> findByStoreIdOrderBySortOrderAscCreatedAtDescIdAsc(UUID storeId);
+
+    @EntityGraph(attributePaths = "productIds")
+    Optional<StoreCollection> findByIdAndStoreId(UUID id, UUID storeId);
+
+    boolean existsByStoreIdAndSlug(UUID storeId, String slug);
 }

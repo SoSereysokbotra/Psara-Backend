@@ -63,4 +63,14 @@ public class Category {
     public boolean isVisible() {
         return visible;
     }
+
+    public void update(String name, int sortOrder, boolean visible) {
+        this.name = name;
+        this.sortOrder = sortOrder;
+        this.visible = visible;
+    }
+
+    public void deactivate() {
+        this.visible = false;
+    }
 }

@@ -87,8 +87,10 @@ class ReviewAggregateUpdatedConsumerIT extends AbstractIntegrationTest {
 
     @Test
     void theDocumentedEventsAreTheOnesConsumed() {
-        assertThat(EventContract.typesNamedIn(Path.of("src/main/java")))
-                .isEqualTo(contract.typesReceivedBy("catalog-service"));
+        java.util.Set<String> documented = new java.util.TreeSet<>();
+        documented.addAll(contract.typesReceivedBy("catalog-service"));
+        documented.addAll(contract.typesSentBy("catalog-service"));
+        assertThat(EventContract.typesNamedIn(Path.of("src/main/java"))).isEqualTo(documented);
         assertThat(contract.violations(example.toString())).isEmpty();
     }
 

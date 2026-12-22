@@ -68,6 +68,9 @@ public class Store {
     @Column(name = "plan_expires_at")
     private Instant planExpiresAt;
 
+    @Column(name = "payment_method", length = 20)
+    private String paymentMethod;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "onboarding_status", nullable = false, length = 20)
     private OnboardingStatus onboardingStatus = OnboardingStatus.COMPLETED;
@@ -124,6 +127,58 @@ public class Store {
     public void verify(Instant at) {
         verificationStatus = StoreVerificationStatus.VERIFIED;
         verifiedAt = at;
+    }
+
+    public void configureInitialDetails(
+            StoreAppearance appearance,
+            String location,
+            String phoneNumber,
+            String avatarUrl,
+            List<String> coverUrls,
+            String paymentMethod) {
+        this.appearance = appearance;
+        this.location = location;
+        this.phoneNumber = phoneNumber;
+        this.avatarUrl = avatarUrl;
+        this.coverUrls = coverUrls == null ? List.of() : List.copyOf(coverUrls);
+        this.paymentMethod = paymentMethod;
+        this.subscriptionPlan = SubscriptionPlan.STARTER;
+        this.onboardingStatus = OnboardingStatus.COMPLETED;
+    }
+
+    public void updateProfile(
+            String storeName,
+            String description,
+            StoreAppearance appearance,
+            String tagline,
+            String announcement,
+            StoreTheme theme,
+            boolean showContact,
+            List<UUID> featuredProductIds,
+            String location,
+            String phoneNumber,
+            String category,
+            String avatarUrl,
+            List<String> coverUrls,
+            Instant now) {
+        this.storeName = storeName;
+        this.description = description;
+        this.appearance = appearance;
+        this.tagline = tagline;
+        this.announcement = announcement;
+        this.theme = theme;
+        this.showContact = showContact;
+        this.featuredProductIds = featuredProductIds == null ? List.of() : List.copyOf(featuredProductIds);
+        this.location = location;
+        this.phoneNumber = phoneNumber;
+        this.category = category;
+        this.avatarUrl = avatarUrl;
+        this.coverUrls = coverUrls == null ? List.of() : List.copyOf(coverUrls);
+        this.updatedAt = now;
+    }
+
+    public List<String> getCoverUrls() {
+        return List.copyOf(coverUrls);
     }
 
     public boolean isVerified() {
