@@ -88,6 +88,8 @@ MinIO is local/dev only; production uses S3-compatible object storage behind a C
 
 **Request body limits (P13-T4, Q-128).** `GATEWAY_MAX_BODY_SIZE` (default `6MB`) caps every non-multipart body and `GATEWAY_MAX_MULTIPART_BODY_SIZE` (default `25MB`) caps `multipart/*` bodies. A larger body is refused with `413 FILE_TOO_LARGE` before or while it streams; nothing past the limit reaches a service.
 
+**Aggregated API docs (P13-T6, Q-131).** Non-production only. `GATEWAY_API_DOCS_ENABLED=true` makes the gateway serve every service's committed contract at `/v3/api-docs/<service>` and the list at `/v3/api-docs/swagger-config` (point a Swagger UI's `configUrl` at it). Off by default; never enable it in production.
+
 **Deprecation headers (P13-T11, Q-130).** Off by default. `GATEWAY_DEPRECATION_ENABLED=true` adds `Deprecation` and `Sunset` to responses on legacy paths that have an `/api/v1` twin; it requires `GATEWAY_DEPRECATED_AT` and `GATEWAY_SUNSET` (ISO-8601, e.g. `2027-01-01T00:00:00Z`, sunset later), else startup fails. Turn it on when the frontend migration starts (spec §7.2).
 
 **Retries and circuit breakers (P13-T5, Q-129).** A `GET` or `HEAD` the gateway gets no answer to is tried up to twice more; nothing else is retried. Each route has a circuit breaker that opens when at least half of the last 20 calls (after 10) got no answer, and stays open for 10 s: `GATEWAY_BREAKER_WINDOW`, `GATEWAY_BREAKER_MIN_CALLS`, `GATEWAY_BREAKER_FAILURE_RATE`, `GATEWAY_BREAKER_OPEN_FOR`. Breaker state is per gateway instance and is exported with the Resilience4j metrics.

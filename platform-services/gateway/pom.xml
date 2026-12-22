@@ -80,6 +80,31 @@
   <build>
     <plugins>
       <plugin>
+        <!-- P13-T6: the committed service contracts ship inside the gateway, which serves them as aggregated docs. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-service-contracts</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/openapi</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/../../contracts/openapi</directory>
+                  <includes>
+                    <include>*.yaml</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>

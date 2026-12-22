@@ -27,6 +27,12 @@ class WebsiteRoutesDisabledIT extends GatewayTestSupport {
     }
 
     @Test
+    void aggregatedDocsAreOffByDefault() {
+        expectUpstream("legacy", "/v3/api-docs/auth-service");
+        expectUpstream("legacy", "/v3/api-docs/swagger-config");
+    }
+
+    @Test
     void legacyPathsCarryNoDeprecationHeadersByDefault() {
         clientFrom("127.0.0.1").get().uri("/api/products").exchange()
                 .expectStatus().isOk()

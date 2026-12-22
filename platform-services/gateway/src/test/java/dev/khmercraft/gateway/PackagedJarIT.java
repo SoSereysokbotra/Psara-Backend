@@ -35,6 +35,9 @@ class PackagedJarIT {
                     .isEqualTo("org.springframework.boot.loader.launch.JarLauncher");
             assertThat(manifest.getValue("Start-Class")).isEqualTo(GatewayApplication.class.getName());
             assertThat(jar.stream().filter(entry -> entry.getName().startsWith("BOOT-INF/lib/"))).isNotEmpty();
+            // P13-T6: the service contracts the gateway serves as aggregated docs.
+            assertThat(jar.getEntry("BOOT-INF/classes/openapi/auth-service.yaml")).isNotNull();
+            assertThat(jar.getEntry("BOOT-INF/classes/gateway-routes.yml")).isNotNull();
         }
     }
 }

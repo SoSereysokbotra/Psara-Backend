@@ -1,6 +1,6 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S086 · 2026-12-23 · Agent: Claude · Branch: `feat/p13-gateway-deprecation` (from `main` `991ba21`); committed, not pushed
+> **Session:** S087 · 2026-12-23 · Agent: Claude · Branch: `feat/p13-gateway-openapi` (from `main` `3668ea9`); committed, not pushed
 
 ## 1. Phase state
 
@@ -9,21 +9,23 @@
   - P13-T1/T2 and the external half of T3, merged as `b56eec0` (main CI green): every service's contract paths behind one off-by-default switch per service (Q-127). See S083.
   - P13-T4: request body limits, 6 MB (25 MB multipart), `413 FILE_TOO_LARGE` (Q-128), merged as `2838e80` (main CI green). See S084.
   - P13-T5: a circuit breaker per route around a `GET`/`HEAD`-only retry (Q-129), merged as `991ba21` (main CI green). See S085.
-  - P13-T11: `Deprecation`/`Sunset` headers on legacy paths with an `/api/v1` twin, off by default (Q-130). See S086.
+  - P13-T11: `Deprecation`/`Sunset` headers on legacy paths with an `/api/v1` twin, off by default (Q-130), merged as `3668ea9` (main CI green). See S086.
+  - P13-T6: aggregated docs from the committed contracts at `/v3/api-docs/<service>`, off by default (Q-131). See S087.
 - **Next exact action:**
-  1. Owner approval to push `feat/p13-gateway-deprecation` and squash-merge it to `main` (`P13/gateway: Deprecation and Sunset headers on legacy paths (P13-T11)`).
-  2. Then the remaining local P13 tasks: T6 OpenAPI aggregation and non-production docs gating, T7/T8 contract suite and legacy URL parity report. T9, T10, T12 and T14 need staging.
+  1. Owner approval to push `feat/p13-gateway-openapi` and squash-merge it to `main` (`P13/gateway: serve the service contracts as aggregated docs (P13-T6)`).
+  2. Then T7/T8 (contract suite in CI, legacy URL parity report against `D:\khmer-craft-share` routes, read-only). T9, T10, T12 and T14 need staging.
   3. Owner: the deprecation and sunset dates (Q-130), and ISS-027.
   3. Owner decision on ISS-027 (the seller finance endpoint no service serves).
 
 ## 2. Verification status
 
-- `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 14 unit + 463 IT (`RouteMapIT` 341, `LegacyDeprecationIT` 13, `RequestSizeIT` 5, `ResilienceIT` 5), coverage met, Checkstyle 0, SpotBugs 0.
+- `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 14 unit + 467 IT (`RouteMapIT` 341, `LegacyDeprecationIT` 13, `ApiDocsIT` 3, `RequestSizeIT` 5, `ResilienceIT` 5), coverage met, Checkstyle 0, SpotBugs 0.
 - No contract change. Full reactor not run locally (CI runs it).
-- Main CI green on `54283ba` (the three bug fixes), `b56eec0` (route table), `2838e80` (size limits) and `991ba21` (retries and breakers).
+- Main CI green on `54283ba` (the three bug fixes), `b56eec0` (route table), `2838e80` (size limits), `991ba21` (retries and breakers) and `3668ea9` (deprecation headers).
 
 ## 3. Files touched
 
+- **S087 gateway:** `pom.xml` (copies the contracts into the jar), `docs/ApiDocsConfiguration` (new), `application.yml`; tests `ApiDocsIT` (new), `WebsiteRoutesDisabledIT`, `PackagedJarIT`. Docs: Q-131, `API_CONTRACT_STRATEGY.md` §6, `SECURITY_ARCHITECTURE.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
 - **S086 gateway:** `config/DeprecationProperties` (new), `filter/LegacyDeprecationFilter` (new), `config/GatewayConfiguration` (registers the properties), `application.yml`; tests `LegacyDeprecationIT`, `config/DeprecationPropertiesTest` (new), `WebsiteRoutesDisabledIT`. Docs: Q-130, `API_CONTRACT_STRATEGY.md` §9, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
 - **S085 gateway:** `pom.xml` (reactive Resilience4j breaker), `config/GatewayConfiguration` (`resilient`), `filter/GatewayErrorHandler` (open breaker is 503), `application.yml` (breaker settings); tests `ResilienceIT` (new), `GatewayTestSupport` (`drop=true`, `slow=true`). Docs: Q-129, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
 - **S084 gateway:** `filter/RequestSizeFilter` (new), `filter/GatewayErrorHandler` (a `PlatformException` keeps its code), `config/GatewayProperties` (two limits), `application.yml`; tests `RequestSizeIT` (new), `GatewayTestSupport` (body-reading upstream path). Docs: Q-128, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
@@ -41,6 +43,7 @@
 - **Q-128 (body limits):** every non-multipart body gets the 6 MB limit, not only JSON; a body without a length is counted as it streams; the refusal is `413 FILE_TOO_LARGE`.
 - **Q-129 (retries, breakers):** only `GET`/`HEAD` with no answer are retried; a breaker counts only calls with no answer, never a service's own error; no custom fallback bodies; time limiter and bulkhead off.
 - **Q-130 (deprecation headers):** off until the owner sets both dates; only legacy paths with an `/api/v1` twin are marked (media and payment have none); RFC 9745/8594 syntax.
+- **Q-131 (aggregated docs):** the committed contracts, not the live documents; no Swagger UI bundled; off by default.
 - **ISS-027:** `GET /api/sellers/my-stores/{id}/finance` has no service, so it stays on legacy. The owner decides whether payout-service builds it.
 - Q-115 and Q-117…Q-126 are still open.
 
@@ -48,7 +51,7 @@
 
 - The finance endpoint is missing (ISS-027).
 - The media and review services both default to port 8089, so one URI must be set explicitly when both switches are on.
-- P13-T6…T10 and T12…T15 are not started. Breaker state is per gateway instance.
+- P13-T7…T10 and T12…T15 are not started. Breaker state is per gateway instance.
 - Not built: P12-T14 backfill. The G5 Mailpit evidence has not been taken. The support ETL has not been run on the production copy.
 - Still open from earlier phases: Q-83 and the P11 POS ETL.
 - No open defects in `BUGS.md`.

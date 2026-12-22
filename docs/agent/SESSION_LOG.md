@@ -1,5 +1,20 @@
 # Session Log
 
+## S087 — 2026-12-23 — P13-T6 aggregated API docs — Claude
+
+**Documents read:** `PHASE-P13.md` (T6), spec §10.12, §20.14 and the legacy system routes, `API_CONTRACT_STRATEGY.md` §6, `SECURITY_ARCHITECTURE.md` (API docs exposure), services' `springdoc` settings, gateway `pom.xml`, `PackagedJarIT`.
+
+**Scope:** next local P13 task after T11 merged (`3668ea9`, main CI green). Branch `feat/p13-gateway-openapi` from `main` `3668ea9`.
+
+**Work done:**
+- Gateway: `pom.xml` copies `contracts/openapi/*.yaml` into the jar (`openapi/`); `docs/ApiDocsConfiguration` (only with `GATEWAY_API_DOCS_ENABLED=true`) serves each at `/v3/api-docs/<service>` and the list at `/v3/api-docs/swagger-config`; startup fails if a route-table service has no contract (Q-131).
+- Tests: `ApiDocsIT` (3: the list in order, a contract served byte for byte, unknown service 404), `WebsiteRoutesDisabledIT` (off by default, the paths reach legacy), `PackagedJarIT` (contracts and route table in the jar).
+- Docs: `open-questions.md` (Q-131), `API_CONTRACT_STRATEGY.md` §6, `SECURITY_ARCHITECTURE.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:** `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 14 unit + 467 IT, coverage met, Checkstyle 0 (after removing an unused import), SpotBugs 0. No contract change.
+
+**State on exit:** committed on `feat/p13-gateway-openapi`, not pushed or merged.
+
 ## S086 — 2026-12-23 — P13-T11 deprecation headers — Claude
 
 **Documents read:** `PHASE-P13.md` (T11), `API_CONTRACT_STRATEGY.md` (C-11, §9 deprecation ledger), spec §7.2 rule 6, `GatewaySecurityHeadersFilter`, `SsrProxyProperties`.
