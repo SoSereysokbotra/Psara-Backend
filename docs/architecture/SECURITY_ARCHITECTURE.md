@@ -170,6 +170,8 @@ A public callback that returns `4xx` causes provider retries and duplicate inves
 
 Each row records actor (id + email), action, entity type/id, before/after JSON, reason, IP, user agent, timestamp.
 
+As built (P12-T13, Q-124): the owning service appends `admin.action.performed.v1` to its outbox in the change's own transaction, and admin-service stores it once per event id; the actor's email comes from auth-service, the IP is the gateway's `X-Forwarded-For` client address (forwarded by admin-service when it delegates). Built for user suspend/reactivate, seller application review, product status and unpublish, every payout and promotion admin action, and settings (payout settings, plan prices); dispute resolution and refund approval have no admin route yet. The audit log has no read route (§20.13 names none).
+
 **Never exposed or logged:** `password_hash`, `token_version` internals, `failed_login_attempts`, `locked_until`, refresh/reset token values, card data, full account numbers, raw provider signatures, base64 media, full email bodies.
 
 **Redaction** is enforced at the log encoder, not by convention: keys matching `password|token|authorization|cookie|card|account_number|secret`, plus any value longer than 4 KB. Database errors are cleaned at the source: `platform-observability` sets the PostgreSQL driver's `logServerErrorDetail=false` by default, so a constraint violation names the constraint but not the row values (BUG-009). Set `spring.datasource.hikari.data-source-properties.logServerErrorDetail=true` for local debugging only.

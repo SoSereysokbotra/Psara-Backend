@@ -10,6 +10,7 @@ import dev.khmercraft.messaging.EventEnvelope;
 import dev.khmercraft.messaging.EventJson;
 import dev.khmercraft.payout.event.OrderDeliveredConsumer;
 import dev.khmercraft.payout.event.PaymentRefundedConsumer;
+import dev.khmercraft.security.ServiceTokens;
 import dev.khmercraft.test.AbstractIntegrationTest;
 import dev.khmercraft.test.fixture.TestUserFixture;
 import dev.khmercraft.test.fixture.TestUserRole;
@@ -728,8 +729,58 @@ class PayoutFlowIT extends AbstractIntegrationTest {
         JsonNode v1 = put("/api/v1/payouts/admin/settings", ADMIN, TestUserRole.ADMIN, Map.of("commissionRate", 4.5)).getBody();
         assertThat(v1.at("/minimumPayout/amount").asText()).isEqualTo("25.50");
         assertThat(count("SELECT COUNT(*) FROM payout_audit WHERE action = 'SETTINGS_UPDATED'")).isEqualTo(2);
+        assertThat(count("SELECT COUNT(*) FROM outbox_events WHERE event_type = 'admin.action.performed.v1' "
+                + "AND payload->>'action' = 'SETTINGS_UPDATED' AND payload->>'entityType' = 'payout-settings'"))
+                .as("each change is also sent to admin-service's audit log (Q-124)").isEqualTo(2);
         assertThat(put("/api/payouts/admin/settings", ADMIN, TestUserRole.ADMIN, null).getStatusCode())
                 .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    @Test
+    @DisplayName("Settings via admin-service: the internal route reads and changes them for the named admin, audited "
+            + "with the admin's own address")
+    void settingsThroughAdminService() {
+        String token = new ServiceTokens("admin-service", SERVICE_TOKEN_SECRET, Clock.systemUTC())
+                .mint("payout-service");
+
+        ResponseEntity<JsonNode> read = client.get().uri("/internal/admin/payout-settings")
+                .header(ServiceTokens.HEADER, token).retrieve().toEntity(JsonNode.class);
+        assertThat(read.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(read.getBody().path("commissionRate").decimalValue()).isEqualByComparingTo("3");
+        assertThat(read.getBody().path("nextPayoutDate").asText()).isEqualTo("2026-12-25T00:00:00.000Z");
+
+        ResponseEntity<JsonNode> changed = client.put().uri("/internal/admin/payout-settings")
+                .header(ServiceTokens.HEADER, token).header("X-Forwarded-For", "203.0.113.7")
+                .header("User-Agent", "AdminBrowser/1.0").contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("actorUserId", ADMIN.toString(), "holdDays", 3)).retrieve().toEntity(JsonNode.class);
+        assertThat(changed.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(changed.getBody().path("holdDays").asInt()).isEqualTo(3);
+        assertThat(count("SELECT COUNT(*) FROM payout_audit WHERE action = 'SETTINGS_UPDATED' AND actor_id = '"
+                + ADMIN + "'")).isEqualTo(1);
+        JsonNode audit = EventJson.readTree(jdbc.queryForObject("SELECT payload::text FROM outbox_events "
+                + "WHERE event_type = 'admin.action.performed.v1'", String.class));
+        assertThat(audit.path("actorUserId").asText()).isEqualTo(ADMIN.toString());
+        assertThat(audit.at("/before/holdDays").asInt()).isEqualTo(7);
+        assertThat(audit.at("/after/holdDays").asInt()).isEqualTo(3);
+        assertThat(audit.path("ip").asText()).isEqualTo("203.0.113.7");
+        assertThat(audit.path("userAgent").asText()).isEqualTo("AdminBrowser/1.0");
+
+        ResponseEntity<JsonNode> invalid = client.put().uri("/internal/admin/payout-settings")
+                .header(ServiceTokens.HEADER, token).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("actorUserId", ADMIN.toString(), "payoutSchedule", "DAILY")).retrieve()
+                .toEntity(JsonNode.class);
+        assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(invalid.getBody().at("/error/details/payoutSchedule").asText()).isNotBlank();
+        assertThat(client.put().uri("/internal/admin/payout-settings").header(ServiceTokens.HEADER, token)
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("holdDays", 2)).retrieve()
+                .toEntity(JsonNode.class).getStatusCode()).as("no actor").isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(client.get().uri("/internal/admin/payout-settings").retrieve().toEntity(JsonNode.class)
+                .getStatusCode()).isIn(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND);
+        assertThat(client.get().uri("/internal/admin/payout-settings")
+                .headers(headers -> headers.setBearerAuth(TestJwtFactory.token(
+                        new TestUserFixture(ADMIN, TestUserRole.ADMIN, 1))))
+                .retrieve().toEntity(JsonNode.class).getStatusCode()).as("an admin's own token is not a service token")
+                .isIn(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND);
     }
 
     // ------------------------------------------------------------- helpers

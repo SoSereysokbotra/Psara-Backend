@@ -3,14 +3,17 @@ package dev.khmercraft.payment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import dev.khmercraft.messaging.EventJson;
 import dev.khmercraft.security.ServiceTokens;
 import dev.khmercraft.test.AbstractIntegrationTest;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -36,9 +39,60 @@ class InternalAdminPaymentIT extends AbstractIntegrationTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    /** Before as well as after: another class's leftovers would change the totals (failsafe order differs by OS). */
+    @BeforeEach
     @AfterEach
     void clean() {
+        jdbc.update("DELETE FROM payway_transactions");
         jdbc.update("DELETE FROM subscription_payments");
+        jdbc.update("DELETE FROM outbox_events");
+        jdbc.update("UPDATE plan_prices SET amount = CASE plan WHEN 'STANDARD' THEN 12.00 ELSE 29.00 END");
+    }
+
+    @Test
+    void planPricesAreReadAndChangedForTheNamedAdminWithAnAuditEvent() {
+        String token = ADMIN_SIDE.mint("payment-service");
+        UUID admin = UUID.randomUUID();
+
+        JsonNode read = call(HttpMethod.GET, "/internal/admin/plan-prices", null, token).getBody();
+        assertThat(read.at("/planPrices/STANDARD").decimalValue()).isEqualByComparingTo("12.00");
+        assertThat(read.at("/planPrices/PREMIUM").decimalValue()).isEqualByComparingTo("29.00");
+
+        HttpHeaders origin = new HttpHeaders();
+        origin.set("X-Forwarded-For", "203.0.113.7");
+        origin.set(HttpHeaders.USER_AGENT, "AdminBrowser/1.0");
+        ResponseEntity<JsonNode> changed = call(HttpMethod.PUT, "/internal/admin/plan-prices",
+                Map.of("actorUserId", admin, "planPrices", Map.of("STANDARD", 15.005)), token, origin);
+        assertThat(changed.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(changed.getBody().at("/planPrices/STANDARD").decimalValue()).isEqualByComparingTo("15.01");
+        assertThat(jdbc.queryForObject("SELECT amount FROM plan_prices WHERE plan = 'STANDARD'", BigDecimal.class))
+                .isEqualByComparingTo("15.01");
+        JsonNode audit = EventJson.readTree(jdbc.queryForObject(
+                "SELECT payload::text FROM outbox_events WHERE event_type = 'admin.action.performed.v1' "
+                        + "AND aggregate_id = ?", String.class, admin));
+        assertThat(audit.path("action").asText()).isEqualTo("PLAN_PRICES_UPDATED");
+        assertThat(audit.path("entityType").asText()).isEqualTo("plan-prices");
+        assertThat(audit.at("/before/STANDARD").asText()).isEqualTo("12.00");
+        assertThat(audit.at("/after/STANDARD").asText()).isEqualTo("15.01");
+        assertThat(audit.at("/after/PREMIUM").asText()).isEqualTo("29.00");
+        assertThat(audit.path("ip").asText()).isEqualTo("203.0.113.7");
+        assertThat(audit.path("userAgent").asText()).isEqualTo("AdminBrowser/1.0");
+
+        // The same prices again change nothing and are not audited.
+        call(HttpMethod.PUT, "/internal/admin/plan-prices",
+                Map.of("actorUserId", admin, "planPrices", Map.of("STANDARD", 15.01)), token);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_events WHERE event_type = "
+                + "'admin.action.performed.v1'", Long.class)).isEqualTo(1);
+
+        ResponseEntity<JsonNode> invalid = call(HttpMethod.PUT, "/internal/admin/plan-prices",
+                Map.of("actorUserId", admin, "planPrices", Map.of("STARTER", 5, "PREMIUM", 10001)), token);
+        assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(invalid.getBody().at("/error/details/planPrices.STARTER").asText()).isNotBlank();
+        assertThat(invalid.getBody().at("/error/details/planPrices.PREMIUM").asText()).isNotBlank();
+        assertThat(call(HttpMethod.PUT, "/internal/admin/plan-prices", Map.of("planPrices", Map.of("STANDARD", 13)),
+                token).getStatusCode()).as("no actor").isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(call(HttpMethod.GET, "/internal/admin/plan-prices", null, null).getStatusCode())
+                .isIn(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -104,7 +158,11 @@ class InternalAdminPaymentIT extends AbstractIntegrationTest {
     }
 
     private ResponseEntity<JsonNode> call(HttpMethod method, String path, Object body, String token) {
-        HttpHeaders headers = new HttpHeaders();
+        return call(method, path, body, token, new HttpHeaders());
+    }
+
+    private ResponseEntity<JsonNode> call(HttpMethod method, String path, Object body, String token,
+            HttpHeaders headers) {
         headers.setContentType(MediaType.APPLICATION_JSON);
         if (token != null) {
             headers.set(ServiceTokens.HEADER, token);

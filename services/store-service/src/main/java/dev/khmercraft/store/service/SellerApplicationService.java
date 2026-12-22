@@ -1,11 +1,13 @@
 package dev.khmercraft.store.service;
 
 import dev.khmercraft.common.api.error.PlatformException;
+import dev.khmercraft.common.audit.AdminAction;
 import dev.khmercraft.common.domain.ErrorCode;
 import dev.khmercraft.common.domain.IdGenerator;
 import dev.khmercraft.messaging.outbox.Outbox;
 import dev.khmercraft.messaging.outbox.OutboxMessage;
 import dev.khmercraft.security.CurrentUser;
+import dev.khmercraft.security.web.RequestOrigins;
 import dev.khmercraft.store.domain.SellerApplication;
 import dev.khmercraft.store.repo.SellerApplicationRepository;
 import java.time.Clock;
@@ -21,9 +23,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Seller application submission and admin review queue (§20.7, P7-T12). */
+/**
+ * Seller application submission and admin review queue (§20.7, P7-T12). A review also appends
+ * {@code admin.action.performed.v1} in the same transaction for admin-service's audit log (§21.5, Q-124).
+ */
 @Service
 public class SellerApplicationService {
+
+    private static final String ADMIN_ACTION_PERFORMED = "admin.action.performed.v1";
 
     private static final Set<String> ADMIN_DECISIONS = Set.of("UNDER_REVIEW", "APPROVED", "REJECTED", "SUSPENDED");
     private static final List<String> ACTIVE_STATUSES = List.of("SUBMITTED", "UNDER_REVIEW", "APPROVED");
@@ -107,8 +114,12 @@ public class SellerApplicationService {
         SellerApplication app = applications.findById(applicationId)
                 .orElseThrow(() -> new PlatformException(ErrorCode.APPLICATION_NOT_FOUND, "Application not found"));
 
+        String before = app.getStatus();
         app.decide(decision, caller.id(), reason, adminNotes, clock.instant());
         SellerApplication saved = applications.save(app);
+        outbox.append(OutboxMessage.of("admin-action", caller.id(), ADMIN_ACTION_PERFORMED, AdminAction.of(
+                caller.id(), "SELLER_APPLICATION_REVIEWED", "seller-application", saved.getId(),
+                Map.of("status", before), Map.of("status", saved.getStatus()), reason, RequestOrigins.current())));
 
         if ("APPROVED".equals(decision)) {
             outbox.append(new OutboxMessage(

@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -89,6 +90,12 @@ public class SettingsService {
      */
     @Transactional
     public SettingsState update(CurrentUser admin, SettingsUpdate input) {
+        return update(admin.id(), input);
+    }
+
+    /** The same update for an admin acting through admin-service's settings route (Q-125). */
+    @Transactional
+    public SettingsState update(UUID actorId, SettingsUpdate input) {
         ScheduleType schedule = validate(input);
         PlatformSettings current = settings.findByKeyForUpdate(PlatformSettings.PLATFORM_KEY)
                 .orElseThrow(() -> new IllegalStateException("platform_settings seed row is missing (V2 migration)"));
@@ -109,12 +116,12 @@ public class SettingsService {
             current.setMinimumPayout(input.minimumPayout().setScale(2, RoundingMode.HALF_UP));
         }
         Instant now = clock.instant();
-        current.setUpdatedBy(admin.id());
+        current.setUpdatedBy(actorId);
         current.setUpdatedAt(now);
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("before", before);
         detail.put("after", snapshot(current));
-        audit.record(admin.id(), "SETTINGS_UPDATED", current.getId(), detail);
+        audit.record(actorId, "SETTINGS_UPDATED", current.getId(), detail);
         List<LedgerEntry> open = ledger.findByStatusIn(List.of(LedgerStatus.PENDING, LedgerStatus.REVERSED));
         for (LedgerEntry line : open) {
             line.resettle(null, current.getCommissionRate(), current.getHoldDays(), now);

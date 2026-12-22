@@ -105,7 +105,7 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | # | Feature | Owner | Phase | Acceptance | Status |
 |---:|---|---|---|---|---|
 | 59 | Admin Dashboard Overview | admin + analytics | P12 | ANA-5 (green S075: `AnalyticsFlowIT.adminOverviewMatchesTheTables`) | IN PROGRESS (S075: analytics `GET /api/v1/admin/analytics` built; admin-service BFF not started) |
-| 60 | User Management | auth | P1 | ADMIN-1 (audit-row half deferred to P12) | PARTIAL: `AdminUserIT` 6 green; `admin_audit_log` lands in P12 |
+| 60 | User Management | auth | P1 | ADMIN-1 (audit row: `AdminUserIT` asserts `admin.action.performed.v1` in the suspension's transaction; `AdminAuditIT` stores it, S078) | DONE (S078; audit row via the owner's outbox, Q-124) |
 | 61 | Seller Management | store + analytics | P12 | ADMIN-2 | NOT STARTED |
 | 62 | Seller Approval | store | P7 | ADMIN-2, ADMIN-3 | NOT STARTED |
 | 63 | Admin Product Management | catalog | P7 | ADMIN-4 | NOT STARTED |
@@ -114,7 +114,7 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | 66 | Platform Reports | analytics | P12 | ANA-6 (green S075: `AnalyticsFlowIT.reportRequestsAreValidated`, `.aJsonReportIsAnsweredAtOnce`, `.aCsvExportIsAJobWithASignedDownload`) | DONE (S075; JSON and CSV, no XLSX, files in `report_files` behind signed links, Q-121) |
 | 67 | Dispute Handling | support | P12 | SUPPORT-1, SUPPORT-2, SUPPORT-3, SUPPORT-4 (green S073: `SupportFlowIT`, `SupportStatusPolicyTest`) | IN PROGRESS (cases built; dispute saga waits for an endpoint, Q-10) |
 | 68 | Payout Approval | payout | P9 | PAYOUT-8, PAYOUT-9, PAYOUT-12 | NOT STARTED |
-| 69 | System Settings | admin (+ config) | P12 | ADMIN-5, ADMIN-7 | NOT STARTED |
+| 69 | System Settings | admin (+ config) | P12 | ADMIN-5 (payout re-settling, P9 `PayoutFlowIT`), ADMIN-7 (S078: `PayoutFlowIT.settingsThroughAdminService`, `InternalAdminPaymentIT.planPrices…`, `AdminFlowIT` settings tests, `AdminAuditIT`) | DONE (S078; payout settings + plan prices, no delivery fee or feature flags, Q-125) |
 
 ---
 

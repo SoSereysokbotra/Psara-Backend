@@ -99,6 +99,7 @@ Full payload keys: spec §19.8. Summary by producer:
 | media | `media.ready` |
 | notification | `notification.created` |
 | any | `email.requested` |
+| auth, catalog, store, payment, payout, promotion | `admin.action.performed` (P12-T13, Q-124): one per admin change, in the change's own transaction |
 
 *(all `.v1`)*
 
@@ -120,6 +121,7 @@ Full payload keys: spec §19.8. Summary by producer:
 | promotion | `payment.succeeded` (slide payments only; consumer group `promotion.payment-succeeded`) |
 | analytics | as built in P12 (Q-117, Q-120): `order.placed`, `order.status.changed`, `order.cancelled`, `order.delivered`, `payment.succeeded`, `payment.failed`, `payment.refunded`, `store.created`, `store.updated`, `product.created`, `product.archived`, `stock.decremented`, `stock.restored`, `user.registered`, `user.suspended`, `pos.sale.completed`, `pos.refund.completed` (one queue and consumer group, `analytics.domain-events`); `review.*` and `product.updated` are not consumed |
 | promotion | `payment.succeeded` |
+| admin | `admin.action.performed` (P12-T13, Q-124; queue and consumer group `admin.audit`) |
 
 cart-service's consumer is implemented in P4 behind `CART_PRODUCT_UPDATES_ENABLED=false`; the
 catalog producer is not expected until P7. The `product.updated.v1` schema and cart receive operation
@@ -297,6 +299,16 @@ analytics-service binds one queue, `analytics.domain-events` (with its DLQ), to 
 | report worker (every 5 s, `SKIP LOCKED`) | builds one pending export, stores it in `report_files` and marks it `DONE` in one transaction, or marks it `FAILED` (Q-121). |
 
 The facts are the order as order-service holds it at refresh time, so events arriving out of order or twice converge on the same rows (ANA-2, ANA-3). A malformed event goes to the DLQ (§4).
+
+### Admin audit (P12-T13, Q-124)
+
+§21.5 asks for the `admin_audit_log` row "in the same transaction" as the admin's change, but the change happens in the owning service's database. The owner therefore appends `admin.action.performed.v1 {actorUserId, action, entityType, entityId, before, after, reason, ip, userAgent}` to its outbox in the command's transaction: the change and its audit record commit or roll back together, and the row in admin-service follows at least once.
+
+| Step | Effect |
+|---|---|
+| owner transaction | auth user status, catalog product status/unpublish, store application review, every `payout_audit` and `promotion_audit` row, payment plan prices: the change, the local audit row where one exists, and the event. A repeat that changes nothing publishes nothing. |
+| admin listener, before any transaction | reads the actor's email from auth `GET /internal/users/{id}` (cached 10 min; unknown account → `(unknown)`); auth down throws, so the message is retried and then dead-lettered (§4). |
+| admin consumer transaction | claim in `processed_events` (group `admin.audit`) and `INSERT … ON CONFLICT (id) DO NOTHING` with the event id as the row id and the event time as `created_at`; an IP that is not an address literal is stored as null. Malformed data is dead-lettered without retry. |
 
 ---
 

@@ -23,8 +23,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * version and revokes every refresh family, reactivation restores access, the routes require ADMIN,
  * and an unknown user is {@code 404}.
  *
- * <p>The `admin_audit_log` row required by §9 row 60 lives in admin-service (P12); this task writes
- * the `user.suspended.v1` event and an audit-shaped log line instead.
+ * <p>The `admin_audit_log` row required by §9 row 60 lives in admin-service; every actual change appends
+ * `admin.action.performed.v1` in the same transaction for it (Q-124).
  */
 class AdminUserIT extends AbstractIntegrationTest {
 
@@ -124,6 +124,19 @@ class AdminUserIT extends AbstractIntegrationTest {
                 .contains("reason")
                 .contains("Spam")
                 .contains(admin.id().toString());
+
+        String audit = jdbcTemplate.queryForObject("""
+                SELECT payload::text FROM outbox_events
+                WHERE aggregate_id = ? AND event_type = 'admin.action.performed.v1'
+                """, String.class, admin.id());
+        assertThat(audit)
+                .contains("\"action\": \"USER_SUSPENDED\"")
+                .contains("\"entityType\": \"user\"")
+                .contains("\"entityId\": \"" + buyerId + "\"")
+                .contains("\"before\": {\"status\": \"ACTIVE\"}")
+                .contains("\"after\": {\"status\": \"SUSPENDED\"}")
+                .contains("\"reason\": \"Spam\"")
+                .contains("\"ip\": \"127.0.0.1\"");
     }
 
     @Test
@@ -154,7 +167,8 @@ class AdminUserIT extends AbstractIntegrationTest {
     void repeatingTheCurrentStatusChangesNothing() {
         String buyerEmail = uniqueEmail("repeat");
         UUID buyerId = register(buyerEmail);
-        String admin = adminAccount("repeat-admin").access();
+        AdminSession adminSession = adminAccount("repeat-admin");
+        String admin = adminSession.access();
 
         assertThat(changeStatus(admin, buyerId, "SUSPENDED", "First").getStatusCode())
                 .isEqualTo(HttpStatus.OK);
@@ -167,6 +181,10 @@ class AdminUserIT extends AbstractIntegrationTest {
                 SELECT count(*) FROM outbox_events
                 WHERE aggregate_id = ? AND event_type = 'user.suspended.v1'
                 """, Integer.class, buyerId)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM outbox_events
+                WHERE aggregate_id = ? AND event_type = 'admin.action.performed.v1'
+                """, Integer.class, adminSession.id())).as("a repeat is not audited").isEqualTo(1);
     }
 
     @Test
