@@ -1,0 +1,7 @@
+{
+  "roleChanged": true,
+  "setCookies": [
+    "khmercraft_access=eyJhbGciOiJSUzI1NiJ9.example.signature; Path=/; Max-Age=900; HttpOnly; SameSite=Lax",
+    "khmercraft_refresh=example-refresh-token; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax"
+  ]
+}

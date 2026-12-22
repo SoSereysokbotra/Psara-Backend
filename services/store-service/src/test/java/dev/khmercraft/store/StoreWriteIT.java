@@ -46,6 +46,8 @@ class StoreWriteIT extends AbstractIntegrationTest {
 
     private static final AtomicReference<UUID> ACTIVE_STORE_ID = new AtomicReference<>();
     private static final AtomicReference<String> AUTH_MODE = new AtomicReference<>("OK");
+    /** What store-service last sent to auth-service's onboarding route: path, body and the forwarded headers. */
+    private static final AtomicReference<Map<String, String>> ONBOARDING_CALL = new AtomicReference<>(Map.of());
     private static HttpServer stubServer;
     private static int stubPort;
 
@@ -55,17 +57,25 @@ class StoreWriteIT extends AbstractIntegrationTest {
             stubServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             stubServer.createContext("/internal/users/", exchange -> {
                 String mode = AUTH_MODE.get();
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                Map<String, String> call = new java.util.HashMap<>();
+                call.put("path", exchange.getRequestURI().getPath());
+                call.put("body", body);
+                call.put("forwardedFor", String.valueOf(exchange.getRequestHeaders().getFirst("X-Forwarded-For")));
+                call.put("userAgent", String.valueOf(exchange.getRequestHeaders().getFirst("User-Agent")));
+                call.put("serviceToken", String.valueOf(exchange.getRequestHeaders().getFirst("X-Service-Token") != null));
+                ONBOARDING_CALL.set(call);
                 if ("UNVERIFIED".equals(mode)) {
                     sendJson(exchange, 403, "{\"error\":{\"code\":\"EMAIL_NOT_VERIFIED\"}}");
                     return;
                 }
-                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                if ("DOWN".equals(mode)) {
+                    sendJson(exchange, 500, "{\"error\":{\"code\":\"INTERNAL_ERROR\"}}");
+                    return;
+                }
                 boolean promote = body.contains("\"promoteToSeller\":true");
-                String resp = promote
-                        ? """
-                          {"roleChanged":true,"setCookies":["khmercraft_access=new-jwt; Path=/; HttpOnly",\
-                          "khmercraft_refresh=new-ref; Path=/; HttpOnly"]}"""
-                        : "{\"roleChanged\":false,\"setCookies\":[]}";
+                // The shared contract fixture auth-service's InternalSellerOnboardingIT checks its answer against.
+                String resp = promote ? onboardingFixture() : "{\"roleChanged\":false,\"setCookies\":[]}";
                 sendJson(exchange, 200, resp);
             });
             stubServer.createContext("/internal/products/batch", exchange -> {
@@ -85,6 +95,49 @@ class StoreWriteIT extends AbstractIntegrationTest {
         String base = "http://127.0.0.1:" + stubPort;
         registry.add("khmercraft.store.auth.base-url", () -> base);
         registry.add("khmercraft.store.catalog.base-url", () -> base);
+    }
+
+    private static String onboardingFixture() throws IOException {
+        java.nio.file.Path directory = java.nio.file.Path.of("").toAbsolutePath();
+        while (directory != null && !java.nio.file.Files.isDirectory(directory.resolve("contracts"))) {
+            directory = directory.getParent();
+        }
+        return java.nio.file.Files.readString(directory.resolve("contracts/fixtures/internal/seller-onboarding-response.json"));
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("BUG-043: auth-service is asked before the store transaction; when it is down, nothing is written")
+    void anAuthOutageOpensNoStore() {
+        AUTH_MODE.set("DOWN");
+        ResponseEntity<JsonNode> refused = client.post().uri("/api/sellers/my-stores")
+                .header(HttpHeaders.AUTHORIZATION, bearer(OTHER_USER, TestUserRole.BUYER))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("storeName", "Kampot Pepper", "paymentMethod", "ABA"))
+                .retrieve().toEntity(JsonNode.class);
+        assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(refused.getBody().at("/error/code").asText()).isEqualTo("UPSTREAM_UNAVAILABLE");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stores WHERE user_id = ?", Integer.class, OTHER_USER)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_events", Integer.class)).isZero();
+
+        AUTH_MODE.set("OK");
+        ResponseEntity<JsonNode> created = client.post().uri("/api/sellers/my-stores")
+                .header(HttpHeaders.AUTHORIZATION, bearer(OTHER_USER, TestUserRole.BUYER))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("storeName", "Kampot Pepper"))
+                .retrieve().toEntity(JsonNode.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getBody().path("roleChanged").asBoolean()).as("no plan or payment method").isFalse();
+        assertThat(created.getHeaders().get(HttpHeaders.SET_COOKIE)).isNull();
+        assertThat(ONBOARDING_CALL.get()).containsEntry("body", "{\"promoteToSeller\":false}");
+
+        ResponseEntity<JsonNode> second = client.post().uri("/api/sellers/my-stores")
+                .header(HttpHeaders.AUTHORIZATION, bearer(OTHER_USER, TestUserRole.SELLER))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("storeName", "Kampot Pepper Two"))
+                .retrieve().toEntity(JsonNode.class);
+        assertThat(second.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stores WHERE user_id = ?", Integer.class, OTHER_USER))
+                .isEqualTo(1);
     }
 
     private static void sendJson(com.sun.net.httpserver.HttpExchange exchange, int status, String json)
@@ -150,6 +203,8 @@ class StoreWriteIT extends AbstractIntegrationTest {
         AUTH_MODE.set("OK");
         ResponseEntity<JsonNode> created = client.post().uri("/api/sellers/my-stores")
                 .header(HttpHeaders.AUTHORIZATION, bearer(BUYER, TestUserRole.BUYER))
+                .header("X-Forwarded-For", "203.0.113.9")
+                .header(HttpHeaders.USER_AGENT, "Onboarding-Browser/2.0")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
                         "storeName", "Phnom Penh Crafts",
@@ -161,7 +216,14 @@ class StoreWriteIT extends AbstractIntegrationTest {
         assertThat(created.getBody().path("roleChanged").asBoolean()).isTrue();
         assertThat(created.getBody().path("pendingPlan").asText()).isEqualTo("PREMIUM");
         assertThat(created.getBody().at("/store/subscriptionPlan").asText()).isEqualTo("STARTER");
-        assertThat(created.getHeaders().get(HttpHeaders.SET_COOKIE)).hasSize(2);
+        assertThat(created.getHeaders().get(HttpHeaders.SET_COOKIE)).hasSize(2)
+                .allSatisfy(cookie -> assertThat(cookie).startsWith("khmercraft_"));
+        assertThat(ONBOARDING_CALL.get())
+                .containsEntry("path", "/internal/users/" + BUYER + "/seller-onboarding")
+                .containsEntry("body", "{\"promoteToSeller\":true}")
+                .containsEntry("forwardedFor", "203.0.113.9")
+                .containsEntry("userAgent", "Onboarding-Browser/2.0")
+                .containsEntry("serviceToken", "true");
 
         UUID storeId = UUID.fromString(created.getBody().at("/store/id").asText());
         ACTIVE_STORE_ID.set(storeId);
