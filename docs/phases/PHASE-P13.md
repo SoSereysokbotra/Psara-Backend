@@ -68,7 +68,8 @@ Legacy freeze procedure, final delta sync, Mongo archive, key rotation, removal 
 - [x] **P13-T2** (S083): `RouteMapIT.sharedFamiliesSplitByExactPath` (25 cases) covers `/api/sellers/my-stores/{id}/*` (store, order, pos, review, promotion, analytics, notification, support), `/api/products/{id}/reviews` (review) and `/api/admin/*` (admin, auth, catalog, order, payment, analytics, support). `finance` → payout cannot pass: no service serves it (ISS-027), so it stays on legacy.
 - [x] **P13-T3**, external half: `/internal/**` is `404` at the edge with every switch on (`RouteMapIT`, `InternalPathFilter`); trusted headers are stripped at the edge since P0. The service-to-service half is covered by each service's internal-route ITs.
 - [x] **P13-T4** (S084): `RequestSizeFilter` refuses non-multipart bodies over 6 MB and multipart bodies over 25 MB with `413 FILE_TOO_LARGE`, by declared length or while streaming (Q-128); `RequestSizeIT` (5). The CORS allowlist is per environment through `CORS_ALLOWED_ORIGINS` since P0-T12.
-- [ ] P13-T5 to P13-T15 not started. T9, T10, T12 and T14 need staging.
+- [x] **P13-T5** (S085): every route has a circuit breaker around a retry of `GET`/`HEAD` only; both act only when the gateway gets no answer, an open breaker answers `503 UPSTREAM_UNAVAILABLE` at once, no custom fallback bodies (Q-129); `ResilienceIT` (5).
+- [ ] P13-T6 to P13-T15 not started. T9, T10, T12 and T14 need staging.
 
 ## 4. Dependencies and prerequisites
 

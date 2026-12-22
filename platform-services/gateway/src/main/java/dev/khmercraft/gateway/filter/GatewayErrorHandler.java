@@ -9,6 +9,7 @@ import dev.khmercraft.common.domain.ErrorCode;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cloud.gateway.support.ServiceUnavailableException;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -21,7 +22,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Renders gateway failures in the platform envelope (ADR-0019, BUG-019). An upstream that refuses or
- * drops the call is {@code 503 UPSTREAM_UNAVAILABLE} (Q-61); the response never names the upstream. A request the
+ * drops the call, or whose circuit breaker is open (P13-T5), is {@code 503 UPSTREAM_UNAVAILABLE} (Q-61); the response never names the upstream. A request the
  * gateway itself refuses (a {@link PlatformException}, e.g. a body over the size limit) keeps its own code.
  */
 @Component
@@ -41,14 +42,17 @@ public class GatewayErrorHandler implements WebExceptionHandler {
     public Mono<Void> handle(ServerWebExchange exchange, Throwable failure) {
         ServerHttpResponse response = exchange.getResponse();
         // A started response cannot change its status; a ResponseStatusException already has the right one.
+        boolean breakerOpen = failure instanceof ServiceUnavailableException;
         if (response.isCommitted()
-                || failure instanceof ResponseStatusException
+                || failure instanceof ResponseStatusException && !breakerOpen
                 || !(failure instanceof Exception exception)) {
             return Mono.error(failure);
         }
         String path = exchange.getRequest().getPath().value();
         if (failure instanceof PlatformException refused) {
             log.info("Gateway refused request path={} code={}", path, refused.errorCode().code());
+        } else if (breakerOpen) {
+            log.warn("Circuit open path={}", path);
         } else if (failure instanceof IOException) {
             log.warn("Upstream call failed path={} cause={}", path, failure.getClass().getSimpleName());
         } else {
@@ -68,7 +72,9 @@ public class GatewayErrorHandler implements WebExceptionHandler {
 
         @Override
         protected ErrorCode mapServiceException(Exception exception) {
-            return exception instanceof IOException ? ErrorCode.UPSTREAM_UNAVAILABLE : null;
+            return exception instanceof IOException || exception instanceof ServiceUnavailableException
+                    ? ErrorCode.UPSTREAM_UNAVAILABLE
+                    : null;
         }
 
         @Override

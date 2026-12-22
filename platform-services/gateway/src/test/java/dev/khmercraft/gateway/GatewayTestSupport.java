@@ -3,6 +3,7 @@ package dev.khmercraft.gateway;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -34,6 +35,11 @@ abstract class GatewayTestSupport {
     /** Upstreams count a call to a path ending like this and drop the connection instead of answering. */
     static final String DROPPED_PATH = "/test/dropped";
 
+    /** Upstreams also drop a call whose query has this, so a real route path can be made to fail. */
+    static final String DROP_QUERY = "drop=true";
+    /** Upstreams answer a call whose query has this after {@link #SLOW_ANSWER}. */
+    static final String SLOW_QUERY = "slow=true";
+    static final Duration SLOW_ANSWER = Duration.ofMillis(1500);
     /** Upstreams read the whole body of a call to a path ending like this and answer with its length. */
     static final String BODY_PATH = "/test/body";
 
@@ -100,10 +106,14 @@ abstract class GatewayTestSupport {
                 .host("127.0.0.1")
                 .port(0)
                 .handle((request, response) -> {
-                    if (request.uri().endsWith(DROPPED_PATH)) {
+                    if (request.uri().endsWith(DROPPED_PATH) || request.uri().contains(DROP_QUERY)) {
                         DROPPED_CALLS.incrementAndGet();
                         response.withConnection(connection -> connection.channel().close());
                         return Mono.never();
+                    }
+                    if (request.uri().contains(SLOW_QUERY)) {
+                        return response.sendString(Mono.just(name + " " + request.uri() + " slow")
+                                .delayElement(SLOW_ANSWER));
                     }
                     if (request.uri().endsWith(BODY_PATH)) {
                         BODY_CALLS.incrementAndGet();
