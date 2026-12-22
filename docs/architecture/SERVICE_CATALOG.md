@@ -135,7 +135,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Owns:** `orders`, `order_items`, `delivery_info`, `order_status_history`, `order_sagas` (optional), `processed_events`.
 
 **Endpoints:** spec §20.4 (5), §20.7 seller orders/customers, §20.13 admin orders.
-**Internal:** `GET /internal/orders/{id}` (also carries `lines[]` with line id, product, name, store, unit price, quantity and subtotal for analytics, S075), `POST /internal/orders/{id}/mark-paid`, `POST /internal/orders/{id}/refund`, `GET /internal/orders/open-for-product/{productId}`.
+**Internal:** `GET /internal/orders/{id}` (also carries `lines[]` with line id, product, name, store, unit price, quantity and subtotal for analytics, S075), `POST /internal/orders/{id}/mark-paid`, `POST /internal/orders/{id}/refund` (`{amount?}` is that refund's own amount, added to `refundedAmount` up to the order total; no amount refunds the rest, BUG-041; no caller yet, and unlike the `payment.refunded.v1` consumer it has no de-duplication), `GET /internal/orders/open-for-product/{productId}`.
 
 **Publishes:** `order.placed.v1`, `order.status.changed.v1`, `order.cancelled.v1`, `order.delivered.v1`.
 **Consumes:** `payment.succeeded.v1`, `payment.failed.v1`, `payment.refunded.v1`.

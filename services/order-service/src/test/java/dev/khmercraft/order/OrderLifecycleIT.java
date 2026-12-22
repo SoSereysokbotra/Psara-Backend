@@ -87,6 +87,9 @@ class OrderLifecycleIT extends AbstractIntegrationTest {
     @Autowired
     private OrderRepository orders;
 
+    @Autowired
+    private dev.khmercraft.order.event.PaymentEventConsumer paymentEvents;
+
     @BeforeAll
     static void startMockUpstreams() throws IOException {
         upstream = HttpServer.create(new InetSocketAddress(0), 0);
@@ -816,6 +819,44 @@ class OrderLifecycleIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("BUG-041: partial refunds add up; together they reach a full refund; a redelivery adds nothing")
+    void partialRefundsAccumulate() {
+        UUID orderId = createSampleOrderId();
+        BigDecimal total = jdbcTemplate.queryForObject("SELECT total_amount FROM orders WHERE id = ?", BigDecimal.class,
+                orderId);
+        publishPaymentEvent(UUID.randomUUID(), "payment.succeeded.v1", orderId, "tran-acc", null, null);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(orders.findById(orderId).orElseThrow().getPaymentStatus()).isEqualTo(PaymentStatus.PAID));
+
+        UUID first = UUID.randomUUID();
+        publishPaymentEvent(first, "payment.refunded.v1", orderId, null, new BigDecimal("10.00"), null);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(refunded(orderId)).isEqualByComparingTo("10.00"));
+        publishPaymentEvent(UUID.randomUUID(), "payment.refunded.v1", orderId, null, new BigDecimal("20.00"), null);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(refunded(orderId)).isEqualByComparingTo("30.00"));
+        assertThat(jdbcTemplate.queryForObject("SELECT refund_status FROM orders WHERE id = ?", String.class, orderId))
+                .isEqualTo("PARTIAL");
+        assertThat(orders.findById(orderId).orElseThrow().getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
+
+        paymentEvents.consume(paymentMessage(first, "payment.refunded.v1", orderId, null, new BigDecimal("10.00"), null));
+        assertThat(refunded(orderId)).as("a redelivered refund adds nothing").isEqualByComparingTo("30.00");
+
+        BigDecimal rest = total.subtract(new BigDecimal("30.00"));
+        publishPaymentEvent(UUID.randomUUID(), "payment.refunded.v1", orderId, null, rest, null);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(orders.findById(orderId).orElseThrow().getPaymentStatus()).isEqualTo(PaymentStatus.REFUNDED));
+        assertThat(refunded(orderId)).isEqualByComparingTo(total);
+        assertThat(jdbcTemplate.queryForObject("SELECT refund_status FROM orders WHERE id = ?", String.class, orderId))
+                .isEqualTo("FULL");
+
+        callInternal(HttpMethod.POST, "/internal/orders/" + orderId + "/refund", Map.of("amount", 5.00));
+        assertThat(refunded(orderId)).as("never more than the order total").isEqualByComparingTo(total);
+    }
+
+    private BigDecimal refunded(UUID orderId) {
+        return jdbcTemplate.queryForObject("SELECT refunded_amount FROM orders WHERE id = ?", BigDecimal.class, orderId);
+    }
+
+    @Test
     @DisplayName("Concurrent transitions: one wins and the other returns 409, no last-writer-wins")
     void concurrentTransitionsOneWinsOneConflict() throws Exception {
         UUID orderId = createSampleOrderId();
@@ -881,6 +922,11 @@ class OrderLifecycleIT extends AbstractIntegrationTest {
 
     private void publishPaymentEvent(
             UUID eventId, String type, UUID orderId, String tranId, BigDecimal amount, String reason) {
+        rabbitTemplate.send(EventTopology.EVENTS_EXCHANGE, type, paymentMessage(eventId, type, orderId, tranId, amount, reason));
+    }
+
+    private static Message paymentMessage(
+            UUID eventId, String type, UUID orderId, String tranId, BigDecimal amount, String reason) {
         Map<String, Object> data = new java.util.LinkedHashMap<>();
         data.put("orderId", orderId);
         if (tranId != null) {
@@ -895,10 +941,9 @@ class OrderLifecycleIT extends AbstractIntegrationTest {
         EventEnvelope envelope = new EventEnvelope(
                 eventId, type, "payment-service", "order/" + orderId, Instant.now(), null, null, 1,
                 EventJson.toData(data));
-        Message message = MessageBuilder.withBody(EventJson.write(envelope).getBytes(StandardCharsets.UTF_8))
+        return MessageBuilder.withBody(EventJson.write(envelope).getBytes(StandardCharsets.UTF_8))
                 .setContentType(MessageProperties.CONTENT_TYPE_JSON)
                 .build();
-        rabbitTemplate.send(EventTopology.EVENTS_EXCHANGE, type, message);
     }
 
     private ResponseEntity<JsonNode> call(

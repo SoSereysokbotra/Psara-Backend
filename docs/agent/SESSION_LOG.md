@@ -1,5 +1,20 @@
 # Session Log
 
+## S081 — 2026-12-22 — BUG-041 partial refunds — Claude
+
+**Documents read:** `BUGS.md` (BUG-041), `SERVICE_CATALOG.md` §3.6, spec §5 order internal routes, order `OrderLifecycleService.markRefunded`, `PaymentEventConsumer`, `InternalOrderController`, `OrderLifecycleIT`.
+
+**Scope:** second of the three open bugs the owner agreed to fix. Branch `fix/bug-041-partial-refunds` from `main` `26280ea`.
+
+**Work done:**
+- `markRefunded` adds each refund's amount to what was refunded before, capped at the order total; no amount still means the rest. A redelivered `payment.refunded.v1` adds nothing (the consumer claims the event id in the same transaction).
+- `OrderLifecycleIT.partialRefundsAccumulate`; the payment-event helper now builds the message separately so a redelivery can go straight through the consumer.
+- Docs: `BUGS.md` (BUG-041 moved to fixed), `SERVICE_CATALOG.md` (internal refund route meaning), `HANDOFF.md`.
+
+**Verification:** `./mvnw -B -pl services/order-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 8 unit + 154 IT, coverage met, Checkstyle 0, SpotBugs 0. No contract change.
+
+**State on exit:** committed on `fix/bug-041-partial-refunds`, not pushed or merged. Next: BUG-042.
+
 ## S080 — 2026-12-22 — BUG-043 store creation and the seller role — Claude
 
 **Documents read:** `AGENTS.md` (A-5, A-6, §10), `BUGS.md` (BUG-043), `PHASE-P7.md` (P7-T11), spec §9 rows 39–40, §20.17, `SERVICE_CATALOG.md` §3.1 and §3.4, `SECURITY_ARCHITECTURE.md`, store `StoreWriteService`, `AuthClient`, `StoreWriteController`, `StoreWriteIT`; auth `SellerRegistrationService`, `SessionService`, `SessionCookies`, `InternalUserController`, `InternalUserIT`; platform `ServiceTokens`; legacy `sellers.controller.ts` and `sellers.service.ts` `createStore` (read-only).
