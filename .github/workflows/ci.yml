@@ -77,7 +77,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+      # ISS-025: setup-java's own Maven cache has no restore keys, so any pom change started the
+      # build from an empty repository and every artifact came from Maven Central again.
+      # restore-keys reuse the newest earlier cache, so only new artifacts are downloaded.
+      - name: Restore Maven repository and wrapper
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
       - name: Verify complete Maven reactor
         if: needs.changes.outputs.full == 'true'
         run: ./mvnw -B -ntp verify
