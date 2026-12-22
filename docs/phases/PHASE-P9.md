@@ -1,6 +1,6 @@
 # Phase P9 — Payouts (`payout-service`)
 
-> **Status:** BLOCKED (P5, P7) · **Milestone:** M4 · **Gate:** G4 · **Depends on:** P5, P7 · **Effort:** ~8 person-weeks
+> **Status:** IN_PROGRESS (started under exception `ISS-023`; P5/P7 gates still open) · **Milestone:** M4 · **Gate:** G4 · **Depends on:** P5, P7 · **Effort:** ~8 person-weeks
 > **Spec:** §5.7, §3.10, §19.3 (BR-19…BR-28), §20.12, §21.1 (payout correction), §22.1 (P9), §22.2 (PAYOUT-1…12)
 > **Services:** `payout-service`
 
@@ -49,23 +49,21 @@ None required in the hot path: accrual is event-driven. Admin balances read loca
 
 ## 3. Tasks
 
-| ID | Task |
-|---|---|
-| P9-T1 | Migrations incl. the §21.1 `payout_lines.status` correction + partial unique index |
-| P9-T2 | `CommissionCalculator` (pure, 100% branch coverage) incl. proration and COD sign |
-| P9-T3 | `PayoutSchedule` policy (`nextPayoutDate` for WEEKLY/BIWEEKLY/MONTHLY per BR-27) |
-| P9-T4 | `order.delivered.v1` consumer → ledger accrual with `available_at`; idempotent |
-| P9-T5 | `payment.refunded.v1` consumer → reversal/proration; idempotent |
-| P9-T6 | Balance query: available vs on-hold derived from the ledger (no stored running total) |
-| P9-T7 | Payout account CRUD with reset-to-pending on edit; masking in responses |
-| P9-T8 | Payout creation: select eligible lines, snapshot commission/account/store name, insert with `ACTIVE` lines |
-| P9-T9 | Mark paid / cancel (cancel → lines `RELEASED`) |
-| P9-T10 | `run-due` batch (dry-run + real) honoring minimum payout and schedule |
-| P9-T11 | Admin settings update with audit hook; affects future payouts only |
-| P9-T12 | ETL: payout history reconstructed from orders + legacy payouts, reconciled against bank records before load |
-| P9-T13 | OpenAPI export + payout fixtures (masked account) per §19.6 |
-
----
+| ID | Task | Status (S070) |
+|---|---|---|
+| P9-T1 | Migrations incl. the §21.1 `payout_lines.status` correction + partial unique index | DONE — `V2__payout_schema.sql`; guard is per store (Q-74, Q-75), support tables Q-76/Q-77 |
+| P9-T2 | `CommissionCalculator` (pure, 100% branch coverage) incl. proration and COD sign | DONE — 24/24 branches, JaCoCo rule |
+| P9-T3 | `PayoutSchedule` policy (`nextPayoutDate` for WEEKLY/BIWEEKLY/MONTHLY per BR-27) | DONE — 12/12 branches, JaCoCo rule added |
+| P9-T4 | `order.delivered.v1` consumer → ledger accrual with `available_at`; idempotent | DONE — enriches from `GET /internal/orders/{id}`; order-service down → retry/DLQ (tested) |
+| P9-T5 | `payment.refunded.v1` consumer → reversal/proration; idempotent | DONE — refunds summed per order (BUG-041); after-payout policy Q-80 |
+| P9-T6 | Balance query: available vs on-hold derived from the ledger (no stored running total) | DONE |
+| P9-T7 | Payout account CRUD with reset-to-pending on edit; masking in responses | DONE — KHQR via media-service (Q-79); admin masking Q-84 |
+| P9-T8 | Payout creation: select eligible lines, snapshot commission/account/store name, insert with `ACTIVE` lines | DONE — `FOR UPDATE` + partial unique index; concurrent create → one payout + one `409` (tested) |
+| P9-T9 | Mark paid / cancel (cancel → lines `RELEASED`) | DONE — proof via media-service; PDF receipts blocked by BUG-042 |
+| P9-T10 | `run-due` batch (dry-run + real) honoring minimum payout and schedule | DONE — payout day in `Asia/Phnom_Penh` (Q-81) |
+| P9-T11 | Admin settings update with audit hook; affects future payouts only | DONE — `payout_audit` (Q-77); unpaid lines re-settled at current settings, payouts frozen (BR-28) |
+| P9-T12 | ETL: payout history reconstructed from orders + legacy payouts, reconciled against bank records before load | PARTIAL — `LegacyPayoutMigration` loads settings/accounts/payouts/lines (`LegacyPayoutMigrationIT`); open pre-cutover balances and the bank reconciliation are not done (Q-83) |
+| P9-T13 | OpenAPI export + payout fixtures (masked account) per §19.6 | DONE — `contracts/openapi/payout-service.yaml`; AsyncAPI `payout.*` + `PaymentRefundedData` |
 
 ## 4. Dependencies and prerequisites
 
@@ -89,14 +87,12 @@ P5 (delivered events with `deliveredAt`) and P7 (stores for names). Payment refu
 
 ## 6. Exit gate (G4, payout items)
 
-- [ ] `PAYOUT-1 … PAYOUT-12` green.
-- [ ] `CommissionCalculator` and `PayoutSchedule` at 100% branch coverage.
-- [ ] Double-payment guard demonstrated: two concurrent create requests for the same order produce one line and one `409`.
-- [ ] Balance derivation proven: deleting a cached total is impossible because none exists.
-- [ ] Legacy payout ETL reconciles to the bank statement for every historical paid payout (or is explicitly quarantined and reported).
-- [ ] Completion report appended.
-
----
+- [x] `PAYOUT-1 … PAYOUT-12` green. (`CommissionCalculatorTest`, `PayoutFlowIT`, S070)
+- [x] `CommissionCalculator` and `PayoutSchedule` at 100% branch coverage. (JaCoCo class rules)
+- [x] Double-payment guard demonstrated: two concurrent create requests for the same order produce one line and one `409`. (`PayoutFlowIT.concurrentCreateProducesOnePayout`)
+- [x] Balance derivation proven: deleting a cached total is impossible because none exists. (no balance column; `PayoutFlowIT.adminBalances`)
+- [ ] Legacy payout ETL reconciles to the bank statement for every historical paid payout (or is explicitly quarantined and reported). — **Open:** needs the bank records and a live run (Q-83).
+- [ ] Completion report appended. — after the owner reviews S070.
 
 ## 7. Risks and watch items
 

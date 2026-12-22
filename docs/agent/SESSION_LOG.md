@@ -1,5 +1,26 @@
 # Session Log
 
+## S070 — 2026-12-22 — P9 payout-service — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P9.md`, spec §5.7, §19.3 (BR-19…BR-28), §20.12, §21.1, legacy `payouts.service.ts` / `payouts.validation.ts` / `payouts.routes.ts` (read-only), the other agent's P9 plan with the owner's 8 corrections.
+
+**Work done (`feat/p9-payout-service`, uncommitted):**
+- `services/payout-service` (`P9-T1`–`P9-T11`, `P9-T13`, `P9-T12` partial): `V2__payout_schema.sql` (§6.2 DDL + §21.1 status column; per-store guards Q-74/Q-75; support tables Q-76/Q-77), `CommissionCalculator` (BR-19…BR-22, online methods `ABA_PAYWAY`/`ABA_DEMO`/`STRIPE_SANDBOX`), `PayoutSchedule` (BR-27), `StoreBalance` (derived, no stored total), consumers for `order.delivered.v1` (always enriches from `GET /internal/orders/{id}`; failure → retry/DLQ) and `payment.refunded.v1` (summed per order), payout create/mark-paid/cancel/run-due, accounts with masking `•••• 6789`, settings with audit, 13 endpoints + `/api/v1` aliases (v1 money `{amount,currency}`), `LegacyPayoutMigration`.
+- Proof and KHQR data URLs are input only: stored through media-service, only URLs kept (Q-79).
+- order-service: COD orders become `PAID` on delivery (`BUG-040`); `GET /internal/orders/{id}` adds `channel`, `voided`, `refundStatus`, `refundedAmount`.
+- platform-common: payout error codes (Q-78). Root `pom.xml`: module + `*PayoutSchedule` 100% branch rule.
+- Contracts: `contracts/openapi/payout-service.yaml` (new); AsyncAPI `payout.created/paid/cancelled.v1`, payout-service operations, `PaymentRefundedData` (payload confirmed from payment-service: `paymentId`, `orderId`, `amount` of that refund, `refundedAt`).
+- Found and logged, not fixed here: `BUG-041` (order-service overwrites `refundedAmount` per refund), `BUG-042` (media-service rejects PDF data URIs, so PDF receipts fail).
+- Docs: `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md` §8, `API_CONTRACT_STRATEGY.md`, `open-questions.md` (Q-74…Q-86), `BUGS.md`, `ISSUES.md` (`ISS-023` extended to P9), `PHASE-P9.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:**
+- `.\mvnw.cmd -B -pl services/order-service,services/payout-service -am verify` — exit 0, BUILD SUCCESS, 5:34 min. order-service 152 ITs (incl. BUG-040 test); payout-service 27 unit + 19 IT (`PayoutFlowIT` 17, `OpenApiContractIT`, `LegacyPayoutMigrationIT`), 0 failures; JaCoCo met (`CommissionCalculator` 24/24, `PayoutSchedule` 12/12 branches; domain and service 97% lines), Checkstyle 0, SpotBugs 0.
+- `npx @redocly/cli@2.87.0 lint contracts/openapi/payout-service.yaml` — valid (3 warnings: license, two 4xx-response). `npx @asyncapi/cli@6.2.2 validate` — valid (1 info).
+- `git diff --check` — exit 0.
+- Full `.\mvnw.cmd -B clean verify` — see `HANDOFF.md` §2.
+
+**State on exit:** uncommitted on `feat/p9-payout-service`; waiting for the owner to approve commit, merge and push. The bank-reconciliation gate item stays unticked.
+
 ## S069 (cont.) — 2026-12-22 — P8 review-service — Antigravity
 
 **Work done (`feat/p8-review-service`):**

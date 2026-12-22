@@ -650,6 +650,29 @@ class OrderLifecycleIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("BUG-040: delivering a COD order makes it PAID; the internal view carries settlement fields")
+    void deliveringCodOrderMarksItPaidAndInternalViewCarriesSettlementFields() {
+        UUID orderId = createSampleOrderId();
+        JsonNode before = callInternal(HttpMethod.GET, "/internal/orders/" + orderId, null).getBody();
+        assertThat(before.path("paymentMethod").asText()).isEqualTo("COD");
+        assertThat(before.path("paymentStatus").asText()).isEqualTo("PENDING");
+        assertThat(before.path("channel").asText()).isEqualTo("MARKETPLACE");
+        assertThat(before.path("voided").asBoolean()).isFalse();
+        assertThat(before.path("refundStatus").asText()).isEqualTo("NONE");
+
+        for (String status : List.of("CONFIRMED", "SHIPPED", "DELIVERED")) {
+            assertThat(call(HttpMethod.PATCH, "/api/orders/" + orderId + "/status",
+                    Map.of("status", status), SELLER, TestUserRole.SELLER).getStatusCode())
+                    .isEqualTo(HttpStatus.OK);
+        }
+
+        JsonNode after = callInternal(HttpMethod.GET, "/internal/orders/" + orderId, null).getBody();
+        assertThat(after.path("orderStatus").asText()).isEqualTo("DELIVERED");
+        assertThat(after.path("paymentStatus").asText()).isEqualTo("PAID");
+        assertThat(after.path("items").get(0).path("sellerUserId").asText()).isNotBlank();
+    }
+
+    @Test
     @DisplayName("Internal POST mark-paid success, validation and cancelled-order conflict")
     void internalMarkPaidSuccessAndValidation() {
         UUID orderId = createSampleOrderId();

@@ -15,6 +15,7 @@ import dev.khmercraft.order.domain.OrderItem;
 import dev.khmercraft.order.domain.OrderStateMachine;
 import dev.khmercraft.order.domain.OrderStatus;
 import dev.khmercraft.order.domain.OrderStatusHistory;
+import dev.khmercraft.order.domain.PaymentMethod;
 import dev.khmercraft.order.domain.PaymentStatus;
 import dev.khmercraft.order.domain.RefundStatus;
 import dev.khmercraft.order.domain.StatusActor;
@@ -133,6 +134,12 @@ public class OrderLifecycleService {
             Instant now = clock.instant();
             order.setOrderStatus(targetStatus);
             order.setUpdatedAt(now);
+            // Spec §5.5 and §19 order rules: COD is collected at the door, so delivery makes it PAID (BUG-040).
+            if (targetStatus == OrderStatus.DELIVERED
+                    && order.getPaymentMethod() == PaymentMethod.COD
+                    && order.getPaymentStatus() != PaymentStatus.PAID) {
+                order.setPaymentStatus(PaymentStatus.PAID);
+            }
             boolean refundRequested = targetStatus == OrderStatus.CANCELLED
                     && order.getPaymentStatus() == PaymentStatus.PAID;
 

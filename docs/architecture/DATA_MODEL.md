@@ -83,7 +83,7 @@ The physical schema is defined once, in the specification. Use this map to find 
 | cart | `carts`, `cart_items` | §6.2 cart-service |
 | order | `orders`, `order_items`, `delivery_info`, `order_status_history`, `order_sagas` (optional), `processed_events` | §6.2 order-service |
 | payment | `payment_intents`, `payment_attempts`, `payway_transactions`, `refunds`, `subscription_payments`, `plan_prices`, `pos_khqr_transactions` | §6.2 payment-service |
-| payout | `payout_accounts`, `platform_settings`, `payable_ledger`, `seller_payouts`, `payout_lines` | §6.2 payout-service + §21.1 correction |
+| payout | `payout_accounts`, `platform_settings`, `payable_ledger`, `seller_payouts`, `payout_lines` (§21.1 `status` column applied), plus local support tables `payout_stores`, `order_refunds` (Q-76) and `payout_audit` (Q-77). Implemented in P9 `V2__payout_schema.sql`; see "Payout schema as built" below | §6.2 payout-service + §21.1 correction |
 | review | `reviews`, `review_images` (v1). `review_replies` / `review_flags` are **not created** in v1 — see Q-06; a single `seller_response` column carries replies | §6.2 review-service |
 | promotion | `promotion_campaigns`, `promotion_slides`, `discounts` | §6.2 + §21.8 |
 | pos | `pos_registers`, `pos_shifts` | §6.2 |
@@ -94,6 +94,22 @@ The physical schema is defined once, in the specification. Use this map to find 
 | admin | `admin_audit_log` | §21.5 |
 | analytics | `dim_store`, `dim_product`, `fact_sales`, `daily_rollups`, `report_jobs` | §21.6 |
 | all | `outbox_events`, `idempotency_keys`, `processed_events` | §21.2 — shipped once as platform-owned Flyway `V1` in `platform-messaging` (`classpath:db/platform/V1__platform_outbox_idempotency.sql`). Services set `spring.flyway.locations: classpath:db/platform,classpath:db/migration` and number their own migrations from `V2`. `processed_events` is keyed `(consumer_group, event_id)` per §21.2's text, not the `event_id`-only §6.2 sketch (Q-31). |
+
+### Payout schema as built (P9, `services/payout-service` `V2__payout_schema.sql`)
+
+The §6.2 DDL is followed column for column (including `seller_payouts.currency CHAR(3)` and the §21.1 `payout_lines.status VARCHAR(10)` with `ACTIVE`/`RELEASED`). The differences, each with an open question:
+
+| Table | Difference from §6.2 | Why |
+|---|---|---|
+| `payable_ledger` | `UNIQUE (order_id, store_id)` instead of `(order_id, seller_user_id)` | An order is settled per store, as legacy `linesForOrder` does; one seller may own several stores (Q-74) |
+| `payable_ledger` | extra order snapshot columns: `order_number`, `payment_method`, `collected_by`, `delivered_at`, `order_subtotal`, `order_total`, `order_refunded`, `refunded`, `updated_at` | Lines are shown and paid without calling order-service per row (PHASE-P9 §2.5); `order_refunded` keeps the order's refunds so a settings change can re-settle unpaid lines (Q-76) |
+| `payout_lines` | extra `store_id`; the active guard is `UNIQUE (store_id, order_id) WHERE status = 'ACTIVE'` | A multi-store order is paid once per store (Q-75) |
+| `payout_stores` | new: `store_id`, `name`, `slug`, `owner_user_id` | Store names and owners for balances and ownership checks without store-service calls (Q-76) |
+| `order_refunds` | new: one row per `payment.refunded.v1` (`event_id` unique) | Refund events carry that refund's amount, so the order total is their sum, whatever the arrival order (Q-76, BUG-041) |
+| `payout_audit` | new: admin money decisions with a `jsonb` detail | P9-T11 audit hook (Q-77) |
+| `payout_accounts.khqr_image_url`, `seller_payouts.proof_url` | `CHECK` that the value is not a `data:` URI | Files go through media-service; only URLs are stored (A-15, Q-79) |
+
+No table stores a balance or running total: available and on-hold balances are summed from `payable_ledger` rows on every read (P9-T6).
 
 **Three spec entries are explicitly invalid and are corrected in §21.1 — implement the corrections, not the originals:**
 1. The payout double-payment partial index cannot reference another table; use `payout_lines.status` (`ACTIVE`/`RELEASED`) with `UNIQUE (order_id) WHERE status='ACTIVE'`.
@@ -115,8 +131,8 @@ These are the invariants that must survive a buggy service, a concurrent request
 | One review per buyer/order/product | `UNIQUE (buyer_id, order_id, product_id)` | BR-34 |
 | One open shift per register | partial unique on `pos_shifts(register_id) WHERE status='OPEN'` | POS-1 |
 | One payout account per store | `UNIQUE (payout_accounts.store_id)` | — |
-| No order paid twice | partial unique on `payout_lines(order_id) WHERE status='ACTIVE'` | BR-24 |
-| One payout accrual per order per seller | `UNIQUE (payable_ledger.order_id, seller_user_id)` | BR-24 |
+| No order paid twice | partial unique on `payout_lines(store_id, order_id) WHERE status='ACTIVE'` (per store, Q-75) | BR-24 |
+| One payout accrual per order per store | `UNIQUE (payable_ledger.order_id, store_id)` (Q-74) | BR-24 |
 | No negative stock | `CHECK (stock >= 0)` + conditional `UPDATE … WHERE stock >= :qty` | BR-08, BR-12 |
 | No duplicate settlement | `UNIQUE (tran_id)` + status guard | PAY-4 |
 | No duplicate event handling | `PRIMARY KEY (consumer_group, event_id)` in `processed_events` (spec §21.2) — event_id alone would block a service that consumes the same event in two groups | A-14 |

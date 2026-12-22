@@ -173,13 +173,15 @@ class ErrorEnvelopeTest {
                 ErrorCode.PRODUCT_NOT_FOUND, ErrorCode.IMAGE_NOT_FOUND, ErrorCode.CART_ITEM_NOT_FOUND, ErrorCode.ORDER_ITEM_NOT_FOUND,
                 ErrorCode.ADDRESS_NOT_FOUND, ErrorCode.USER_NOT_FOUND, ErrorCode.COLLECTION_NOT_FOUND,
                 ErrorCode.APPLICATION_NOT_FOUND, ErrorCode.CATEGORY_NOT_FOUND, ErrorCode.WAREHOUSE_NOT_FOUND,
-                ErrorCode.REVIEW_NOT_FOUND);
+                ErrorCode.REVIEW_NOT_FOUND, ErrorCode.PAYOUT_NOT_FOUND, ErrorCode.NOT_FOUND);
         addStatuses(statuses, 409, ErrorCode.INSUFFICIENT_STOCK, ErrorCode.OUT_OF_STOCK,
                 ErrorCode.ILLEGAL_TRANSITION, ErrorCode.ALREADY_IN_STATUS, ErrorCode.ALREADY_APPLIED,
                 ErrorCode.ALREADY_REVIEWED,
                 ErrorCode.ORDER_NOT_DELIVERED, ErrorCode.PRODUCT_IN_OPEN_ORDERS, ErrorCode.SLUG_TAKEN,
                 ErrorCode.EMAIL_IN_USE, ErrorCode.ALREADY_REPLIED, ErrorCode.ORDER_NOT_PAYABLE,
-                ErrorCode.CASE_CLOSED, ErrorCode.MEDIA_IN_USE, ErrorCode.UPLOAD_NOT_FOUND, ErrorCode.ADDRESS_LIMIT);
+                ErrorCode.CASE_CLOSED, ErrorCode.MEDIA_IN_USE, ErrorCode.UPLOAD_NOT_FOUND, ErrorCode.ADDRESS_LIMIT,
+                ErrorCode.NO_PAYOUT_ACCOUNT, ErrorCode.PAYOUT_ACCOUNT_UNVERIFIED, ErrorCode.PAYOUT_IN_PROGRESS,
+                ErrorCode.NOTHING_TO_PAY, ErrorCode.PAYOUT_NOT_PENDING);
         addStatuses(statuses, 413, ErrorCode.FILE_TOO_LARGE);
         addStatuses(statuses, 415, ErrorCode.UNSUPPORTED_MEDIA_TYPE);
         addStatuses(statuses, 422, ErrorCode.VALIDATION_ERROR);

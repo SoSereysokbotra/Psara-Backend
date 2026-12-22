@@ -35,6 +35,10 @@ public enum ErrorCode {
     CATEGORY_NOT_FOUND(404),
     WAREHOUSE_NOT_FOUND(404),
     REVIEW_NOT_FOUND(404),
+    /** Payouts (§20.12, P9): an unknown or foreign payout; legacy code. */
+    PAYOUT_NOT_FOUND(404),
+    /** Generic legacy 404 used by the payout account review (§20.12, P9). */
+    NOT_FOUND(404),
     INSUFFICIENT_STOCK(409),
     OUT_OF_STOCK(409),
     ILLEGAL_TRANSITION(409),
@@ -51,6 +55,12 @@ public enum ErrorCode {
     MEDIA_IN_USE(409),
     UPLOAD_NOT_FOUND(409),
     ADDRESS_LIMIT(409),
+    /** Payout creation and run-due (P9, legacy codes): see open-questions Q-78. */
+    NO_PAYOUT_ACCOUNT(409),
+    PAYOUT_ACCOUNT_UNVERIFIED(409),
+    PAYOUT_IN_PROGRESS(409),
+    NOTHING_TO_PAY(409),
+    PAYOUT_NOT_PENDING(409),
     FILE_TOO_LARGE(413),
     UNSUPPORTED_MEDIA_TYPE(415),
     VALIDATION_ERROR(422),

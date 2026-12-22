@@ -1,0 +1,2325 @@
+openapi: 3.1.0
+info:
+  title: Psara Payout Service
+  description: "Seller payables ledger, payout accounts, and admin payouts (§5.7,\
+    \ §20.12)."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/payouts/my-stores/{storeId}/account:
+    put:
+      tags:
+      - Payouts
+      summary: Save the store's payout account
+      description: "Owner only. Any save resets the account to PENDING_VERIFICATION.\
+        \ khqrImage is a PNG, JPG or WebP data URL (5 MB) on input; the response is\
+        \ masked and carries no image. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: saveAccount
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/my-stores/{storeId}/account:
+    put:
+      tags:
+      - Payouts
+      summary: Save the store's payout account
+      description: "Owner only. Any save resets the account to PENDING_VERIFICATION.\
+        \ khqrImage is a PNG, JPG or WebP data URL (5 MB) on input; the response is\
+        \ masked and carries no image. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR,\
+        \ 503 UPSTREAM_UNAVAILABLE."
+      operationId: saveAccount_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/payouts/my-stores/storeId/account
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/my-stores/storeId/account
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/payouts/my-stores/storeId/account
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/admin/settings:
+    put:
+      tags:
+      - Admin payouts
+      summary: Update payout settings (v1 money)
+      description: "Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: updateSettingsV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/settings
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/admin/settings
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/payouts/admin/settings:
+    put:
+      tags:
+      - Admin payouts
+      summary: Update payout settings
+      description: "Partial update, audited. Unpaid lines are re-settled at the new\
+        \ rate and hold window; existing payouts never change (BR-28). Errors: 403\
+        \ FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: updateSettings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/admin/payouts:
+    get:
+      tags:
+      - Admin payouts
+      summary: List payouts (v1 money)
+      description: "Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: listV1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutListViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/payouts
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/admin/payouts
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Admin payouts
+      summary: Create a payout (v1 money)
+      description: "Errors: 403 FORBIDDEN, 404 STORE_NOT_FOUND, 409 PAYOUT_IN_PROGRESS,\
+        \ 409 NOTHING_TO_PAY, 422 VALIDATION_ERROR."
+      operationId: createV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePayoutRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/payouts
+                    code: FORBIDDEN
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/payouts/admin/payouts
+                    code: STORE_NOT_FOUND
+        "409":
+          description: "PAYOUT_IN_PROGRESS, NOTHING_TO_PAY"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYOUT_IN_PROGRESS:
+                  value:
+                    type: https://khmercraft.com/errors/payout-in-progress
+                    title: Conflict
+                    status: 409
+                    detail: Payout in progress
+                    instance: /api/v1/payouts/admin/payouts
+                    code: PAYOUT_IN_PROGRESS
+                NOTHING_TO_PAY:
+                  value:
+                    type: https://khmercraft.com/errors/nothing-to-pay
+                    title: Conflict
+                    status: 409
+                    detail: Nothing to pay
+                    instance: /api/v1/payouts/admin/payouts
+                    code: NOTHING_TO_PAY
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/admin/payouts
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/admin/payouts/{payoutId}/paid:
+    post:
+      tags:
+      - Admin payouts
+      summary: Record the transfer (v1 money)
+      description: "Errors: 403 FORBIDDEN, 404 PAYOUT_NOT_FOUND, 409 PAYOUT_NOT_PENDING,\
+        \ 422 VALIDATION_ERROR."
+      operationId: markPaidV1
+      parameters:
+      - name: payoutId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaidRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/payouts/payoutId/paid
+                    code: FORBIDDEN
+        "404":
+          description: PAYOUT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYOUT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/payout-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Payout not found
+                    instance: /api/v1/payouts/admin/payouts/payoutId/paid
+                    code: PAYOUT_NOT_FOUND
+        "409":
+          description: PAYOUT_NOT_PENDING
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYOUT_NOT_PENDING:
+                  value:
+                    type: https://khmercraft.com/errors/payout-not-pending
+                    title: Conflict
+                    status: 409
+                    detail: Payout not pending
+                    instance: /api/v1/payouts/admin/payouts/payoutId/paid
+                    code: PAYOUT_NOT_PENDING
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/admin/payouts/payoutId/paid
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/admin/payouts/{payoutId}/cancel:
+    post:
+      tags:
+      - Admin payouts
+      summary: Cancel a pending payout (v1 money)
+      description: "Errors: 403 FORBIDDEN, 404 PAYOUT_NOT_FOUND, 409 PAYOUT_NOT_PENDING,\
+        \ 422 VALIDATION_ERROR."
+      operationId: cancelV1
+      parameters:
+      - name: payoutId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/payouts/payoutId/cancel
+                    code: FORBIDDEN
+        "404":
+          description: PAYOUT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYOUT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/payout-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Payout not found
+                    instance: /api/v1/payouts/admin/payouts/payoutId/cancel
+                    code: PAYOUT_NOT_FOUND
+        "409":
+          description: PAYOUT_NOT_PENDING
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYOUT_NOT_PENDING:
+                  value:
+                    type: https://khmercraft.com/errors/payout-not-pending
+                    title: Conflict
+                    status: 409
+                    detail: Payout not pending
+                    instance: /api/v1/payouts/admin/payouts/payoutId/cancel
+                    code: PAYOUT_NOT_PENDING
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/admin/payouts/payoutId/cancel
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/admin/payouts/run-due:
+    post:
+      tags:
+      - Admin payouts
+      summary: Create payouts for every due store (v1 money)
+      description: "Errors: 403 FORBIDDEN."
+      operationId: runDueV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunDueRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunDueViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/payouts/run-due
+                    code: FORBIDDEN
+      security:
+      - bearerAuth: []
+  /api/payouts/admin/payouts:
+    get:
+      tags:
+      - Admin payouts
+      summary: List payouts
+      description: "Newest first; page and limit are clamped (limit 1-100, default\
+        \ 20). Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: list
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutListViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Admin payouts
+      summary: Create a payout for a store
+      description: "Locks the store's ready lines into a PENDING payout; with paid,\
+        \ records the transfer at once. Errors: 403 FORBIDDEN, 404 STORE_NOT_FOUND,\
+        \ 409 NO_PAYOUT_ACCOUNT, 409 PAYOUT_ACCOUNT_UNVERIFIED, 409 PAYOUT_IN_PROGRESS,\
+        \ 409 NOTHING_TO_PAY, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePayoutRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "409":
+          description: "NO_PAYOUT_ACCOUNT, PAYOUT_ACCOUNT_UNVERIFIED, PAYOUT_IN_PROGRESS,\
+            \ NOTHING_TO_PAY"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NO_PAYOUT_ACCOUNT:
+                  value:
+                    error:
+                      code: NO_PAYOUT_ACCOUNT
+                      message: No payout account
+                PAYOUT_ACCOUNT_UNVERIFIED:
+                  value:
+                    error:
+                      code: PAYOUT_ACCOUNT_UNVERIFIED
+                      message: Payout account unverified
+                PAYOUT_IN_PROGRESS:
+                  value:
+                    error:
+                      code: PAYOUT_IN_PROGRESS
+                      message: Payout in progress
+                NOTHING_TO_PAY:
+                  value:
+                    error:
+                      code: NOTHING_TO_PAY
+                      message: Nothing to pay
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/payouts/admin/payouts/{payoutId}/paid:
+    post:
+      tags:
+      - Admin payouts
+      summary: Record the transfer for a payout
+      description: "proofUrl is an image or PDF data URL (5 MB) on input; it is stored\
+        \ and only its URL returned. Errors: 403 FORBIDDEN, 404 PAYOUT_NOT_FOUND,\
+        \ 409 PAYOUT_NOT_PENDING, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: markPaid
+      parameters:
+      - name: payoutId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaidRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: PAYOUT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYOUT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PAYOUT_NOT_FOUND
+                      message: Payout not found
+        "409":
+          description: PAYOUT_NOT_PENDING
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYOUT_NOT_PENDING:
+                  value:
+                    error:
+                      code: PAYOUT_NOT_PENDING
+                      message: Payout not pending
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/payouts/admin/payouts/{payoutId}/cancel:
+    post:
+      tags:
+      - Admin payouts
+      summary: Cancel a pending payout
+      description: "Releases its lines (BR-25). reason is 3-500 characters. Errors:\
+        \ 403 FORBIDDEN, 404 PAYOUT_NOT_FOUND, 409 PAYOUT_NOT_PENDING, 422 VALIDATION_ERROR."
+      operationId: cancel
+      parameters:
+      - name: payoutId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: PAYOUT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYOUT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PAYOUT_NOT_FOUND
+                      message: Payout not found
+        "409":
+          description: PAYOUT_NOT_PENDING
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYOUT_NOT_PENDING:
+                  value:
+                    error:
+                      code: PAYOUT_NOT_PENDING
+                      message: Payout not pending
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/payouts/admin/payouts/run-due:
+    post:
+      tags:
+      - Admin payouts
+      summary: Create payouts for every due store
+      description: "Only on the scheduled payout day (Asia/Phnom_Penh); other days\
+        \ list the due stores as skipped. dryRun writes nothing. Errors: 403 FORBIDDEN."
+      operationId: runDue
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunDueRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunDueViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+      security:
+      - bearerAuth: []
+  /api/payouts/admin/accounts/{accountId}:
+    patch:
+      tags:
+      - Admin payouts
+      summary: Verify or reject a payout account
+      description: "A rejection needs a reason. Errors: 403 FORBIDDEN, 404 NOT_FOUND,\
+        \ 422 VALIDATION_ERROR."
+      operationId: reviewAccount
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/admin/accounts/{accountId}:
+    patch:
+      tags:
+      - Admin payouts
+      summary: Verify or reject a payout account
+      description: "A rejection needs a reason. Errors: 403 FORBIDDEN, 404 NOT_FOUND,\
+        \ 422 VALIDATION_ERROR."
+      operationId: reviewAccount_1
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/accounts/accountId
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/payouts/admin/accounts/accountId
+                    code: NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/admin/accounts/accountId
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/{payoutId}:
+    get:
+      tags:
+      - Payouts
+      summary: One payout (v1 money)
+      description: "Errors: 404 PAYOUT_NOT_FOUND."
+      operationId: detailV1
+      parameters:
+      - name: payoutId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutViewMoneyResponse"
+        "404":
+          description: PAYOUT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYOUT_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/payout-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Payout not found
+                    instance: /api/v1/payouts/payoutId
+                    code: PAYOUT_NOT_FOUND
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/settings:
+    get:
+      tags:
+      - Payouts
+      summary: Platform payout settings (v1 money)
+      operationId: settingsV1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsViewMoneyResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/my-stores/{storeId}:
+    get:
+      tags:
+      - Payouts
+      summary: The caller's store payouts summary (v1 money)
+      description: "Errors: 404 STORE_NOT_FOUND."
+      operationId: summaryV1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryViewMoneyResponse"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/payouts/my-stores/storeId
+                    code: STORE_NOT_FOUND
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/admin/balances:
+    get:
+      tags:
+      - Admin payouts
+      summary: Per-store balances (v1 money)
+      description: "Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: balancesV1
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BalancesViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/balances
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/admin/balances
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/payouts/admin/accounts:
+    get:
+      tags:
+      - Admin payouts
+      summary: Payout accounts queue
+      description: "status is ALL, PENDING_VERIFICATION, VERIFIED or REJECTED. Account\
+        \ numbers are masked. Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: accounts
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountListItem"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/payouts/admin/accounts
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/payouts/admin/accounts
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/payouts/admin/accounts:
+    get:
+      tags:
+      - Admin payouts
+      summary: Payout accounts queue
+      description: "status is ALL, PENDING_VERIFICATION, VERIFIED or REJECTED. Account\
+        \ numbers are masked. Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: accounts_1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountListItem"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/payouts/{payoutId}:
+    get:
+      tags:
+      - Payouts
+      summary: One payout with its lines and receipt
+      description: "The store owner or an admin. Errors: 404 PAYOUT_NOT_FOUND (missing\
+        \ or someone else's payout)."
+      operationId: detail
+      parameters:
+      - name: payoutId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutViewBigDecimal"
+        "404":
+          description: PAYOUT_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYOUT_NOT_FOUND:
+                  value:
+                    error:
+                      code: PAYOUT_NOT_FOUND
+                      message: Payout not found
+      security:
+      - bearerAuth: []
+  /api/payouts/settings:
+    get:
+      tags:
+      - Payouts
+      summary: Platform payout settings
+      description: Any signed-in user. nextPayoutDate is computed in Asia/Phnom_Penh
+        (BR-27).
+      operationId: settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsViewBigDecimal"
+      security:
+      - bearerAuth: []
+  /api/payouts/my-stores/{storeId}:
+    get:
+      tags:
+      - Payouts
+      summary: The caller's store payouts summary
+      description: "Owner only: balances derived from the ledger, unpaid lines, the\
+        \ full payout account and the last 50 payouts. Errors: 404 STORE_NOT_FOUND\
+        \ (missing or another seller's store), 503 UPSTREAM_UNAVAILABLE."
+      operationId: summary
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryViewBigDecimal"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/payouts/admin/balances:
+    get:
+      tags:
+      - Admin payouts
+      summary: Per-store balances
+      description: "Derived from the ledger on every call. Without limit the whole\
+        \ list is returned, as legacy did. Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: balances
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BalancesViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    AccountRequest:
+      type: object
+      properties:
+        method:
+          type: string
+        bankName:
+          type: string
+        accountName:
+          type: string
+        accountNumber:
+          type: string
+        phone:
+          type: string
+        khqrImage:
+          type: string
+    AccountView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        method:
+          type: string
+          enum:
+          - ABA
+          - ACLEDA
+          - WING
+          - OTHER_BANK
+        bankName:
+          type: string
+        accountName:
+          type: string
+        accountNumber:
+          type: string
+        phone:
+          type: string
+        khqrImage:
+          type: string
+        hasKhqr:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - PENDING_VERIFICATION
+          - VERIFIED
+          - REJECTED
+        verifiedAt:
+          type: string
+          format: date-time
+        rejectionReason:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    SettingsRequest:
+      type: object
+      properties:
+        commissionRate:
+          type: number
+        payoutSchedule:
+          type: string
+        payoutWeekday:
+          type: integer
+          format: int32
+        holdDays:
+          type: integer
+          format: int32
+        minimumPayout:
+          type: number
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    SettingsViewMoneyResponse:
+      type: object
+      properties:
+        commissionRate:
+          type: number
+        payoutSchedule:
+          type: string
+          enum:
+          - WEEKLY
+          - BIWEEKLY
+          - MONTHLY
+        payoutWeekday:
+          type: integer
+          format: int32
+        holdDays:
+          type: integer
+          format: int32
+        minimumPayout:
+          $ref: "#/components/schemas/MoneyResponse"
+        nextPayoutDate:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SettingsViewBigDecimal:
+      type: object
+      properties:
+        commissionRate:
+          type: number
+        payoutSchedule:
+          type: string
+          enum:
+          - WEEKLY
+          - BIWEEKLY
+          - MONTHLY
+        payoutWeekday:
+          type: integer
+          format: int32
+        holdDays:
+          type: integer
+          format: int32
+        minimumPayout:
+          type: number
+        nextPayoutDate:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreatePayoutRequest:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        paid:
+          $ref: "#/components/schemas/PaidRequest"
+    PaidRequest:
+      type: object
+      properties:
+        reference:
+          type: string
+        proofUrl:
+          type: string
+        note:
+          type: string
+    LineViewMoneyResponse:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        paymentMethod:
+          type: string
+        collectedBy:
+          type: string
+          enum:
+          - KHMERCRAFT
+          - SELLER
+        deliveredAt:
+          type: string
+          format: date-time
+        releasesAt:
+          type: string
+          format: date-time
+        gross:
+          $ref: "#/components/schemas/MoneyResponse"
+        refunded:
+          $ref: "#/components/schemas/MoneyResponse"
+        commission:
+          $ref: "#/components/schemas/MoneyResponse"
+        net:
+          $ref: "#/components/schemas/MoneyResponse"
+        status:
+          type: string
+    PayoutViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        payoutNumber:
+          type: string
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MoneyResponse"
+        currency:
+          type: string
+        commissionRate:
+          type: number
+        grossSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        commissionTotal:
+          $ref: "#/components/schemas/MoneyResponse"
+        orderCount:
+          type: integer
+          format: int64
+        account:
+          $ref: "#/components/schemas/SnapshotView"
+        status:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - CANCELLED
+        reference:
+          type: string
+        hasProof:
+          type: boolean
+        proofUrl:
+          type: string
+        note:
+          type: string
+        paidAt:
+          type: string
+          format: date-time
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelReason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineViewMoneyResponse"
+    SnapshotView:
+      type: object
+      properties:
+        method:
+          type: string
+        bankName:
+          type: string
+        accountName:
+          type: string
+        accountNumber:
+          type: string
+    CancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+    RunDueRequest:
+      type: object
+      properties:
+        dryRun:
+          type: boolean
+    RunDueViewMoneyResponse:
+      type: object
+      properties:
+        created:
+          type: array
+          items:
+            $ref: "#/components/schemas/PayoutViewMoneyResponse"
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/SkippedView"
+    SkippedView:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        reason:
+          type: string
+    LineViewBigDecimal:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        paymentMethod:
+          type: string
+        collectedBy:
+          type: string
+          enum:
+          - KHMERCRAFT
+          - SELLER
+        deliveredAt:
+          type: string
+          format: date-time
+        releasesAt:
+          type: string
+          format: date-time
+        gross:
+          type: number
+        refunded:
+          type: number
+        commission:
+          type: number
+        net:
+          type: number
+        status:
+          type: string
+    PayoutViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        payoutNumber:
+          type: string
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        commissionRate:
+          type: number
+        grossSales:
+          type: number
+        commissionTotal:
+          type: number
+        orderCount:
+          type: integer
+          format: int64
+        account:
+          $ref: "#/components/schemas/SnapshotView"
+        status:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - CANCELLED
+        reference:
+          type: string
+        hasProof:
+          type: boolean
+        proofUrl:
+          type: string
+        note:
+          type: string
+        paidAt:
+          type: string
+          format: date-time
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelReason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineViewBigDecimal"
+    RunDueViewBigDecimal:
+      type: object
+      properties:
+        created:
+          type: array
+          items:
+            $ref: "#/components/schemas/PayoutViewBigDecimal"
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/SkippedView"
+    ReviewRequest:
+      type: object
+      properties:
+        status:
+          type: string
+        reason:
+          type: string
+    BalanceViewMoneyResponse:
+      type: object
+      properties:
+        available:
+          $ref: "#/components/schemas/MoneyResponse"
+        onHold:
+          $ref: "#/components/schemas/MoneyResponse"
+        pendingDelivery:
+          $ref: "#/components/schemas/MoneyResponse"
+        paidOut:
+          $ref: "#/components/schemas/MoneyResponse"
+        inProcessing:
+          $ref: "#/components/schemas/MoneyResponse"
+    SummaryViewMoneyResponse:
+      type: object
+      properties:
+        available:
+          $ref: "#/components/schemas/MoneyResponse"
+        onHold:
+          $ref: "#/components/schemas/MoneyResponse"
+        grossSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        commission:
+          $ref: "#/components/schemas/MoneyResponse"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineViewMoneyResponse"
+        settings:
+          $ref: "#/components/schemas/SettingsViewMoneyResponse"
+        account:
+          $ref: "#/components/schemas/AccountView"
+        balance:
+          $ref: "#/components/schemas/BalanceViewMoneyResponse"
+        payouts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PayoutViewMoneyResponse"
+    PaginationView:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    PayoutListViewMoneyResponse:
+      type: object
+      properties:
+        payouts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PayoutViewMoneyResponse"
+        paidAllTime:
+          $ref: "#/components/schemas/MoneyResponse"
+        pagination:
+          $ref: "#/components/schemas/PaginationView"
+    BalancesViewMoneyResponse:
+      type: object
+      properties:
+        settings:
+          $ref: "#/components/schemas/SettingsViewMoneyResponse"
+        totals:
+          $ref: "#/components/schemas/TotalsViewMoneyResponse"
+        stores:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreRowViewMoneyResponse"
+        pagination:
+          $ref: "#/components/schemas/PaginationView"
+    PendingPayoutViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        payoutNumber:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MoneyResponse"
+    StoreRowViewMoneyResponse:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        slug:
+          type: string
+        available:
+          $ref: "#/components/schemas/MoneyResponse"
+        onHold:
+          $ref: "#/components/schemas/MoneyResponse"
+        readyOrders:
+          type: integer
+          format: int32
+        grossSales:
+          $ref: "#/components/schemas/MoneyResponse"
+        commission:
+          $ref: "#/components/schemas/MoneyResponse"
+        account:
+          $ref: "#/components/schemas/AccountView"
+        pendingPayout:
+          $ref: "#/components/schemas/PendingPayoutViewMoneyResponse"
+        lastPaidAt:
+          type: string
+          format: date-time
+        totalPaid:
+          $ref: "#/components/schemas/MoneyResponse"
+        due:
+          type: boolean
+        canPay:
+          type: boolean
+        blockedReason:
+          type: string
+    TotalsViewMoneyResponse:
+      type: object
+      properties:
+        dueNow:
+          $ref: "#/components/schemas/MoneyResponse"
+        dueStores:
+          type: integer
+          format: int32
+        onHold:
+          $ref: "#/components/schemas/MoneyResponse"
+        owedBySellers:
+          $ref: "#/components/schemas/MoneyResponse"
+        commissionEarned:
+          $ref: "#/components/schemas/MoneyResponse"
+        accountsToVerify:
+          type: integer
+          format: int64
+        pendingPayouts:
+          type: integer
+          format: int32
+    AccountListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        method:
+          type: string
+          enum:
+          - ABA
+          - ACLEDA
+          - WING
+          - OTHER_BANK
+        bankName:
+          type: string
+        accountName:
+          type: string
+        accountNumber:
+          type: string
+        phone:
+          type: string
+        khqrImage:
+          type: string
+        hasKhqr:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - PENDING_VERIFICATION
+          - VERIFIED
+          - REJECTED
+        verifiedAt:
+          type: string
+          format: date-time
+        rejectionReason:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        storeName:
+          type: string
+        storeSlug:
+          type: string
+    BalanceViewBigDecimal:
+      type: object
+      properties:
+        available:
+          type: number
+        onHold:
+          type: number
+        pendingDelivery:
+          type: number
+        paidOut:
+          type: number
+        inProcessing:
+          type: number
+    SummaryViewBigDecimal:
+      type: object
+      properties:
+        available:
+          type: number
+        onHold:
+          type: number
+        grossSales:
+          type: number
+        commission:
+          type: number
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineViewBigDecimal"
+        settings:
+          $ref: "#/components/schemas/SettingsViewBigDecimal"
+        account:
+          $ref: "#/components/schemas/AccountView"
+        balance:
+          $ref: "#/components/schemas/BalanceViewBigDecimal"
+        payouts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PayoutViewBigDecimal"
+    PayoutListViewBigDecimal:
+      type: object
+      properties:
+        payouts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PayoutViewBigDecimal"
+        paidAllTime:
+          type: number
+        pagination:
+          $ref: "#/components/schemas/PaginationView"
+    BalancesViewBigDecimal:
+      type: object
+      properties:
+        settings:
+          $ref: "#/components/schemas/SettingsViewBigDecimal"
+        totals:
+          $ref: "#/components/schemas/TotalsViewBigDecimal"
+        stores:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreRowViewBigDecimal"
+        pagination:
+          $ref: "#/components/schemas/PaginationView"
+    PendingPayoutViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        payoutNumber:
+          type: string
+        amount:
+          type: number
+    StoreRowViewBigDecimal:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        slug:
+          type: string
+        available:
+          type: number
+        onHold:
+          type: number
+        readyOrders:
+          type: integer
+          format: int32
+        grossSales:
+          type: number
+        commission:
+          type: number
+        account:
+          $ref: "#/components/schemas/AccountView"
+        pendingPayout:
+          $ref: "#/components/schemas/PendingPayoutViewBigDecimal"
+        lastPaidAt:
+          type: string
+          format: date-time
+        totalPaid:
+          type: number
+        due:
+          type: boolean
+        canPay:
+          type: boolean
+        blockedReason:
+          type: string
+    TotalsViewBigDecimal:
+      type: object
+      properties:
+        dueNow:
+          type: number
+        dueStores:
+          type: integer
+          format: int32
+        onHold:
+          type: number
+        owedBySellers:
+          type: number
+        commissionEarned:
+          type: number
+        accountsToVerify:
+          type: integer
+          format: int64
+        pendingPayouts:
+          type: integer
+          format: int32
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

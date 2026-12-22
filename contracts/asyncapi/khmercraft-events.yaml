@@ -77,6 +77,12 @@ channels:
         $ref: '#/components/messages/review.replied.v1'
       review.flagged.v1:
         $ref: '#/components/messages/review.flagged.v1'
+      payout.created.v1:
+        $ref: '#/components/messages/payout.created.v1'
+      payout.paid.v1:
+        $ref: '#/components/messages/payout.paid.v1'
+      payout.cancelled.v1:
+        $ref: '#/components/messages/payout.cancelled.v1'
     bindings:
       amqp:
         is: routingKey
@@ -212,6 +218,23 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/media.ready.v1'
+  payoutServiceSends:
+    action: send
+    x-service: payout-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/payout.created.v1'
+      - $ref: '#/channels/events/messages/payout.paid.v1'
+      - $ref: '#/channels/events/messages/payout.cancelled.v1'
+  payoutServiceReceives:
+    action: receive
+    x-service: payout-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/order.delivered.v1'
+      - $ref: '#/channels/events/messages/payment.refunded.v1'
 
 components:
   messages:
@@ -802,19 +825,22 @@ components:
               version:
                 const: 1
               data:
-                $ref: '#/components/schemas/PaymentEventData'
+                $ref: '#/components/schemas/PaymentRefundedData'
       examples:
         - name: refunded
           payload:
             id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f86
             type: payment.refunded.v1
             source: payment-service
-            subject: order/01937b3c-7d2e-7c3a-9a1f-000000000010
+            subject: payment/01937b3c-7d2e-7c3a-9a1f-000000000020
             time: '2026-12-01T03:35:00Z'
+            idempotencyKey: payment:01937b3c-7d2e-7c3a-9a1f-000000000021:refunded
             version: 1
             data:
+              paymentId: 01937b3c-7d2e-7c3a-9a1f-000000000020
               orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
               amount: 43.50
+              refundedAt: '2026-12-01T03:35:00Z'
     subscription.paid.v1:
       name: subscription.paid.v1
       title: A store subscription was paid
@@ -1077,6 +1103,90 @@ components:
               decision: REJECTED
               rejectionReason: Incomplete phone number
 
+    payout.created.v1:
+      name: payout.created.v1
+      title: A seller payout was created
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: payout.created.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PayoutCreatedData'
+      examples:
+        - name: created
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f90
+            type: payout.created.v1
+            source: payout-service
+            subject: payout/01937b3c-7d2e-7c3a-9a1f-000000000090
+            time: '2026-12-25T05:00:00Z'
+            idempotencyKey: payout:01937b3c-7d2e-7c3a-9a1f-000000000090:created
+            version: 1
+            data:
+              payoutId: 01937b3c-7d2e-7c3a-9a1f-000000000090
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              amount: 97.00
+              lineCount: 1
+    payout.paid.v1:
+      name: payout.paid.v1
+      title: A seller payout was paid
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: payout.paid.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PayoutPaidData'
+      examples:
+        - name: paid
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f91
+            type: payout.paid.v1
+            source: payout-service
+            subject: payout/01937b3c-7d2e-7c3a-9a1f-000000000090
+            time: '2026-12-25T06:00:00Z'
+            idempotencyKey: payout:01937b3c-7d2e-7c3a-9a1f-000000000090:paid
+            version: 1
+            data:
+              payoutId: 01937b3c-7d2e-7c3a-9a1f-000000000090
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              amount: 97.00
+              reference: ABA-TRX-1
+              paidAt: '2026-12-25T06:00:00Z'
+    payout.cancelled.v1:
+      name: payout.cancelled.v1
+      title: A pending seller payout was cancelled and its lines released
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: payout.cancelled.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/PayoutCancelledData'
+      examples:
+        - name: cancelled
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f92
+            type: payout.cancelled.v1
+            source: payout-service
+            subject: payout/01937b3c-7d2e-7c3a-9a1f-000000000090
+            time: '2026-12-25T06:00:00Z'
+            idempotencyKey: payout:01937b3c-7d2e-7c3a-9a1f-000000000090:cancelled
+            version: 1
+            data:
+              payoutId: 01937b3c-7d2e-7c3a-9a1f-000000000090
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              reason: Wrong account
   schemas:
     EventEnvelope:
       type: object
@@ -1581,6 +1691,65 @@ components:
           type: string
           format: uuid
         productId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+    PaymentRefundedData:
+      type: object
+      description: One refund; amount is that refund, not the order's running total.
+      required: [paymentId, orderId, amount, refundedAt]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        refundedAt:
+          type: string
+          format: date-time
+    PayoutCreatedData:
+      type: object
+      required: [payoutId, storeId, amount, lineCount]
+      properties:
+        payoutId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        lineCount:
+          type: integer
+    PayoutPaidData:
+      type: object
+      required: [payoutId, storeId, amount, paidAt]
+      properties:
+        payoutId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        reference:
+          type: [string, 'null']
+        paidAt:
+          type: string
+          format: date-time
+    PayoutCancelledData:
+      type: object
+      required: [payoutId, storeId, reason]
+      properties:
+        payoutId:
           type: string
           format: uuid
         storeId:

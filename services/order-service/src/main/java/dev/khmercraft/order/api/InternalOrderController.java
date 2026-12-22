@@ -29,8 +29,8 @@ public class InternalOrderController {
     }
 
     @GetMapping("/internal/orders/{id}")
-    public OrderResponse get(@PathVariable UUID id) {
-        return OrderResponse.from(lifecycleService.getInternalOrder(id));
+    public InternalOrderResponse get(@PathVariable UUID id) {
+        return InternalOrderResponse.from(lifecycleService.getInternalOrder(id));
     }
 
     @PostMapping("/internal/orders/{id}/mark-paid")

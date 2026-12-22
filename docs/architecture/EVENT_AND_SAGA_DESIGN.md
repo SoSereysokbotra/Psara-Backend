@@ -222,15 +222,16 @@ Non-negotiables:
 
 | Trigger | Effect |
 |---|---|
-| `order.delivered.v1` | create `payable_ledger` row per seller: `gross`, `commission` (BR-19/20), signed `net` (BR-21), `available_at = delivered_at + holdDays` |
-| `payment.refunded.v1` | reverse or reduce the ledger entry by the store's prorated share (BR-20) |
-| admin creates payout | select `AVAILABLE` lines not in an active payout; snapshot commission rate and account; insert payout + lines (`ACTIVE`) |
-| payout cancelled | set its lines `RELEASED`; they return to available balance (BR-25) |
-| payout paid | lines stay `ACTIVE`; publish `payout.paid` |
+| `order.delivered.v1` (consumer group `payout.order-delivered`) | Re-read the order from `GET /internal/orders/{id}` (settlement view: items with `sellerId`/`sellerUserId`, `paymentMethod`, `paymentStatus`, `channel`, `voided`, `refundStatus`, `refundedAmount`, `statusHistory`). If order-service fails, the handler throws: the platform retries and then dead-letters; nothing is accrued from a guess. If eligible (BR-22), write one `payable_ledger` row **per store**: `gross`, prorated `refunded`, `commission` (BR-19/20), signed `net` (BR-21), `available_at = deliveredAt + holdDays` (BR-23). `deliveredAt` is the latest `DELIVERED` history entry, else the event's `occurredAt`. |
+| `payment.refunded.v1` (consumer group `payout.payment-refunded`) | Store the refund (`order_refunds`, one row per event; `amount` is that refund, not a total). Re-settle the order's unpaid lines with the summed refunds; a full refund sets them `REVERSED`. Lines already in a payout keep their figures; the refund applies if that payout is cancelled, and a refund after payment is logged, not clawed back (Q-80). |
+| settings change | Unpaid lines (`PENDING`, `REVERSED`) are re-settled at the new rate and hold window, as legacy computed unpaid balances at the current settings. Lines in a payout never change (BR-28). |
+| admin creates payout | Lock the store's ready `PENDING` lines `FOR UPDATE`; refuse if a payout is in progress; snapshot store name, rate, account and lines (BR-28); insert payout + lines (`ACTIVE`); lines → `IN_PAYOUT`; publish `payout.created.v1`. |
+| payout paid | lines stay `ACTIVE`; ledger lines → `PAID`; publish `payout.paid.v1`. |
+| payout cancelled | lines → `RELEASED`; ledger lines back to `PENDING` and re-settled (BR-25); publish `payout.cancelled.v1`. |
 
-Guards: `UNIQUE (order_id, seller_user_id)` on the ledger; partial unique index `payout_lines(order_id) WHERE status='ACTIVE'`. Together they make double payment structurally impossible even under a double click or a replayed event.
+Guards: `UNIQUE (order_id, store_id)` on the ledger (Q-74); partial unique index `payout_lines(store_id, order_id) WHERE status='ACTIVE'` (Q-75); ready lines locked `FOR UPDATE` during creation. Together they make double payment structurally impossible even under a double click or a replayed event; two concurrent creates give one payout and one `409 PAYOUT_IN_PROGRESS` (`PayoutFlowIT`).
 
-POS sales never produce ledger entries (BR-22). COD produces a **negative** net — the seller owes the commission.
+POS sales never produce ledger entries (BR-22). COD produces a **negative** net — the seller owes the commission. COD orders are `PAID` once delivered (order-service, BUG-040).
 
 ---
 
