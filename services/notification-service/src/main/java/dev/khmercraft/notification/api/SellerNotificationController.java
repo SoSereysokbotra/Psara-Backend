@@ -1,6 +1,7 @@
 package dev.khmercraft.notification.api;
 
 import dev.khmercraft.common.api.LegacyTimestamp;
+import dev.khmercraft.notification.domain.NotificationCategory;
 import dev.khmercraft.notification.service.NotificationQueries;
 import dev.khmercraft.notification.service.NotificationRow;
 import dev.khmercraft.security.CurrentUser;
@@ -39,35 +40,10 @@ public class SellerNotificationController {
             boolean read) {
 
         static FeedItem of(NotificationRow row) {
-            Category category = Category.of(row.type());
-            return new FeedItem(row.id(), category.name(), category.icon, row.title(), row.body(), row.createdAt(),
+            // TODO(decision): Q-116 — the card type and icon per event family are a default.
+            NotificationCategory category = NotificationCategory.of(row.type());
+            return new FeedItem(row.id(), category.name(), category.icon(), row.title(), row.body(), row.createdAt(),
                     row.readAt() != null);
-        }
-    }
-
-    // TODO(decision): Q-116 — the card type and icon per event family are a default.
-    /** The legacy feed's card categories and icons, by event family. */
-    enum Category {
-        ORDER("cart"), ADVERTISEMENT("sparkles"), FINANCE("wallet"), SUPPORT("help"), REVIEW("star"), STORE("store"),
-        SYSTEM("bell");
-
-        private final String icon;
-
-        Category(String icon) {
-            this.icon = icon;
-        }
-
-        static Category of(String type) {
-            String family = type == null ? "" : type.substring(0, Math.max(type.indexOf('.'), 0));
-            return switch (family) {
-                case "order", "payment" -> ORDER;
-                case "slide" -> ADVERTISEMENT;
-                case "payout", "subscription" -> FINANCE;
-                case "support" -> SUPPORT;
-                case "review" -> REVIEW;
-                case "store" -> STORE;
-                default -> SYSTEM;
-            };
         }
     }
 

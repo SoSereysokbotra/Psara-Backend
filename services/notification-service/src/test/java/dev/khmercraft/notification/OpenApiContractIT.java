@@ -34,6 +34,7 @@ class OpenApiContractIT extends AbstractIntegrationTest {
             "/api/notifications", "/api/notifications/{id}/read", "/api/notifications/read-all", "/api/notifications/stream",
             "/api/v1/notifications", "/api/v1/notifications/{id}/read", "/api/v1/notifications/read-all",
             "/api/v1/notifications/stream",
+            "/api/notifications/preferences", "/api/v1/notifications/preferences",
             "/api/sellers/my-stores/{storeId}/notifications", "/api/v1/sellers/my-stores/{storeId}/notifications",
         }) {
             assertThat(live.path("paths").has(path)).as(path).isTrue();

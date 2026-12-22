@@ -1,83 +1,58 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S078 · 2026-12-22 · Agent: Claude · Branch: `feat/p12-admin-settings-audit` (from `main` `e01ac45`, committed, not pushed)
+> **Session:** S079 · 2026-12-22 · Agent: Claude · Branch: `feat/p12-notification-preferences` (from `main` `c29c066`, committed, not pushed)
 
 ## 1. Phase state
 
 - **Current phase:** P12 (support, notifications, analytics, share and admin), running under exception `ISS-023`; the P6 and P8–P11 gates are still open.
-  - On `main`: support, notification, analytics, share, admin overview/sellers, admin settings and the admin audit log (`0deb900`). Main CI is green on `0deb900`; ISS-026 is closed.
+  - On `main`: support, notification, analytics, share, admin overview/sellers, admin settings and the admin audit log. Main CI is green on `c29c066`.
 - **Last completed work:**
-  - P12-T12 settings: `GET|PUT /api/admin/settings` (+ `/api/v1`), which combines payout settings with `planPrices` (Q-125).
-  - P12-T13 admin audit: `admin_audit_log` is filled from `admin.action.performed.v1`. Six owning services append that event in their own transactions (Q-124).
-  - See `SESSION_LOG.md` S078.
+  - P12-T5 notification preferences: `notification_preferences` per category (ORDER, ADVERTISEMENT, FINANCE, SUPPORT, REVIEW, STORE), `GET|PUT /api/notifications/preferences` (+ `/api/v1`). Intake and every dispatch attempt skip a channel that is off; verify-email and password-reset (`email.requested.v1`) always send.
+  - The routes are not in §20.16: the owner chose to build them (A-1 deviation, Q-115).
+  - See `SESSION_LOG.md` S079.
 - **Next exact action:**
-  1. Next P12 work: P12-T5 (notification preferences, Q-115), P12-T14 (analytics backfill; needs an order list route), P12-T15 (fixtures). Then the G5 gate evidence (Mailpit).
+  1. Owner approval to push and squash-merge this branch to `main`. Commit message: `P12/notification-service: notification preferences per category; critical email bypasses them (P12-T5, Q-115)`.
+  2. Next P12 work: P12-T14 (analytics backfill; needs an order list route), P12-T15 (fixtures), then the G5 gate evidence (Mailpit).
 
 ## 2. Verification status
 
-- `./mvnw -B -o -fae -pl <touched modules> verify -Dfailsafe.runOrder=reversealphabetical` (PowerShell `.\mvnw.cmd` for the platform modules). Each module had coverage met, Checkstyle 0 and SpotBugs 0:
-
-  | Module | Tests |
-  |---|---|
-  | platform-common | 49 |
-  | platform-security | 100 |
-  | auth | 32 unit + 168 IT |
-  | catalog | 52 + 178 |
-  | store | 64 IT |
-  | payment | 6 + 11 |
-  | payout | 27 + 20 |
-  | promotion | 49 + 14 |
-  | admin | 7 + 18 |
-
-- Catalog and admin failed on the first run:
-  - Catalog: an older category count over the whole table; now scoped to its own categories.
-  - Admin: a down upstream answered 500; now `503 UPSTREAM_UNAVAILABLE`.
-  - Both passed on the rerun.
-- Admin contract: `redocly lint` valid; `redocly diff` against main shows 0 major, 2 minor. `asyncapi validate`: 0 errors. Run `bash scripts/ci/verify-contracts.sh main HEAD` after the commit.
-- Full reactor not run locally (CI runs it).
+- `./mvnw -B -pl services/notification-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 38 unit + 33 IT, coverage met, Checkstyle 0, SpotBugs 0.
+- `contracts/openapi/notification-service.yaml` re-exported (`OPENAPI_CONTRACT_EXPORT=true`). Run `bash scripts/ci/verify-contracts.sh main HEAD` after the commit.
+- Full reactor not run locally (CI runs it). No other module changed.
 
 ## 3. Files touched
 
-- **platform-common:** `audit/AdminAction`, `audit/RequestOrigin` (+ test).
-- **platform-security:** `web/RequestOrigins` (+ test).
-- **auth:** `AdminUserService` (audit event; the interim log line is removed), `AdminUserIT`.
-- **catalog:** `AdminCatalogService` (status/unpublish audit), `AdminCatalogIT`.
-- **store:** `SellerApplicationService` (review audit), `StoreWriteIT`.
-- **payout:** `PayoutAuditor` (also emits), `SettingsService.update(UUID, …)`, new `InternalAdminPayoutController`, `PayoutFlowIT.settingsThroughAdminService`.
-- **promotion:** `PromotionAuditor` (also emits), `PromotionFlowIT`, `InternalAdminPromotionIT` (cleans before each test).
-- **payment:** new `PlanPriceService`, `InternalAdminPaymentController` (plan-prices routes), `InternalAdminPaymentIT` (cleans before each test, plus a plan-prices test).
-- **admin-service:**
-  - Configuration: `pom.xml` (jdbc, amqp, messaging, flyway, postgres), `application.yml`, `db/migration/V2__admin_audit_log.sql`.
-  - New classes: `AdminActionConsumer`, `ActorEmails`, `AuditTrail`, `AuditLogRepository`, `AuditAddresses`, `AuditQueueConfiguration`, `AdminSettingsService`, `SettingsView`.
-  - Changed: `Upstreams` (payout client, settings commands, user email), `AdminConfiguration`, `AdminSecurityConfiguration` (PUT settings), `AdminController`, `AdminExceptionHandler` (upstream failure is 503), `AdminViews.Settings`.
-  - Tests: `AdminFlowIT` (settings), `AdminAuditIT` (new).
-- **Contracts:** `contracts/openapi/admin-service.yaml`, `contracts/asyncapi/khmercraft-events.yaml`.
-- **Docs:** listed in S078.
+- **notification-service main:**
+  - `db/migration/V5__notification_preferences.sql` (new table).
+  - `domain/NotificationCategory` (new; moved out of `SellerNotificationController`), `domain/Delivery` (new).
+  - `service/NotificationPreferences` (new: read, list, partial update with validation).
+  - `service/NotificationIntake`, `service/NotificationDispatcher` (apply preferences).
+  - `api/NotificationController` (preferences routes), `api/SellerNotificationController` (uses the moved enum).
+- **notification-service tests:** `NotificationFlowIT` (+5 tests, `put` helper), `OpenApiContractIT` (paths), `api/FeedCategoryTest` (moved enum).
+- **Contracts:** `contracts/openapi/notification-service.yaml`.
+- **Docs:** `open-questions.md` (Q-115, Q-10), `PHASE-P12.md`, `DATA_MODEL.md`, `SERVICE_CATALOG.md`, `API_CONTRACT_STRATEGY.md`, `TRACEABILITY.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
 
 ## 4. Open decisions (defaults applied)
 
-- **Q-124 (audit):**
-  - The owner appends the event in its own transaction, and admin-service stores it once per event id.
-  - The actor email is read from auth before the consumer transaction.
-  - If auth is down, the message is retried, then dead-lettered to `dlq.admin.audit`.
-  - There is no read route.
-- **Q-125 (settings):**
-  - The write order is payout, then payment, and it is not atomic: if payout is saved and payment then fails, the answer is `503` with `details.saved = payout`.
-  - Delivery fee and feature flags are not built.
-- Q-117…Q-123 are still open.
+- **Q-115 (preferences):**
+  - The preference `type` is a notification category (the seller feed's event families), not an event type.
+  - `PUT` changes only the flags given, all or nothing, and answers the whole list.
+  - An email turned off before a retry is not sent; the dispatch closes `DONE`.
+  - "Critical" = `email.requested.v1` (verify-email, password-reset); every other email can be turned off.
+  - No client calls the routes yet.
+- Q-117…Q-125 are still open.
 
 ## 5. Known broken / partial
 
-- Not built: P12-T5 preferences and P12-T14 backfill. The Mailpit evidence for G5 has not been taken. The support ETL has not been run on the production copy.
+- Not built: P12-T14 backfill. The Mailpit evidence for G5 has not been taken. The support ETL has not been run on the production copy.
 - The gateway routes only auth, catalog, store and cart; support, notification, analytics, share and admin are not routed.
-- admin-service now also needs `DB_ADMIN_URL`, `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`, `RABBITMQ_*` and `PAYOUT_SERVICE_URI`, besides the five service URIs, `SERVICE_TOKEN_SECRET` and the JWT settings.
 - Dispute resolution and refund approval emit no audit event: they have no admin route yet.
 - **BUG-043 (S2):** store-service calls an auth route that does not exist, inside `@Transactional createStore`.
 - Still open from earlier phases: BUG-041, BUG-042, Q-83, the P11 POS ETL, and the media/review port clash (both 8089).
 
 ## 6. Do not touch
 
-- `.kilo/` (never `git add` it), `deploy/compose/.env`, `edl-*` containers, applied migrations, the spec, `D:\khmer-craft-share` (read-only; do not run it).
+- `.kilo/` (never `git add` it), `deploy/compose/.env`, `edl-*` containers, applied migrations (notification `V4` still says the preferences table is not created; leave it, `V5` creates it), the spec, `D:\khmer-craft-share` (read-only; do not run it).
 
 ## 7. Environment notes
 
@@ -86,5 +61,6 @@
 - **Ports:** auth 8082, notification 8083, catalog 8084, store 8085, cart 8086, order 8087, payment 8088, media/review 8089, payout 8090, promotion 8091, pos 8092, support 8093, analytics 8094, share 8095, admin 8096.
 - **After changing a platform module**, install it (`-pl platform/... install -DskipTests`) or build with `-am` before running a single service (MIS-020).
 - **Before merging new ITs**, run the module once with `-Dfailsafe.runOrder=reversealphabetical` (MIS-021).
+- **A `NoClassDefFoundError` naming a class without its package** means a stale class in `target/` (the IDE compiler can write one while a file has an error): run with `clean`.
 - **Output filters:** don't pipe Maven through PowerShell `Select-Object -First N`; it stops the build. Write the log to a file and grep it.
 - **Contracts:** after every export, run `bash scripts/ci/verify-contracts.sh main HEAD` (MIS-019). To export, set `OPENAPI_CONTRACT_EXPORT=true` and run the service's `OpenApiContractIT`.

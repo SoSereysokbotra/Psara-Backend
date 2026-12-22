@@ -3,6 +3,7 @@ package dev.khmercraft.notification.service;
 import dev.khmercraft.notification.client.AuthClient;
 import dev.khmercraft.notification.client.AuthClient.UserContact;
 import dev.khmercraft.notification.client.StoreClient;
+import dev.khmercraft.notification.domain.Delivery;
 import dev.khmercraft.notification.service.Dispatches.Dispatch;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -24,6 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * the SMTP send happen outside any transaction (A-6). A failure is logged in {@code email_logs} and retried with
  * exponential backoff (30 s, 1 min, 2 min, …) up to {@code max-attempts}; one failing email never holds up
  * another notification (NOTIF-4). An unknown user, store or template fails at once: retrying would not help.
+ * The recipient's preferences are read on every attempt, so an email turned off before a retry is not sent
+ * (Q-115).
  */
 @Service
 public class NotificationDispatcher {
@@ -39,13 +42,14 @@ public class NotificationDispatcher {
     private final StoreClient stores;
     private final AuthClient users;
     private final EmailDeliveryService emails;
+    private final NotificationPreferences preferences;
     private final TransactionTemplate transactions;
     private final int batchSize;
     private final int maxAttempts;
 
     public NotificationDispatcher(
             Dispatches dispatches, ReadModels readModels, Inbox inbox, StoreClient stores, AuthClient users,
-            EmailDeliveryService emails, PlatformTransactionManager transactionManager,
+            EmailDeliveryService emails, NotificationPreferences preferences, PlatformTransactionManager transactionManager,
             @Value("${khmercraft.notification.dispatch.batch-size:20}") int batchSize,
             @Value("${khmercraft.notification.dispatch.max-attempts:5}") int maxAttempts) {
         this.dispatches = dispatches;
@@ -54,6 +58,7 @@ public class NotificationDispatcher {
         this.stores = stores;
         this.users = users;
         this.emails = emails;
+        this.preferences = preferences;
         this.transactions = new TransactionTemplate(transactionManager);
         this.batchSize = batchSize;
         this.maxAttempts = maxAttempts;
@@ -79,14 +84,17 @@ public class NotificationDispatcher {
                 dispatches.fail(dispatch.id(), "unknown " + dispatch.recipient().kind() + " " + dispatch.recipient().ref());
                 return;
             }
+            Delivery delivery = preferences.delivery(user.get(), dispatch.eventType());
             if (dispatch.inAppPending()) {
                 transactions.executeWithoutResult(tx -> {
-                    inbox.add(dispatch.sourceEventId(), user.get(), dispatch.eventType(), dispatch.title(), dispatch.body(),
-                            dispatch.data());
+                    if (delivery.inApp()) {
+                        inbox.add(dispatch.sourceEventId(), user.get(), dispatch.eventType(), dispatch.title(), dispatch.body(),
+                                dispatch.data());
+                    }
                     dispatches.inAppDone(dispatch.id(), user.get());
                 });
             }
-            if (dispatch.emailTemplate() != null && !mail(dispatch, user.get())) {
+            if (dispatch.emailTemplate() != null && delivery.email() && !mail(dispatch, user.get())) {
                 return;
             }
             dispatches.done(dispatch.id());
@@ -117,7 +125,6 @@ public class NotificationDispatcher {
         };
     }
 
-    // TODO(decision): Q-115 — no notification preferences are specified, so every email a rule names is sent.
     /** False when the dispatch was closed because there is nowhere to send to. */
     private boolean mail(Dispatch dispatch, UUID userId) {
         Optional<UserContact> contact = users.find(userId);

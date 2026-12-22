@@ -1,5 +1,6 @@
 package dev.khmercraft.notification.service;
 
+import dev.khmercraft.notification.domain.Delivery;
 import dev.khmercraft.notification.domain.EventFacts;
 import dev.khmercraft.notification.domain.Intent;
 import dev.khmercraft.notification.domain.NotificationRules;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Service;
  * Turns one domain event into notifications (P12-T3), inside the consumer's de-duplication transaction and
  * without calling another service: the facts later events leave out are remembered here, a recipient known
  * locally gets the in-app notification at once, and an email or an unknown store owner is queued for
- * {@link NotificationDispatcher}.
+ * {@link NotificationDispatcher}. A channel the recipient turned off for the category is skipped (Q-115).
  */
 @Service
 public class NotificationIntake {
@@ -23,11 +24,13 @@ public class NotificationIntake {
     private final ReadModels readModels;
     private final Inbox inbox;
     private final Dispatches dispatches;
+    private final NotificationPreferences preferences;
 
-    public NotificationIntake(ReadModels readModels, Inbox inbox, Dispatches dispatches) {
+    public NotificationIntake(ReadModels readModels, Inbox inbox, Dispatches dispatches, NotificationPreferences preferences) {
         this.readModels = readModels;
         this.inbox = inbox;
         this.dispatches = dispatches;
+        this.preferences = preferences;
     }
 
     /** Must run in the consumer transaction. */
@@ -36,8 +39,11 @@ public class NotificationIntake {
         for (Intent intent : NotificationRules.intents(type, data, facts)) {
             Optional<UUID> user = locally(intent.recipient());
             if (user.isPresent()) {
-                inbox.add(eventId, user.get(), intent.type(), intent.title(), intent.body(), intent.data());
-                if (intent.sendsEmail()) {
+                Delivery delivery = preferences.delivery(user.get(), intent.type());
+                if (delivery.inApp()) {
+                    inbox.add(eventId, user.get(), intent.type(), intent.title(), intent.body(), intent.data());
+                }
+                if (intent.sendsEmail() && delivery.email()) {
                     dispatches.enqueue(eventId, intent, user.get(), false);
                 }
             } else {
