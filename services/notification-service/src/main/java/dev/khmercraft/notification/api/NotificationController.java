@@ -1,5 +1,8 @@
 package dev.khmercraft.notification.api;
 
+import dev.khmercraft.notification.service.NotificationPreferences;
+import dev.khmercraft.notification.service.NotificationPreferences.Change;
+import dev.khmercraft.notification.service.NotificationPreferences.Preference;
 import dev.khmercraft.notification.service.NotificationQueries;
 import dev.khmercraft.notification.service.NotificationQueries.NotificationPage;
 import dev.khmercraft.notification.service.NotificationStream;
@@ -9,6 +12,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.MediaType;
@@ -16,6 +20,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,10 +41,20 @@ public class NotificationController {
 
     private final NotificationQueries queries;
     private final NotificationStream stream;
+    private final NotificationPreferences preferences;
 
-    public NotificationController(NotificationQueries queries, NotificationStream stream) {
+    public NotificationController(NotificationQueries queries, NotificationStream stream, NotificationPreferences preferences) {
         this.queries = queries;
         this.stream = stream;
+        this.preferences = preferences;
+    }
+
+    /** The caller's preference per category (Q-115). */
+    public record Preferences(List<Preference> preferences) {
+    }
+
+    /** The categories to change; a flag left out keeps its value. */
+    public record PreferencesChange(List<Change> preferences) {
     }
 
     @Operation(summary = "My notifications", description = "Newest first. page is 1-based; limit defaults to 20, at most "
@@ -75,5 +91,23 @@ public class NotificationController {
     public SseEmitter stream(@Parameter(hidden = true) CurrentUser caller,
             @RequestHeader(name = "Last-Event-ID", required = false) String lastEventId) {
         return stream.open(caller.id(), lastEventId);
+    }
+
+    @Operation(summary = "My notification preferences", description = "One entry per category (ORDER, ADVERTISEMENT, "
+            + "FINANCE, SUPPORT, REVIEW, STORE) with emailEnabled and inAppEnabled; a category never set is on for both. "
+            + "Verification and password-reset emails are always sent (Q-115).")
+    @GetMapping({LEGACY + "/preferences", V1 + "/preferences"})
+    public Preferences preferences(@Parameter(hidden = true) CurrentUser caller) {
+        return new Preferences(preferences.list(caller.id()));
+    }
+
+    @Operation(summary = "Change my notification preferences", description = "Sets emailEnabled and/or inAppEnabled for "
+            + "the categories named; a flag left out keeps its value and categories not named are unchanged. All or "
+            + "nothing. Answers the whole list. Applies to notifications made after the change. Errors: 422 "
+            + "VALIDATION_ERROR (no entries, an unknown or repeated type, an entry setting neither flag).")
+    @PutMapping({LEGACY + "/preferences", V1 + "/preferences"})
+    public Preferences changePreferences(@Parameter(hidden = true) CurrentUser caller,
+            @RequestBody PreferencesChange change) {
+        return new Preferences(preferences.update(caller.id(), change.preferences()));
     }
 }

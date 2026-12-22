@@ -10,6 +10,7 @@ import com.sun.net.httpserver.HttpServer;
 import dev.khmercraft.messaging.EventEnvelope;
 import dev.khmercraft.messaging.EventJson;
 import dev.khmercraft.notification.consumer.DomainEventConsumer;
+import dev.khmercraft.notification.consumer.EmailRequestedConsumer;
 import dev.khmercraft.notification.domain.NotificationRules;
 import dev.khmercraft.notification.mail.MailSendFailedException;
 import dev.khmercraft.notification.mail.MailSender;
@@ -105,7 +106,8 @@ class NotificationFlowIT extends AbstractIntegrationTest {
     private static final Map<UUID, TestUserRole> ROLES = Map.of(BUYER, TestUserRole.BUYER, OTHER_BUYER, TestUserRole.BUYER,
             OWNER_A, TestUserRole.SELLER, OWNER_B, TestUserRole.SELLER, NO_MAIL, TestUserRole.SELLER);
     private static final List<String> TABLES = List.of("notifications", "notification_dispatches", "notification_store_owners",
-            "notification_orders", "notification_support_cases", "email_logs", "outbox_events", "processed_events");
+            "notification_orders", "notification_support_cases", "notification_preferences", "email_logs", "outbox_events",
+            "processed_events");
     private static HttpServer stubServer;
 
     @DynamicPropertySource
@@ -159,6 +161,9 @@ class NotificationFlowIT extends AbstractIntegrationTest {
 
     @Autowired
     private NotificationDispatcher dispatcher;
+
+    @Autowired
+    private EmailRequestedConsumer emailRequests;
 
     @Autowired
     private NotificationStream stream;
@@ -485,10 +490,151 @@ class NotificationFlowIT extends AbstractIntegrationTest {
     @Test
     void everyRouteNeedsASignedInCaller() {
         for (String path : List.of("/api/notifications", "/api/v1/notifications", "/api/notifications/stream",
+                "/api/notifications/preferences", "/api/v1/notifications/preferences",
                 "/api/sellers/my-stores/" + STORE_A + "/notifications")) {
             assertThat(client.get().uri(path).retrieve().toBodilessEntity().getStatusCode()).as(path)
                     .isEqualTo(HttpStatus.UNAUTHORIZED);
         }
+        assertThat(client.put().uri("/api/notifications/preferences").contentType(MediaType.APPLICATION_JSON)
+                .body("{\"preferences\":[{\"type\":\"ORDER\",\"emailEnabled\":false}]}")
+                .retrieve().toBodilessEntity().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    // ------------------------------------------------------------------ preferences (P12-T5, Q-115)
+
+    @Test
+    void preferencesAreOnUntilChangedAndChangePartially() {
+        ResponseEntity<JsonNode> initial = get("/api/notifications/preferences", BUYER);
+        assertThat(initial.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(initial.getBody().path("preferences")).extracting(p -> p.path("type").asText())
+                .containsExactly("ORDER", "ADVERTISEMENT", "FINANCE", "SUPPORT", "REVIEW", "STORE");
+        assertThat(initial.getBody().path("preferences")).allSatisfy(p -> {
+            assertThat(fieldNames(p)).containsExactly("type", "emailEnabled", "inAppEnabled");
+            assertThat(p.path("emailEnabled").asBoolean()).isTrue();
+            assertThat(p.path("inAppEnabled").asBoolean()).isTrue();
+        });
+
+        ResponseEntity<JsonNode> changed = put("/api/notifications/preferences", BUYER,
+                "{\"preferences\":[{\"type\":\"ORDER\",\"emailEnabled\":false}]}");
+        assertThat(changed.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(preference(changed.getBody(), "ORDER")).isEqualTo("false/true");
+        assertThat(changed.getBody().path("preferences")).hasSize(6);
+
+        JsonNode second = put("/api/v1/notifications/preferences", BUYER, "{\"preferences\":["
+                + "{\"type\":\"ORDER\",\"inAppEnabled\":false},"
+                + "{\"type\":\"FINANCE\",\"emailEnabled\":false,\"inAppEnabled\":true}]}").getBody();
+        assertThat(preference(second, "ORDER")).as("a flag left out keeps its value").isEqualTo("false/false");
+        assertThat(preference(second, "FINANCE")).isEqualTo("false/true");
+        assertThat(preference(second, "REVIEW")).isEqualTo("true/true");
+        assertThat(get("/api/v1/notifications/preferences", BUYER).getBody()).isEqualTo(second);
+
+        put("/api/notifications/preferences", BUYER, "{\"preferences\":[{\"type\":\"ORDER\",\"emailEnabled\":true}]}");
+        assertThat(preference(get("/api/notifications/preferences", BUYER).getBody(), "ORDER")).isEqualTo("true/false");
+        assertThat(count("SELECT count(*) FROM notification_preferences")).isEqualTo(2);
+        assertThat(get("/api/notifications/preferences", OTHER_BUYER).getBody().path("preferences"))
+                .as("nobody else's").allSatisfy(p -> assertThat(p.path("emailEnabled").asBoolean()).isTrue());
+    }
+
+    @Test
+    void invalidPreferencesAreRefusedAndNothingIsStored() {
+        for (String body : List.of(
+                "{\"preferences\":[]}",
+                "{}",
+                "{\"preferences\":[{\"type\":\"MARKETING\",\"emailEnabled\":false}]}",
+                "{\"preferences\":[{\"type\":\"SYSTEM\",\"emailEnabled\":false}]}",
+                "{\"preferences\":[{\"type\":\"order\",\"emailEnabled\":false}]}",
+                "{\"preferences\":[{\"type\":\"ORDER\"}]}",
+                "{\"preferences\":[null]}",
+                "{\"preferences\":[{\"type\":\"STORE\",\"emailEnabled\":false},{\"type\":\"STORE\",\"inAppEnabled\":false}]}",
+                "{\"preferences\":[{\"type\":\"REVIEW\",\"emailEnabled\":false},{\"type\":\"NOPE\",\"emailEnabled\":false}]}",
+                "{\"preferences\":[{\"type\":\"ORDER\",\"emailEnabled\":\"sometimes\"}]}",
+                "{\"preferences\":\"ORDER\"}",
+                "not json")) {
+            assertRefused(put("/api/notifications/preferences", BUYER, body), HttpStatus.UNPROCESSABLE_ENTITY,
+                    "VALIDATION_ERROR");
+            assertRefused(put("/api/v1/notifications/preferences", BUYER, body), HttpStatus.UNPROCESSABLE_ENTITY,
+                    "VALIDATION_ERROR");
+        }
+        JsonNode unknown = put("/api/notifications/preferences", BUYER,
+                "{\"preferences\":[{\"type\":\"REVIEW\",\"emailEnabled\":false},{\"type\":\"NOPE\"}]}").getBody();
+        assertThat(unknown.at("/error/details/preferences[1].type").asText()).startsWith("must be one of ORDER, ADVERTISEMENT");
+        assertThat(unknown.at("/error/details/preferences[1]").asText()).isEqualTo("must set emailEnabled or inAppEnabled");
+        assertThat(count("SELECT count(*) FROM notification_preferences")).as("all or nothing").isZero();
+    }
+
+    @Test
+    @DisplayName("P12-T5: a channel turned off for a category is skipped, for known and looked-up recipients alike")
+    void turnedOffChannelsAreSkipped() {
+        put("/api/notifications/preferences", BUYER, "{\"preferences\":[{\"type\":\"ORDER\",\"emailEnabled\":false}]}");
+        consume("order.placed.v1", orderPlaced());
+        assertThat(count("SELECT count(*) FROM notifications WHERE user_id = '" + BUYER + "'")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM notification_dispatches")).as("no email queued").isZero();
+
+        put("/api/notifications/preferences", BUYER,
+                "{\"preferences\":[{\"type\":\"ORDER\",\"emailEnabled\":true,\"inAppEnabled\":false}]}");
+        consume("order.status.changed.v1", Map.of("orderId", ORDER.toString(), "orderNumber", "ORD-2026-0001",
+                "fromStatus", "PENDING", "toStatus", "CONFIRMED", "actor", "SELLER", "occurredAt", MORNING.toString()));
+        assertThat(count("SELECT count(*) FROM notifications WHERE user_id = '" + BUYER + "'")).isEqualTo(1);
+        dispatcher.dispatchDue();
+        assertThat(MAIL.sent()).singleElement().satisfies(mail -> assertThat(mail.subject()).contains("confirmed"));
+
+        consume("review.replied.v1", Map.of("reviewId", UUID.randomUUID().toString(), "productId", "p",
+                "storeId", STORE_A.toString(), "buyerId", BUYER.toString()));
+        assertThat(count("SELECT count(*) FROM notifications WHERE user_id = '" + BUYER + "'"))
+                .as("another category is untouched").isEqualTo(2);
+
+        put("/api/notifications/preferences", OWNER_A,
+                "{\"preferences\":[{\"type\":\"FINANCE\",\"emailEnabled\":false,\"inAppEnabled\":false}]}");
+        consume("payout.paid.v1", Map.of("payoutId", UUID.randomUUID().toString(), "storeId", STORE_A.toString(),
+                "amount", "120", "reference", "ABA-77", "paidAt", MORNING.toString()));
+        dispatcher.dispatchDue();
+        assertThat(count("SELECT count(*) FROM notifications WHERE user_id = '" + OWNER_A + "'")).isZero();
+        assertThat(MAIL.sent()).as("the review reply email only").extracting(RenderedEmail::to)
+                .containsExactly("buyer@example.com", "buyer@example.com");
+        assertThat(count("SELECT count(*) FROM notification_dispatches WHERE status = 'DONE' AND user_id = '" + OWNER_A
+                + "' AND NOT in_app_pending")).as("closed, owner remembered").isEqualTo(1);
+    }
+
+    @Test
+    void anEmailTurnedOffBeforeItsRetryIsNotSent() {
+        MAIL.failing(true);
+        consume("store.approved.v1", Map.of("applicationId", UUID.randomUUID().toString(), "userId", OWNER_A.toString(),
+                "decision", "APPROVED"));
+        dispatcher.dispatchDue();
+        assertThat(jdbc.queryForObject("SELECT status FROM notification_dispatches", String.class)).isEqualTo("PENDING");
+
+        put("/api/notifications/preferences", OWNER_A, "{\"preferences\":[{\"type\":\"STORE\",\"emailEnabled\":false}]}");
+        MAIL.failing(false);
+        CLOCK.set(MORNING.plusSeconds(31));
+        assertThat(dispatcher.dispatchDue()).isEqualTo(1);
+
+        assertThat(jdbc.queryForObject("SELECT status FROM notification_dispatches", String.class)).isEqualTo("DONE");
+        assertThat(MAIL.sent()).isEmpty();
+        assertThat(count("SELECT count(*) FROM email_logs WHERE status = 'sent'")).isZero();
+    }
+
+    @Test
+    @DisplayName("P12-T5: verification and password-reset email bypass preferences")
+    void criticalEmailIgnoresPreferences() {
+        StringBuilder everything = new StringBuilder("{\"preferences\":[");
+        for (String type : List.of("ORDER", "ADVERTISEMENT", "FINANCE", "SUPPORT", "REVIEW", "STORE")) {
+            everything.append(everything.length() > 16 ? "," : "")
+                    .append("{\"type\":\"").append(type).append("\",\"emailEnabled\":false,\"inAppEnabled\":false}");
+        }
+        assertThat(put("/api/notifications/preferences", BUYER, everything.append("]}").toString()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        emailRequests.consume(message(UUID.randomUUID(), "email.requested.v1", Map.of("template", "verify-email",
+                "to", "buyer@example.com", "locale", "en",
+                "variables", Map.of("name", "Sophea", "code", "123456", "expiresInMinutes", 10))));
+        emailRequests.consume(message(UUID.randomUUID(), "email.requested.v1", Map.of("template", "password-reset",
+                "to", "buyer@example.com", "locale", "en",
+                "variables", Map.of("name", "Sophea", "resetUrl", "https://psara.example/reset?t=x", "expiresInMinutes", 30))));
+
+        assertThat(MAIL.sent()).hasSize(2).allSatisfy(mail -> assertThat(mail.to()).isEqualTo("buyer@example.com"));
+        consume("order.placed.v1", orderPlaced());
+        assertThat(count("SELECT count(*) FROM notifications")).isZero();
+        assertThat(count("SELECT count(*) FROM notification_dispatches")).isZero();
     }
 
     // ------------------------------------------------------------------ seller feed
@@ -694,11 +840,29 @@ class NotificationFlowIT extends AbstractIntegrationTest {
         return exchange(HttpMethod.PATCH, path, user);
     }
 
+    private ResponseEntity<JsonNode> put(String path, UUID user, String body) {
+        return client.put().uri(path)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(user))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve().toEntity(JsonNode.class);
+    }
+
     private ResponseEntity<JsonNode> exchange(HttpMethod method, String path, UUID user) {
         return client.method(method).uri(path)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(user))
                 .contentType(MediaType.APPLICATION_JSON)
                 .retrieve().toEntity(JsonNode.class);
+    }
+
+    /** "email/inApp" of one category in a preferences answer. */
+    private static String preference(JsonNode answer, String type) {
+        for (JsonNode p : answer.path("preferences")) {
+            if (type.equals(p.path("type").asText())) {
+                return p.path("emailEnabled").asBoolean() + "/" + p.path("inAppEnabled").asBoolean();
+            }
+        }
+        throw new AssertionError(type + " not listed in " + answer);
     }
 
     private static String token(UUID user) {

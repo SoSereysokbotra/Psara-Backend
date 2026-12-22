@@ -125,7 +125,7 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | 70 | Global Navigation and Header | web only | — | — | WEB ONLY |
 | 71 | Global Footer | web only | — | — | WEB ONLY |
 | 72 | Responsive Layout | web only | — | — | WEB ONLY |
-| 73 | Email Notification Service | notification | P1 (templates) · P12 (full) | NOTIF-4 (green S074: `NotificationFlowIT.emailFailureIsIsolatedAndRetried`, `.anEmailThatKeepsFailingIsGivenUpAfterFiveAttempts`) | IN PROGRESS (all 14 templates seeded and sent from events; preferences not built, Q-115; Mailpit evidence for G5 not yet taken) |
+| 73 | Email Notification Service | notification | P1 (templates) · P12 (full) | NOTIF-4 (green S074: `NotificationFlowIT.emailFailureIsIsolatedAndRetried`, `.anEmailThatKeepsFailingIsGivenUpAfterFiveAttempts`) | IN PROGRESS (all 14 templates seeded and sent from events; preferences S079, Q-115, green `NotificationFlowIT.turnedOffChannelsAreSkipped`, `.criticalEmailIgnoresPreferences`; Mailpit evidence for G5 not yet taken) |
 | 74 | In App Notifications | notification | P12 | NOTIF-1, NOTIF-2, NOTIF-3 (green S074: `NotificationFlowIT.orderPlacedNotifiesTheBuyer`, `.duplicateEventNotifiesOnce`, `.markReadIsIdempotentAndPrivate`; SSE resume `.streamDeliversAndResumesWithoutDuplicates`) | DONE (S074; list, read, read-all, SSE, seller feed) |
 | 75 | Image Upload Service | media | P7 | upload matrix (MIME, size, dimensions) | NOT STARTED |
 | 76 | Payment Gateway Integration | payment | P6 | PAY-1, PAY-3, PAY-4, PAY-5, PAY-6 | NOT STARTED |

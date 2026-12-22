@@ -276,11 +276,11 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 ### 3.14 `notification-service` — notifications
 
-**Responsibility:** transactional email (Thymeleaf, 14 template codes, spec §21.7), in-app notifications, SSE stream, delivery logs. Preferences are not built: no endpoint is specified (Q-115).
+**Responsibility:** transactional email (Thymeleaf, 14 template codes, spec §21.7), in-app notifications, SSE stream, delivery logs, and per-category preferences that skip email or in-app (Q-115); verification and password-reset email ignore them.
 
-**Owns:** `notifications`, `email_templates`, `email_logs`, `notification_dispatches` (the email and recipient-lookup queue, Q-112) and three local lookups filled from events: `notification_store_owners`, `notification_orders`, `notification_support_cases`. `notification_preferences` is not created (Q-10, Q-115).
+**Owns:** `notifications`, `email_templates`, `email_logs`, `notification_dispatches` (the email and recipient-lookup queue, Q-112) and three local lookups filled from events: `notification_store_owners`, `notification_orders`, `notification_support_cases`; and `notification_preferences` (Q-115).
 
-**Endpoints:** spec §20.16, each on `/api/notifications` and `/api/v1/notifications` with the same shape (Q-116): `GET` (paged list, `unreadOnly`), `PATCH /{id}/read`, `POST /read-all`, `GET /stream` (SSE, Q-114); and the legacy seller feed `GET /api/sellers/my-stores/{storeId}/notifications` (+ `/api/v1`). Every route needs a signed-in caller and shows only their own notifications (A-7).
+**Endpoints:** spec §20.16, each on `/api/notifications` and `/api/v1/notifications` with the same shape (Q-116): `GET` (paged list, `unreadOnly`), `PATCH /{id}/read`, `POST /read-all`, `GET /stream` (SSE, Q-114), `GET|PUT /preferences` (not in §20.16, Q-115); and the legacy seller feed `GET /api/sellers/my-stores/{storeId}/notifications` (+ `/api/v1`). Every route needs a signed-in caller and shows only their own notifications (A-7).
 **Internal:** none built (`POST /internal/emails` and `POST /internal/notifications` have no caller yet; email is requested by events).
 
 **Publishes:** `notification.created.v1`. **Consumes:** `email.requested.v1` (queue `notification.email-requested`) and 20 domain event types (queue `notification.domain-events`, rules in Q-113): `order.*`, `payment.*`, `review.replied`, `store.created/updated/approved/rejected`, `payout.created/paid`, `subscription.paid`, `slide.approved/rejected`, `support.*`.

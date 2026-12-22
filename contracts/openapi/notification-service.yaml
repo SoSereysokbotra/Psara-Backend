@@ -10,6 +10,119 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /api/v1/notifications/preferences:
+    get:
+      tags:
+      - Notifications
+      summary: My notification preferences
+      description: "One entry per category (ORDER, ADVERTISEMENT, FINANCE, SUPPORT,\
+        \ REVIEW, STORE) with emailEnabled and inAppEnabled; a category never set\
+        \ is on for both. Verification and password-reset emails are always sent (Q-115)."
+      operationId: preferences
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Notifications
+      summary: Change my notification preferences
+      description: "Sets emailEnabled and/or inAppEnabled for the categories named;\
+        \ a flag left out keeps its value and categories not named are unchanged.\
+        \ All or nothing. Answers the whole list. Applies to notifications made after\
+        \ the change. Errors: 422 VALIDATION_ERROR (no entries, an unknown or repeated\
+        \ type, an entry setting neither flag)."
+      operationId: changePreferences
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesChange"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/notifications/preferences
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/notifications/preferences:
+    get:
+      tags:
+      - Notifications
+      summary: My notification preferences
+      description: "One entry per category (ORDER, ADVERTISEMENT, FINANCE, SUPPORT,\
+        \ REVIEW, STORE) with emailEnabled and inAppEnabled; a category never set\
+        \ is on for both. Verification and password-reset emails are always sent (Q-115)."
+      operationId: preferences_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Notifications
+      summary: Change my notification preferences
+      description: "Sets emailEnabled and/or inAppEnabled for the categories named;\
+        \ a flag left out keeps its value and categories not named are unchanged.\
+        \ All or nothing. Answers the whole list. Applies to notifications made after\
+        \ the change. Errors: 422 VALIDATION_ERROR (no entries, an unknown or repeated\
+        \ type, an entry setting neither flag)."
+      operationId: changePreferences_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesChange"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
   /api/v1/notifications/read-all:
     post:
       tags:
@@ -429,6 +542,38 @@ paths:
       - bearerAuth: []
 components:
   schemas:
+    Change:
+      type: object
+      properties:
+        type:
+          type: string
+        emailEnabled:
+          type: boolean
+        inAppEnabled:
+          type: boolean
+    PreferencesChange:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Change"
+    Preference:
+      type: object
+      properties:
+        type:
+          type: string
+        emailEnabled:
+          type: boolean
+        inAppEnabled:
+          type: boolean
+    Preferences:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Preference"
     FeedItem:
       type: object
       properties:

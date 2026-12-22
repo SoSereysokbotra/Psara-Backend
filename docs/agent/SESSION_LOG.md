@@ -1,5 +1,29 @@
 # Session Log
 
+## S079 — 2026-12-22 — P12 notification preferences — Claude
+
+**Documents read:** `AGENTS.md` (A-1, §10), `PHASE-P12.md`, spec §5.10, §20.16, feature 58, 73, 74, `open-questions.md` (Q-10, Q-115, Q-116), `SERVICE_CATALOG.md` §3.14, `DATA_MODEL.md`, `API_CONTRACT_STRATEGY.md`, notification-service `NotificationIntake`, `NotificationDispatcher`, `SellerNotificationController`, `NotificationFlowIT`, `EmailRequestedConsumerIT`; legacy app and Psara-Frontend searched for a preferences screen (none).
+
+**Scope:** after `feat/p12-admin-settings-audit` merged (`0deb900`, CI green) and ISS-026 was closed (`c29c066`, CI green), the owner asked to "proceed to notification preferences". The spec names the table and the rule (§5.10) but no route, so building it breaks A-1 and §10. I asked; the owner chose "Build with new route". This deviation is the owner's decision and is recorded in Q-115.
+
+**Work done (`feat/p12-notification-preferences`):**
+- `V5__notification_preferences.sql`: §5.10 columns plus `updated_at`, key `(user_id, type)`, `type` limited to the six categories.
+- `domain/NotificationCategory` (moved from `SellerNotificationController.Category`, same mapping and icons) and `domain/Delivery`.
+- `service/NotificationPreferences`: `delivery`, `list`, `update` (partial, all or nothing, `422` for an empty list, an unknown, lower-case, `SYSTEM` or repeated type, or an entry setting neither flag).
+- `NotificationController`: `GET|PUT /api/notifications/preferences` (+ `/api/v1`).
+- `NotificationIntake` skips the in-app row and the email dispatch per preference; `NotificationDispatcher` reads the preference on every attempt (looked-up store owners, retries). `email.requested.v1` is unchanged, so verify-email and password-reset always go out.
+- Tests: `NotificationFlowIT` (+5: defaults and partial change, validation and all-or-nothing, channels skipped for known and looked-up recipients, an email turned off before its retry, critical email bypass; the unauthenticated check covers the new routes); `OpenApiContractIT` paths; `FeedCategoryTest` uses the moved enum.
+- Contract: `contracts/openapi/notification-service.yaml` re-exported.
+- Docs: `open-questions.md` (Q-115 rewritten, note on Q-10), `PHASE-P12.md` (T5), `DATA_MODEL.md`, `SERVICE_CATALOG.md`, `API_CONTRACT_STRATEGY.md`, `TRACEABILITY.md` (row 73), `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:**
+- `./mvnw -B -pl services/notification-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 38 unit + 33 IT, coverage met, Checkstyle 0, SpotBugs 0.
+- Earlier runs failed on my own test (the REVIEW reply also sends an email; assertion corrected) and once with `NoClassDefFoundError: EmailRequestedConsumer` from a stale test class in `target/` (likely the IDE compiler); `clean` fixed it.
+- Contracts: run `bash scripts/ci/verify-contracts.sh main HEAD` after the commit.
+- Not run: the full reactor (CI is the full check).
+
+**State on exit:** committed on `feat/p12-notification-preferences`, not pushed or merged.
+
 ## S078 — 2026-12-22 — P12 admin settings and audit log — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P12.md`, spec §20.13, §21.5, §5.13, feature 69, ADMIN-1…ADMIN-7, `SECURITY_ARCHITECTURE.md` §10, `SYSTEM_ARCHITECTURE.md`, `open-questions.md` (Q-54, Q-77, Q-91, Q-123), payout `SettingsService`/`PayoutAuditor`, promotion `PromotionAuditor`, auth `AdminUserService`, catalog `AdminCatalogService`, store `SellerApplicationService`, payment `plan_prices`, `platform-messaging` (outbox, consumer, retry).
