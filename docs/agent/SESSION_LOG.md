@@ -16,7 +16,9 @@
 - First IT run: 3 of 9 failed, all test mistakes (`doesNotContain("script")` matched the word "description"; an uppercase UUID is a valid id; the client re-encoded `%20` so the request firewall answered `400`). Fixed in the tests; the first `ShareArchitectureTest` run failed because the service had no `domain` package, fixed by moving the record and text rules there.
 - Main CI was red on `a6a1ba8` and `a301dc0`: the full-reactor step failed after about 35 s, and both runs had restored no Maven cache (`setup-java` keys it on every pom and has no restore keys). The code passed a local full reactor and a Linux container build with an empty repository. ISS-025: `b34fa90` caches `~/.m2` with `actions/cache` and a restore key; its run 51039831682 is green (full reactor, 15 min). The job log was never read, so a failed Maven Central download is the likely cause, not a confirmed one.
 
-**State on exit:** squash-merged to `main` with owner approval after main CI went green on `b34fa90`. Next P12 service: admin-service (P12-T12, T13).
+- After the merge (`395fbef`), main CI failed in the contracts job: the four public share operations had no `security` (Redocly `security-defined`). Fixed with `@SecurityRequirements` on `ShareController`, so the export writes `security: []`. All 15 OpenAPI contracts lint clean; share-service `verify` is green again. MIS-019 repeated.
+
+**State on exit:** squash-merged to `main` with owner approval after main CI went green on `b34fa90`; the contract fix followed on its own branch. Next P12 service: admin-service (P12-T12, T13).
 
 ## S075 — 2026-12-22 — P12 analytics-service — Claude
 

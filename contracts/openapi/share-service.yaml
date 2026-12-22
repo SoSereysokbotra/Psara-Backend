@@ -53,6 +53,7 @@ paths:
             text/html:
               schema:
                 type: string
+      security: []
   /api/share/store/{idOrSlug}:
     get:
       tags:
@@ -97,6 +98,7 @@ paths:
             text/html:
               schema:
                 type: string
+      security: []
   /api/v1/share/product/{id}:
     get:
       tags:
@@ -130,6 +132,7 @@ paths:
             text/html:
               schema:
                 type: string
+      security: []
   /api/share/product/{id}:
     get:
       tags:
@@ -163,6 +166,7 @@ paths:
             text/html:
               schema:
                 type: string
+      security: []
 components:
   schemas:
     ErrorResponse:
