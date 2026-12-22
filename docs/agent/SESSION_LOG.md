@@ -1,5 +1,21 @@
 # Session Log
 
+## S082 — 2026-12-22 — BUG-042 PDF payout receipts — Claude
+
+**Documents read:** `BUGS.md` (BUG-042), `SERVICE_CATALOG.md` (media-service), media `InternalMediaController`, `MediaService.importFromDataUri`, `ImageProcessor`, `MediaFlowIT`; payout `MediaClient`, `PayoutService`, `AccountService`, `LegacyPayoutMigration`, `PayoutFlowIT`; promotion `MediaClient` callers.
+
+**Scope:** third of the three open bugs. Branch `fix/bug-042-pdf-receipts`, stacked on `fix/bug-041-partial-refunds` (both touch the same registers).
+
+**Work done:**
+- media-service: optional `kind` on `POST /internal/media/from-data-uri` (default `IMAGE`, `DOCUMENT` accepts PDF, else `422`); the asset is stored with that kind.
+- payout-service: `MediaClient.storeDocument`, used for payout receipts (both paid routes and the legacy migration's `proofUrl`); KHQR images keep the image default. Promotion is unchanged, so slide images can never be a PDF.
+- Tests: `MediaFlowIT` (PDF as `DOCUMENT`, refused as an image, unknown kind); `PayoutFlowIT` stub records the kind sent.
+- Docs: `BUGS.md` (BUG-042 moved to fixed), `SERVICE_CATALOG.md` (media internal route), `HANDOFF.md`.
+
+**Verification:** `./mvnw -B -fae -pl services/media-service,services/payout-service clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS. media 4 unit + 3 IT, payout 27 unit + 20 IT; coverage met, Checkstyle 0, SpotBugs 0. No contract change (internal, hidden route).
+
+**State on exit:** committed on `fix/bug-042-pdf-receipts`, not pushed or merged. All three open bugs are fixed on branches.
+
 ## S081 — 2026-12-22 — BUG-041 partial refunds — Claude
 
 **Documents read:** `BUGS.md` (BUG-041), `SERVICE_CATALOG.md` §3.6, spec §5 order internal routes, order `OrderLifecycleService.markRefunded`, `PaymentEventConsumer`, `InternalOrderController`, `OrderLifecycleIT`.

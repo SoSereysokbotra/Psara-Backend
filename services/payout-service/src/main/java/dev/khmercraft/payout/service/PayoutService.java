@@ -266,7 +266,7 @@ public class PayoutService {
             }
             return found;
         }));
-        String proofUrl = receipt == null ? null : media.store(admin.id(), receipt.proofUrl(), "proofUrl");
+        String proofUrl = receipt == null ? null : media.storeDocument(admin.id(), receipt.proofUrl(), "proofUrl");
         return Objects.requireNonNull(transaction.execute(tx -> {
             Instant now = clock.instant();
             SellerPayout payout = lockAndCreate(admin, store, now);
@@ -314,7 +314,7 @@ public class PayoutService {
     public PayoutRecord markPaid(CurrentUser admin, UUID payoutId, PaidInput input) {
         PaidInput receipt = validatePaid(input);
         transaction.executeWithoutResult(tx -> requirePending(payouts.findById(payoutId).orElse(null)));
-        String proofUrl = media.store(admin.id(), receipt.proofUrl(), "proofUrl");
+        String proofUrl = media.storeDocument(admin.id(), receipt.proofUrl(), "proofUrl");
         return Objects.requireNonNull(transaction.execute(tx -> {
             SellerPayout payout = requirePending(payouts.findByIdForUpdate(payoutId).orElse(null));
             pay(admin, payout, receipt, proofUrl, clock.instant());

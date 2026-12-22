@@ -180,7 +180,8 @@ public class MediaService {
         }));
     }
 
-    public MediaView importFromDataUri(UUID ownerUserId, String dataUri) {
+    /** Stores a legacy data URI as {@code kind}; PDF is accepted only for {@code DOCUMENT} (BUG-042). */
+    public MediaView importFromDataUri(UUID ownerUserId, String dataUri, MediaKind kind) {
         if (dataUri == null || !dataUri.startsWith("data:")) {
             throw new PlatformException(ErrorCode.VALIDATION_ERROR, "Invalid data URI");
         }
@@ -194,7 +195,7 @@ public class MediaService {
         }
         String contentType = header.substring(0, header.length() - ";base64".length());
         byte[] raw = Base64.getDecoder().decode(dataUri.substring(comma + 1));
-        ProcessedImage processed = imageProcessor.process(raw, contentType, MediaKind.IMAGE);
+        ProcessedImage processed = imageProcessor.process(raw, contentType, kind);
 
         UUID mediaId = ids.nextId();
         String storageKey = "media/" + mediaId + "/original" + extensionFor(contentType);
@@ -209,7 +210,7 @@ public class MediaService {
             MediaAsset asset = new MediaAsset();
             asset.setId(mediaId);
             asset.setOwnerUserId(ownerUserId);
-            asset.setKind(MediaKind.IMAGE);
+            asset.setKind(kind);
             asset.setStatus(MediaStatus.READY);
             asset.setContentType(contentType);
             asset.setByteSize(raw.length);

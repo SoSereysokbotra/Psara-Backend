@@ -195,6 +195,26 @@ class MediaFlowIT extends AbstractIntegrationTest {
         assertThat(migrated.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(migrated.getBody().path("url").asText()).doesNotStartWith("data:");
         assertThat(migrated.getBody().at("/variants/full").asText()).contains("/full.png");
+
+        // BUG-042: a PDF receipt is stored when the caller asks for a DOCUMENT, and refused as an image.
+        String pdf = "data:application/pdf;base64," + Base64.getEncoder().encodeToString(
+                "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        ResponseEntity<JsonNode> receipt = http.exchange("/internal/media/from-data-uri", HttpMethod.POST,
+                new HttpEntity<>(Map.of("ownerUserId", SELLER, "dataUri", pdf, "kind", "DOCUMENT"), internalHeaders),
+                JsonNode.class);
+        assertThat(receipt.getStatusCode()).as(String.valueOf(receipt.getBody())).isEqualTo(HttpStatus.OK);
+        assertThat(receipt.getBody().path("url").asText()).endsWith(".pdf");
+        assertThat(jdbcTemplate.queryForObject("SELECT kind FROM media_assets WHERE id = ?::uuid", String.class,
+                receipt.getBody().path("id").asText())).isEqualTo("DOCUMENT");
+
+        ResponseEntity<JsonNode> asImage = http.exchange("/internal/media/from-data-uri", HttpMethod.POST,
+                new HttpEntity<>(Map.of("ownerUserId", SELLER, "dataUri", pdf), internalHeaders), JsonNode.class);
+        assertThat(asImage.getStatusCode()).as("the default is an image").isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        ResponseEntity<JsonNode> unknownKind = http.exchange("/internal/media/from-data-uri", HttpMethod.POST,
+                new HttpEntity<>(Map.of("ownerUserId", SELLER, "dataUri", pdf, "kind", "VIDEO"), internalHeaders),
+                JsonNode.class);
+        assertThat(unknownKind.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(unknownKind.getBody().at("/error/details/kind").asText()).isEqualTo("must be IMAGE or DOCUMENT");
     }
 
     private ResponseEntity<JsonNode> call(HttpMethod method, String path, Object body, UUID userId) {
