@@ -8,7 +8,7 @@ import org.springframework.test.context.TestPropertySource;
  * ISS-016, spec §20.15: with the switch on, every path auth-service owns reaches it, unchanged;
  * everything else stays on the legacy upstream.
  */
-@TestPropertySource(properties = "khmercraft.gateway.auth.enabled=true")
+@TestPropertySource(properties = "khmercraft.gateway.routes.auth-service.enabled=true")
 class AuthRouteIT extends GatewayTestSupport {
 
     @ParameterizedTest

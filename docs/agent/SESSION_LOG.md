@@ -1,5 +1,21 @@
 # Session Log
 
+## S083 — 2026-12-22 — P13-T1/T2 gateway route table — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P13.md`, spec §20.15, `API_CONTRACT_STRATEGY.md` §4, `INFRASTRUCTURE_AND_DEPLOYMENT.md` (gateway settings), `PROGRESS.md`, `ISSUES.md` (ISS-016, ISS-019, ISS-023), `TECH_DEBT.md` (TD-013, TD-014), `open-questions.md` (Q-60), gateway `GatewayConfiguration` and its ITs, `contracts/openapi/*.yaml`.
+
+**Scope:** owner asked to proceed to the P13 gateway after the three bug fixes merged. Started under exception `ISS-023` (P12 gate open). Branch `feat/p13-gateway-routes` from `main` `54283ba`.
+
+**Work done:**
+- Gateway: `config/RouteTable` reads `gateway-routes.yml` (service → exact contract paths, generated from the 16 contracts, 306 paths, JWKS left on legacy); `config/ServiceRouteProperties` (`khmercraft.gateway.routes.<service>.{enabled,uri}`) replaces the four `*RouteProperties`; `GatewayConfiguration` adds one route per switched-on service, between the reference route and the legacy catch-all. `application.yml`: 16 switches, off by default, keeping the existing env names (Q-127).
+- Tests: `GatewayRouteTableTest` (file equals contracts, `GATEWAY_ROUTES_EXPORT=true` rewrites it; no cross-service overlap; bad file refused); `RouteMapIT` (every contract path reaches its owner with every switch on; shared families by name; undeclared paths stay on legacy; `/internal/**` 404). `GatewayTestSupport` starts an echo upstream per service; `AuthRouteIT` and `WebsiteRoutesEnabledIT` use the new property names, and catalog and store writes now follow their switch.
+- Found: `GET /api/sellers/my-stores/{id}/finance` (§20, STORE-15) is in no contract (ISS-027).
+- Docs: `open-questions.md` (Q-127), `ISSUES.md` (ISS-023 extended, ISS-027), `API_CONTRACT_STRATEGY.md` §4, `INFRASTRUCTURE_AND_DEPLOYMENT.md` (switch table), `PHASE-P13.md` (progress), `PROGRESS.md`, `TRACEABILITY.md` (row 56), `TECH_DEBT.md` (TD-014), `HANDOFF.md`.
+
+**Verification:** `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 11 unit + 439 IT (`RouteMapIT` 341), coverage met, Checkstyle 0, SpotBugs 0. No contract change.
+
+**State on exit:** committed on `feat/p13-gateway-routes`, not pushed or merged.
+
 ## S082 — 2026-12-22 — BUG-042 PDF payout receipts — Claude
 
 **Documents read:** `BUGS.md` (BUG-042), `SERVICE_CATALOG.md` (media-service), media `InternalMediaController`, `MediaService.importFromDataUri`, `ImageProcessor`, `MediaFlowIT`; payout `MediaClient`, `PayoutService`, `AccountService`, `LegacyPayoutMigration`, `PayoutFlowIT`; promotion `MediaClient` callers.

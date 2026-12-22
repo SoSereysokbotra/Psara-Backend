@@ -3,6 +3,9 @@ package dev.khmercraft.gateway;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.InetSocketAddress;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,10 +36,8 @@ abstract class GatewayTestSupport {
 
     static final AtomicInteger DROPPED_CALLS = new AtomicInteger();
     static final DisposableServer LEGACY = upstream("legacy");
-    static final DisposableServer AUTH = upstream("auth");
-    static final DisposableServer CATALOG = upstream("catalog");
-    static final DisposableServer STORE = upstream("store");
-    static final DisposableServer CART = upstream("cart");
+    /** One echo upstream per domain service, keyed and answering by its short name ("order" for order-service). */
+    static final Map<String, DisposableServer> SERVICES = services();
 
     static {
         REDIS.start();
@@ -54,10 +55,8 @@ abstract class GatewayTestSupport {
         registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
         registry.add("spring.data.redis.password", () -> REDIS_PASSWORD);
         registry.add("khmercraft.gateway.legacy.uri", () -> "http://127.0.0.1:" + LEGACY.port());
-        registry.add("khmercraft.gateway.auth.uri", () -> "http://127.0.0.1:" + AUTH.port());
-        registry.add("khmercraft.gateway.catalog.uri", () -> "http://127.0.0.1:" + CATALOG.port());
-        registry.add("khmercraft.gateway.store.uri", () -> "http://127.0.0.1:" + STORE.port());
-        registry.add("khmercraft.gateway.cart.uri", () -> "http://127.0.0.1:" + CART.port());
+        SERVICES.forEach((name, server) -> registry.add(
+                "khmercraft.gateway.routes." + name + "-service.uri", () -> "http://127.0.0.1:" + server.port()));
     }
 
     @BeforeEach
@@ -80,6 +79,15 @@ abstract class GatewayTestSupport {
                 .expectStatus().isOk()
                 .expectBody(String.class)
                 .value(body -> assertThat(body).startsWith(name + " " + path + " "));
+    }
+
+    private static Map<String, DisposableServer> services() {
+        Map<String, DisposableServer> servers = new TreeMap<>();
+        for (String name : List.of("admin", "analytics", "auth", "cart", "catalog", "media", "notification", "order",
+                "payment", "payout", "pos", "promotion", "review", "share", "store", "support")) {
+            servers.put(name, upstream(name));
+        }
+        return Map.copyOf(servers);
     }
 
     /** Answers {@code <name> <path> <X-Forwarded-For values>}. */

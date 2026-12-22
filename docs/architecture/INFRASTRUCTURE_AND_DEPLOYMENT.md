@@ -88,11 +88,28 @@ MinIO is local/dev only; production uses S3-compatible object storage behind a C
 
 When an upstream refuses or drops a call, the gateway answers `503 UPSTREAM_UNAVAILABLE` in the platform error envelope and logs the path and exception type at `WARN` (Q-61).
 
-**Identity, catalog, store and cart cutover switches (P1-T22, P2-T16, P3-T18, P4-T12).** All four switches are **off by default**:
-- `GATEWAY_AUTH_ROUTE_ENABLED=true` sends auth-service paths to `AUTH_SERVICE_URI` (default `http://localhost:8082`). Turn it on in a shared environment only when the legacy application accepts auth-service tokens and its users have been migrated (both open in `PHASE-P1.md` §6), because sign-in and user suspension move together.
-- `GATEWAY_CATALOG_ROUTE_ENABLED=true` sends `GET` catalog read paths to `CATALOG_SERVICE_URI` (default `http://localhost:8084`); product reviews and writes stay on legacy until P8/P7.
-- `GATEWAY_STORE_ROUTE_ENABLED=true` sends `GET` store read paths to `STORE_SERVICE_URI` (default `http://localhost:8085`); store writes and other `/my-stores/{id}/*` sub-paths stay on legacy.
-- `GATEWAY_CART_ROUTE_ENABLED=true` sends cart paths (`/api/cart/**`, `/api/v1/cart/**`) to `CART_SERVICE_URI` (default `http://localhost:8086`).
+**Per-service cutover switches (P1-T22, P2-T16, P3-T18, P4-T12; since P13-T1 one per service, Q-127).** Every switch is **off by default**. `GATEWAY_<SERVICE>_ROUTE_ENABLED=true` sends every path in that service's contract, all methods, unchanged, to `<SERVICE>_SERVICE_URI`; with the switch off those paths stay on `LEGACY_UPSTREAM_URI`. The paths are listed in `platform-services/gateway/src/main/resources/gateway-routes.yml`, generated from `contracts/openapi/` (never edit it by hand).
+
+| Switch | Upstream setting (default) |
+|---|---|
+| `GATEWAY_AUTH_ROUTE_ENABLED` | `AUTH_SERVICE_URI` (`http://localhost:8082`) |
+| `GATEWAY_NOTIFICATION_ROUTE_ENABLED` | `NOTIFICATION_SERVICE_URI` (`8083`) |
+| `GATEWAY_CATALOG_ROUTE_ENABLED` | `CATALOG_SERVICE_URI` (`8084`) |
+| `GATEWAY_STORE_ROUTE_ENABLED` | `STORE_SERVICE_URI` (`8085`) |
+| `GATEWAY_CART_ROUTE_ENABLED` | `CART_SERVICE_URI` (`8086`) |
+| `GATEWAY_ORDER_ROUTE_ENABLED` | `ORDER_SERVICE_URI` (`8087`) |
+| `GATEWAY_PAYMENT_ROUTE_ENABLED` | `PAYMENT_SERVICE_URI` (`8088`) |
+| `GATEWAY_MEDIA_ROUTE_ENABLED` | `MEDIA_SERVICE_URI` (`8089`) |
+| `GATEWAY_REVIEW_ROUTE_ENABLED` | `REVIEW_SERVICE_URI` (`8089`, the same default port as media: set one of them explicitly) |
+| `GATEWAY_PAYOUT_ROUTE_ENABLED` | `PAYOUT_SERVICE_URI` (`8090`) |
+| `GATEWAY_PROMOTION_ROUTE_ENABLED` | `PROMOTION_SERVICE_URI` (`8091`) |
+| `GATEWAY_POS_ROUTE_ENABLED` | `POS_SERVICE_URI` (`8092`) |
+| `GATEWAY_SUPPORT_ROUTE_ENABLED` | `SUPPORT_SERVICE_URI` (`8093`) |
+| `GATEWAY_ANALYTICS_ROUTE_ENABLED` | `ANALYTICS_SERVICE_URI` (`8094`) |
+| `GATEWAY_SHARE_ROUTE_ENABLED` | `SHARE_SERVICE_URI` (`8095`) |
+| `GATEWAY_ADMIN_ROUTE_ENABLED` | `ADMIN_SERVICE_URI` (`8096`) |
+
+Turn auth on in a shared environment only when the legacy application accepts auth-service tokens and its users have been migrated (ADR-0023, `PHASE-P1.md` §6), and before the services whose writes depend on its sessions. A switch now moves a service's writes with its reads: catalog and store writes no longer stay on legacy when their switch is on. `/.well-known/jwks.json` and `GET /api/sellers/my-stores/{id}/finance` (ISS-027) stay on legacy with every switch on.
 
 **Next.js SSR client-IP forwarding (S065).** Off by default (`GATEWAY_SSR_FORWARDING_ENABLED=false`). When enabled (`true`), `SSR_TRUSTED_IPS` (comma-separated literal IPv4/IPv6 addresses) and `SSR_PROXY_SECRET` are required at startup (A-17). Requests from a trusted peer with a matching `SSR_PROXY_SECRET_HEADER` (default `X-Psara-Proxy-Secret`) may supply the visitor's literal IP in `SSR_CLIENT_IP_HEADER` (default `X-Psara-Client-IP`); both headers are stripped before forwarding upstream.
 
@@ -102,7 +119,7 @@ When an upstream refuses or drops a call, the gateway answers `503 UPSTREAM_UNAV
 
 **Share settings (P12).** share-service listens on `8095`, has no database, and calls catalog-service at `CATALOG_SERVICE_URI` (default `http://localhost:8084`) and store-service at `STORE_SERVICE_URI` (default `http://localhost:8085`) with 2-second timeouts. `WEB_URL` (where a person lands) and `API_PUBLIC_URL` (the host of share links and product photos) are required absolute http(s) URLs; startup fails without them (Q-122).
 
-**Admin settings (P12).** admin-service listens on `8096` and calls auth (`AUTH_SERVICE_URI`, default `http://localhost:8082`), catalog (`CATALOG_SERVICE_URI`, 8084), store (`STORE_SERVICE_URI`, 8085), payment (`PAYMENT_SERVICE_URI`, 8088), promotion (`PROMOTION_SERVICE_URI`, 8091) and payout (`PAYOUT_SERVICE_URI`, 8090) on their `/internal` routes with a service token (`SERVICE_TOKEN_SECRET`) and 2-second timeouts (payout 10 s); `JWT_ISSUER`, `JWT_AUDIENCE` and `JWT_JWK_SET_URI` are required (Q-123, Q-125). Since P12-T13 it also needs its database (`DB_ADMIN_URL`, `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`; schema `admin`, role `svc_admin`, already in the bootstrap) and RabbitMQ (`RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`) for the `admin.audit` queue (Q-124). The gateway does not route it yet.
+**Admin settings (P12).** admin-service listens on `8096` and calls auth (`AUTH_SERVICE_URI`, default `http://localhost:8082`), catalog (`CATALOG_SERVICE_URI`, 8084), store (`STORE_SERVICE_URI`, 8085), payment (`PAYMENT_SERVICE_URI`, 8088), promotion (`PROMOTION_SERVICE_URI`, 8091) and payout (`PAYOUT_SERVICE_URI`, 8090) on their `/internal` routes with a service token (`SERVICE_TOKEN_SECRET`) and 2-second timeouts (payout 10 s); `JWT_ISSUER`, `JWT_AUDIENCE` and `JWT_JWK_SET_URI` are required (Q-123, Q-125). Since P12-T13 it also needs its database (`DB_ADMIN_URL`, `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`; schema `admin`, role `svc_admin`, already in the bootstrap) and RabbitMQ (`RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`) for the `admin.audit` queue (Q-124). The gateway routes it behind `GATEWAY_ADMIN_ROUTE_ENABLED` (P13-T1).
 
 The default distributed global limit is 300 requests per IP per 15 minutes, as specified in §8.6. Bucket4j stores shared token buckets in Redis; if Redis is unavailable, the gateway falls back to a stricter per-instance limit of 20 requests per IP per minute. `GATEWAY_GLOBAL_RATE_LIMIT`, `GATEWAY_GLOBAL_RATE_WINDOW`, `GATEWAY_FALLBACK_RATE_LIMIT` and `GATEWAY_FALLBACK_RATE_WINDOW` configure these values. The client IP comes from the socket peer and is sent upstream as the only `X-Forwarded-For` value; a value sent by the caller is dropped. Set `TRUST_PROXY=true` only when exactly one reverse proxy sits in front of the gateway **and** the gateway is not reachable around it: the last `X-Forwarded-For` entry is then the client IP (Q-59). Without it, everyone behind that proxy shares one budget. `/internal` and `/internal/**` return 404 before rate limiting or proxying. Auth-specific limits (login 5 / 15 min per IP+email, registration 10 / hour per IP, password reset/resend 5 / 15 min per IP+email) are enforced again inside auth-service since P1-T16 as defense in depth; keys and defaults are in `SECURITY_ARCHITECTURE.md` §5 and Q-57.
 
