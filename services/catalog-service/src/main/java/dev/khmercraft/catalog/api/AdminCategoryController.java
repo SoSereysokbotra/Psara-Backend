@@ -6,6 +6,7 @@ import dev.khmercraft.catalog.service.AdminCatalogService;
 import dev.khmercraft.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Admin category management endpoints (spec §20.16). */
 @Tag(name = "Admin Categories")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 public class AdminCategoryController {
 
@@ -63,19 +65,19 @@ public class AdminCategoryController {
     public record DeactivateResponse(boolean deactivated) {
     }
 
-    @Operation(summary = "List all categories including hidden (admin)")
+    @Operation(summary = "List all categories including hidden (admin)", operationId = "listAdminCategories")
     @GetMapping({"/api/admin/categories", "/api/v1/admin/categories"})
-    public AdminCategoryListResponse list(@Parameter(hidden = true) CurrentUser caller) {
+    public AdminCategoryListResponse listAdminCategories(@Parameter(hidden = true) CurrentUser caller) {
         List<AdminCategoryItem> items = admin.listCategories(caller).stream()
                 .map(AdminCategoryItem::from)
                 .toList();
         return new AdminCategoryListResponse(items, items.size());
     }
 
-    @Operation(summary = "Create a category (admin)")
+    @Operation(summary = "Create a category (admin)", operationId = "createAdminCategory")
     @PostMapping({"/api/admin/categories", "/api/v1/admin/categories"})
     @ResponseStatus(HttpStatus.CREATED)
-    public AdminCategoryItem create(
+    public AdminCategoryItem createAdminCategory(
             @Parameter(hidden = true) CurrentUser caller,
             @RequestBody CreateCategoryRequest request) {
         Category created = admin.createCategory(
@@ -88,9 +90,9 @@ public class AdminCategoryController {
         return AdminCategoryItem.from(created);
     }
 
-    @Operation(summary = "Update a category (admin; slug is immutable)")
+    @Operation(summary = "Update a category (admin; slug is immutable)", operationId = "updateAdminCategory")
     @PatchMapping({"/api/admin/categories/{id}", "/api/v1/admin/categories/{id}"})
-    public AdminCategoryItem update(
+    public AdminCategoryItem updateAdminCategory(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID id,
             @RequestBody UpdateCategoryRequest request) {
@@ -104,9 +106,9 @@ public class AdminCategoryController {
         return AdminCategoryItem.from(updated);
     }
 
-    @Operation(summary = "Deactivate a category and its subcategories (admin)")
+    @Operation(summary = "Deactivate a category and its subcategories (admin)", operationId = "deactivateAdminCategory")
     @DeleteMapping({"/api/admin/categories/{id}", "/api/v1/admin/categories/{id}"})
-    public DeactivateResponse deactivate(@Parameter(hidden = true) CurrentUser caller, @PathVariable UUID id) {
+    public DeactivateResponse deactivateAdminCategory(@Parameter(hidden = true) CurrentUser caller, @PathVariable UUID id) {
         admin.deactivateCategory(caller, id);
         return new DeactivateResponse(true);
     }

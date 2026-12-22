@@ -7,6 +7,7 @@ import dev.khmercraft.common.api.PageResponse;
 import dev.khmercraft.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Admin product moderation endpoints (spec §20.16). */
 @Tag(name = "Admin Products")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 public class AdminProductController {
 
@@ -51,9 +53,9 @@ public class AdminProductController {
         }
     }
 
-    @Operation(summary = "List all products for admin moderation")
+    @Operation(summary = "List all products for admin moderation", operationId = "listAdminProducts")
     @GetMapping("/api/admin/products")
-    public AdminProductListResponse list(
+    public AdminProductListResponse listAdminProducts(
             @Parameter(hidden = true) CurrentUser caller,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int limit,
@@ -66,9 +68,9 @@ public class AdminProductController {
         return AdminProductListResponse.from(result, page, limit);
     }
 
-    @Operation(summary = "List all products for admin moderation")
+    @Operation(summary = "List all products for admin moderation", operationId = "listAdminProductsV1")
     @GetMapping("/api/v1/admin/products")
-    public PageResponse<V1ProductResponse> listV1(
+    public PageResponse<V1ProductResponse> listAdminProductsV1(
             @Parameter(hidden = true) CurrentUser caller,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int limit,

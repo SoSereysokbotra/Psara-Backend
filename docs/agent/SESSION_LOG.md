@@ -1,5 +1,17 @@
 # Session Log
 
+## S069 (cont.) — 2026-12-22 — P8 review-service — Antigravity
+
+**Work done (`feat/p8-review-service`):**
+- Recorded P8-on-P5/P7 exception in `ISSUES.md` (`ISS-023`), set P8 `IN_PROGRESS` in `PHASE-P8.md` and `PROGRESS.md`, left P5–P7 exit gates unticked.
+- Added `Q-72` (reply edit 24h vs `409 ALREADY_REPLIED` conflict; default applied: `409 ALREADY_REPLIED`) and `Q-73` (answered: `storeRating` & `storeReviewCount` on `review.aggregate.updated.v1`) in `docs/decisions/open-questions.md`; updated `EVENT_AND_SAGA_DESIGN.md` and `contracts/asyncapi/khmercraft-events.yaml`.
+- Created `services/review-service` (`P8-T1`–`P8-T11`): `V2__review_schema.sql` (exact §6.2 DDL), `Review`, `ReviewImage`, `ReviewModerationStatus` (`PENDING`, `APPROVED`, `REJECTED`), fail-closed `OrderClient`, `StoreClient`, `CatalogClient`, `ReviewService` (`BigDecimal` `HALF_UP` to 1 decimal, abbreviated `buyerName` `"Sokha C."` with zero PII, up to 6 URLs <= 2048 chars rejecting `data:`), `ReviewController`, `LegacyReviewMigration` (`@Profile("migration")`), `ReviewArchitectureTest`, `OpenApiContractIT` (`contracts/openapi/review-service.yaml`), and `ReviewFlowIT` (`REV-1`–`REV-8`, `x.x5` rounding, `503` fail-closed, cross-tenant `404`).
+- Added `store-service` `ReviewAggregateUpdatedConsumer` + queue binding + `StoreWriteIT` test, and enabled `CATALOG_REVIEW_AGGREGATES_ENABLED=true` default in `catalog-service`.
+
+**Verification:**
+- `.\mvnw.cmd -pl services/review-service -am verify` — exit 0, BUILD SUCCESS (3 unit tests, 2 ITs, JaCoCo, Checkstyle 0, SpotBugs 0).
+- `.\mvnw.cmd -B clean verify` — exit 0, **BUILD SUCCESS** across all 19 modules (17m 41s).
+
 ## S069 — 2026-12-22 — P7 catalog-service & store-service writes — Antigravity
 
 **Work done (`feat/p7-catalog-writes`):**

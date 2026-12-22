@@ -7,8 +7,6 @@ info:
 servers:
 - url: https://api.khmercraft.com
   description: Psara API gateway
-security:
-- bearerAuth: []
 paths:
   /api/v1/products:
     get:
@@ -140,6 +138,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/V1ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/v1/admin/products/{id}/unpublish:
     post:
       tags:
@@ -160,12 +160,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/V1ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/v1/admin/categories:
     get:
       tags:
       - Admin Categories
       summary: List all categories including hidden (admin)
-      operationId: list
+      operationId: listAdminCategories
       responses:
         "200":
           description: OK
@@ -173,11 +175,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminCategoryListResponse"
+      security:
+      - bearerAuth: []
     post:
       tags:
       - Admin Categories
       summary: Create a category (admin)
-      operationId: create
+      operationId: createAdminCategory
       requestBody:
         content:
           application/json:
@@ -191,12 +195,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminCategoryItem"
+      security:
+      - bearerAuth: []
   /api/admin/categories:
     get:
       tags:
       - Admin Categories
       summary: List all categories including hidden (admin)
-      operationId: list_1
+      operationId: listAdminCategories_1
       responses:
         "200":
           description: OK
@@ -204,11 +210,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminCategoryListResponse"
+      security:
+      - bearerAuth: []
     post:
       tags:
       - Admin Categories
       summary: Create a category (admin)
-      operationId: create_1
+      operationId: createAdminCategory_1
       requestBody:
         content:
           application/json:
@@ -222,6 +230,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminCategoryItem"
+      security:
+      - bearerAuth: []
   /api/products:
     get:
       tags:
@@ -229,7 +239,7 @@ paths:
       summary: "List, search and filter products"
       description: "A page of product summaries. Errors: 400 INVALID_SORT_FIELD (sort\
         \ outside newest, price-low, price-high, rating, popular), 422 VALIDATION_ERROR."
-      operationId: list_2
+      operationId: list
       parameters:
       - name: search
         in: query
@@ -332,7 +342,7 @@ paths:
       tags:
       - Products
       summary: Create a product
-      operationId: create_2
+      operationId: create
       requestBody:
         content:
           application/json:
@@ -346,6 +356,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/admin/products/{id}/unpublish:
     post:
       tags:
@@ -366,6 +378,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/v1/products/{id}/stock:
     patch:
       tags:
@@ -392,6 +406,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/V1ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/v1/products/{idOrSlug}:
     get:
       tags:
@@ -448,6 +464,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ArchiveResponse"
+      security:
+      - bearerAuth: []
     patch:
       tags:
       - Products
@@ -473,6 +491,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/V1ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/v1/admin/products/{id}/status:
     patch:
       tags:
@@ -499,12 +519,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/V1ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/admin/categories/{id}:
     delete:
       tags:
       - Admin Categories
       summary: Deactivate a category and its subcategories (admin)
-      operationId: deactivate
+      operationId: deactivateAdminCategory
       parameters:
       - name: id
         in: path
@@ -519,11 +541,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DeactivateResponse"
+      security:
+      - bearerAuth: []
     patch:
       tags:
       - Admin Categories
       summary: Update a category (admin; slug is immutable)
-      operationId: update
+      operationId: updateAdminCategory
       parameters:
       - name: id
         in: path
@@ -544,12 +568,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminCategoryItem"
+      security:
+      - bearerAuth: []
   /api/v1/admin/categories/{id}:
     delete:
       tags:
       - Admin Categories
       summary: Deactivate a category and its subcategories (admin)
-      operationId: deactivate_1
+      operationId: deactivateAdminCategory_1
       parameters:
       - name: id
         in: path
@@ -564,11 +590,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DeactivateResponse"
+      security:
+      - bearerAuth: []
     patch:
       tags:
       - Admin Categories
       summary: Update a category (admin; slug is immutable)
-      operationId: update_1
+      operationId: updateAdminCategory_1
       parameters:
       - name: id
         in: path
@@ -589,6 +617,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminCategoryItem"
+      security:
+      - bearerAuth: []
   /api/products/{id}/stock:
     patch:
       tags:
@@ -615,6 +645,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/products/{idOrSlug}:
     get:
       tags:
@@ -668,11 +700,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ArchiveResponse"
+      security:
+      - bearerAuth: []
     patch:
       tags:
       - Products
       summary: Update a product
-      operationId: update_2
+      operationId: update
       parameters:
       - name: idOrSlug
         in: path
@@ -693,6 +727,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/admin/products/{id}/status:
     patch:
       tags:
@@ -719,6 +755,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductDetailResponse"
+      security:
+      - bearerAuth: []
   /api/v1/products/{idOrSlug}/image:
     get:
       tags:
@@ -833,6 +871,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PageResponseV1ProductResponse"
+      security:
+      - bearerAuth: []
   /api/categories:
     get:
       tags:
@@ -870,7 +910,7 @@ paths:
       tags:
       - Admin Products
       summary: List all products for admin moderation
-      operationId: listV1_1
+      operationId: listAdminProductsV1
       parameters:
       - name: page
         in: query
@@ -914,6 +954,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PageResponseV1ProductResponse"
+      security:
+      - bearerAuth: []
   /api/products/mine:
     get:
       tags:
@@ -952,12 +994,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MineListResponse"
+      security:
+      - bearerAuth: []
   /api/admin/products:
     get:
       tags:
       - Admin Products
       summary: List all products for admin moderation
-      operationId: list_3
+      operationId: listAdminProducts
       parameters:
       - name: page
         in: query
@@ -1001,6 +1045,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminProductListResponse"
+      security:
+      - bearerAuth: []
 components:
   schemas:
     CreateCommand:

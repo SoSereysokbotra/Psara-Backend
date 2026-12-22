@@ -129,6 +129,12 @@ public class Store {
         verifiedAt = at;
     }
 
+    public void updateRating(BigDecimal rating, int reviewCount, Instant now) {
+        this.rating = rating;
+        this.reviewCount = reviewCount;
+        this.updatedAt = now;
+    }
+
     public void configureInitialDetails(
             StoreAppearance appearance,
             String location,

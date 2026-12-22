@@ -7,6 +7,7 @@ import dev.khmercraft.common.api.PageResponse;
 import dev.khmercraft.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Seller and admin product write endpoints (spec §20.2). */
 @Tag(name = "Products")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 public class ProductWriteController {
 

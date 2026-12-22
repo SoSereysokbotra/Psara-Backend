@@ -65,6 +65,7 @@
     <module>services/order-service</module>
     <module>services/payment-service</module>
     <module>services/media-service</module>
+    <module>services/review-service</module>
   </modules>
 
   <dependencyManagement>

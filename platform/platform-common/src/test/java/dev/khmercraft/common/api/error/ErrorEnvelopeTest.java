@@ -172,7 +172,8 @@ class ErrorEnvelopeTest {
         addStatuses(statuses, 404, ErrorCode.ORDER_NOT_FOUND, ErrorCode.STORE_NOT_FOUND,
                 ErrorCode.PRODUCT_NOT_FOUND, ErrorCode.IMAGE_NOT_FOUND, ErrorCode.CART_ITEM_NOT_FOUND, ErrorCode.ORDER_ITEM_NOT_FOUND,
                 ErrorCode.ADDRESS_NOT_FOUND, ErrorCode.USER_NOT_FOUND, ErrorCode.COLLECTION_NOT_FOUND,
-                ErrorCode.APPLICATION_NOT_FOUND, ErrorCode.CATEGORY_NOT_FOUND, ErrorCode.WAREHOUSE_NOT_FOUND);
+                ErrorCode.APPLICATION_NOT_FOUND, ErrorCode.CATEGORY_NOT_FOUND, ErrorCode.WAREHOUSE_NOT_FOUND,
+                ErrorCode.REVIEW_NOT_FOUND);
         addStatuses(statuses, 409, ErrorCode.INSUFFICIENT_STOCK, ErrorCode.OUT_OF_STOCK,
                 ErrorCode.ILLEGAL_TRANSITION, ErrorCode.ALREADY_IN_STATUS, ErrorCode.ALREADY_APPLIED,
                 ErrorCode.ALREADY_REVIEWED,

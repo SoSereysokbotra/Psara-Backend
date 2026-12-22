@@ -1,6 +1,6 @@
 # Phase P8 — Reviews (`review-service`)
 
-> **Status:** BLOCKED (P5, P7) · **Milestone:** M4 · **Gate:** G4 · **Depends on:** P5, P7 · **Effort:** ~4 person-weeks
+> **Status:** IN_PROGRESS (S069, 2026-12-22; exception `ISS-023`) · **Milestone:** M4 · **Gate:** G4 · **Depends on:** P5, P7 · **Effort:** ~4 person-weeks
 > **Spec:** §5.9, §19.3 (BR-34…BR-37), §20.6, §22.1 (P8), §22.2 (REV-1…REV-8)
 > **Services:** `review-service`
 

@@ -3,14 +3,18 @@ package dev.khmercraft.store;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
+import dev.khmercraft.messaging.EventEnvelope;
 import dev.khmercraft.test.AbstractIntegrationTest;
 import dev.khmercraft.test.fixture.TestUserFixture;
 import dev.khmercraft.test.fixture.TestUserRole;
 import dev.khmercraft.test.security.TestJwtFactory;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -18,6 +22,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
@@ -103,6 +109,9 @@ class StoreWriteIT extends AbstractIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private RabbitTemplate rabbit;
 
     private RestClient client;
 
@@ -406,6 +415,50 @@ class StoreWriteIT extends AbstractIntegrationTest {
 
         List<String> events = jdbc.queryForList("SELECT event_type FROM outbox_events ORDER BY occurred_at", String.class);
         assertThat(events).contains("store.rejected.v1", "store.approved.v1");
+    }
+
+    @Test
+    void reviewAggregateUpdatedEventUpdatesStoreRating() throws Exception {
+        ResponseEntity<JsonNode> created = client.post().uri("/api/sellers/my-stores")
+                .header(HttpHeaders.AUTHORIZATION, bearer(BUYER, TestUserRole.BUYER))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("storeName", "Kampot Spice"))
+                .retrieve().toEntity(JsonNode.class);
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        UUID storeId = UUID.fromString(created.getBody().at("/store/id").asText());
+
+        EventEnvelope envelope = new EventEnvelope(
+                UUID.randomUUID(),
+                "review.aggregate.updated.v1",
+                "review-service",
+                "review-aggregate/" + OWN_PRODUCT,
+                Instant.now(),
+                null,
+                null,
+                1,
+                new ObjectMapper().valueToTree(Map.of(
+                        "productId", OWN_PRODUCT,
+                        "storeId", storeId,
+                        "rating", 4.5,
+                        "reviewCount", 12,
+                        "storeRating", 4.3,
+                        "storeReviewCount", 19)));
+        byte[] payload = new ObjectMapper().findAndRegisterModules().writeValueAsBytes(envelope);
+        rabbit.send("kc.events", "review.aggregate.updated.v1",
+                MessageBuilder.withBody(payload).setContentType("application/json").build());
+
+        long deadline = System.currentTimeMillis() + 5000;
+        BigDecimal rating = null;
+        while (System.currentTimeMillis() < deadline) {
+            rating = jdbc.queryForObject("SELECT rating FROM stores WHERE id = ?", BigDecimal.class, storeId);
+            if (new BigDecimal("4.3").compareTo(rating) == 0) {
+                break;
+            }
+            Thread.sleep(100);
+        }
+        assertThat(rating).isEqualByComparingTo("4.3");
+        Integer count = jdbc.queryForObject("SELECT review_count FROM stores WHERE id = ?", Integer.class, storeId);
+        assertThat(count).isEqualTo(19);
     }
 
     private static String bearer(UUID userId, TestUserRole role) {

@@ -1,0 +1,525 @@
+openapi: 3.1.0
+info:
+  title: Psara Review Service
+  description: "Verified-purchase product reviews, seller replies, flagging, and rating\
+    \ aggregates (§20.6)."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/sellers/my-stores/{storeId}/reviews/{reviewId}/reply:
+    post:
+      tags:
+      - Reviews
+      summary: Reply to a review of the caller's store (single reply; 409 on repeat)
+      operationId: reply
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/reviews/{reviewId}/reply:
+    post:
+      tags:
+      - Reviews
+      summary: Reply to a review of the caller's store (single reply; 409 on repeat)
+      operationId: reply_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/reviews/{reviewId}/flag:
+    post:
+      tags:
+      - Reviews
+      summary: Flag a review of the caller's store
+      operationId: flag
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlagRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlagResponse"
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/reviews/{reviewId}/flag:
+    post:
+      tags:
+      - Reviews
+      summary: Flag a review of the caller's store
+      operationId: flag_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlagRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlagResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/reviews:
+    post:
+      tags:
+      - Reviews
+      summary: Create a verified-purchase review
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+      security:
+      - bearerAuth: []
+  /api/reviews:
+    post:
+      tags:
+      - Reviews
+      summary: Create a verified-purchase review
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/reviews:
+    get:
+      tags:
+      - Reviews
+      summary: List reviews for the caller's store
+      operationId: sellerReviews
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: rating
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: newest
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerReviewListResponse"
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/reviews:
+    get:
+      tags:
+      - Reviews
+      summary: List reviews for the caller's store
+      operationId: sellerReviews_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: rating
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: newest
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerReviewListResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/products/{id}/reviews:
+    get:
+      tags:
+      - Reviews
+      summary: List approved reviews for a product
+      operationId: productReviews
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: newest
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductReviewListResponse"
+      security: []
+  /api/products/{id}/reviews:
+    get:
+      tags:
+      - Reviews
+      summary: List approved reviews for a product
+      operationId: productReviews_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: newest
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductReviewListResponse"
+      security: []
+components:
+  schemas:
+    ReplyRequest:
+      type: object
+      properties:
+        response:
+          type: string
+    ReviewResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        buyerName:
+          type: string
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        rating:
+          type: integer
+          format: int32
+        comment:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        verifiedPurchase:
+          type: boolean
+        sellerResponse:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    FlagRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+    FlagResponse:
+      type: object
+      properties:
+        flagged:
+          type: boolean
+    CreateReviewRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          format: int32
+        comment:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        verifiedPurchase:
+          type: boolean
+    SellerReviewListResponse:
+      type: object
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    ProductReviewListResponse:
+      type: object
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewResponse"
+        ratingBreakdown:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

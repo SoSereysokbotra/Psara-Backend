@@ -73,6 +73,12 @@ channels:
         $ref: '#/components/messages/store.approved.v1'
       store.rejected.v1:
         $ref: '#/components/messages/store.rejected.v1'
+      review.created.v1:
+        $ref: '#/components/messages/review.created.v1'
+      review.replied.v1:
+        $ref: '#/components/messages/review.replied.v1'
+      review.flagged.v1:
+        $ref: '#/components/messages/review.flagged.v1'
     bindings:
       amqp:
         is: routingKey
@@ -136,6 +142,17 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/user.registered.v1'
+      - $ref: '#/channels/events/messages/review.aggregate.updated.v1'
+  reviewServiceSends:
+    action: send
+    x-service: review-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/review.created.v1'
+      - $ref: '#/channels/events/messages/review.replied.v1'
+      - $ref: '#/channels/events/messages/review.flagged.v1'
+      - $ref: '#/channels/events/messages/review.aggregate.updated.v1'
   cartServiceReceives:
     action: receive
     x-service: cart-service
@@ -442,6 +459,91 @@ components:
               storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
               rating: 4.5
               reviewCount: 12
+              storeRating: 4.6
+              storeReviewCount: 30
+    review.created.v1:
+      name: review.created.v1
+      title: A verified-purchase review was created
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: review.created.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ReviewCreatedData'
+      examples:
+        - name: reviewCreated
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fa1
+            type: review.created.v1
+            source: review-service
+            subject: review/01937b3c-7d2e-7c3a-9a1f-000000000070
+            time: '2026-12-01T05:00:00Z'
+            version: 1
+            data:
+              reviewId: 01937b3c-7d2e-7c3a-9a1f-000000000070
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000060
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
+              orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
+              buyerId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              rating: 5
+    review.replied.v1:
+      name: review.replied.v1
+      title: A seller replied to a review
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: review.replied.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ReviewRepliedData'
+      examples:
+        - name: reviewReplied
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fa2
+            type: review.replied.v1
+            source: review-service
+            subject: review/01937b3c-7d2e-7c3a-9a1f-000000000070
+            time: '2026-12-01T05:05:00Z'
+            version: 1
+            data:
+              reviewId: 01937b3c-7d2e-7c3a-9a1f-000000000070
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000060
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
+              buyerId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+    review.flagged.v1:
+      name: review.flagged.v1
+      title: A seller flagged a review
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: review.flagged.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/ReviewFlaggedData'
+      examples:
+        - name: reviewFlagged
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fa3
+            type: review.flagged.v1
+            source: review-service
+            subject: review/01937b3c-7d2e-7c3a-9a1f-000000000070
+            time: '2026-12-01T05:10:00Z'
+            version: 1
+            data:
+              reviewId: 01937b3c-7d2e-7c3a-9a1f-000000000070
+              productId: 01937b3c-7d2e-7c3a-9a1f-000000000060
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000003
+              reason: Spam link
     product.updated.v1:
       name: product.updated.v1
       title: A product changed
@@ -1189,6 +1291,14 @@ components:
         reviewCount:
           type: integer
           minimum: 0
+        storeRating:
+          type: number
+          minimum: 0
+          maximum: 5
+          description: Store-wide average with one decimal (Q-73); 0 when there are no approved reviews.
+        storeReviewCount:
+          type: integer
+          minimum: 0
 
     ProductUpdatedData:
       type: object
@@ -1425,4 +1535,58 @@ components:
         decision:
           type: string
         rejectionReason:
+          type: string
+    ReviewCreatedData:
+      type: object
+      required: [reviewId, productId, storeId, orderId, buyerId, rating]
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        buyerId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+    ReviewRepliedData:
+      type: object
+      required: [reviewId, productId, storeId, buyerId]
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        buyerId:
+          type: string
+          format: uuid
+    ReviewFlaggedData:
+      type: object
+      required: [reviewId, productId, storeId]
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        reason:
           type: string
