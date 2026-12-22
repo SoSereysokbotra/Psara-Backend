@@ -5,16 +5,13 @@
 ## 1. Phase state
 
 - **Current phase:** P12 (support, notifications, analytics, share and admin), running under exception `ISS-023`; the P6 and P8–P11 gates are still open.
-  - On `main`: support, notification, analytics, share and admin overview/sellers (`e01ac45`).
-  - **Main CI is red on `e01ac45`** (ISS-026): `InternalAdminPromotionIT` expected 2 pending slides but found 3 (left by `PromotionFlowIT` on Linux). The fix is on this branch.
+  - On `main`: support, notification, analytics, share, admin overview/sellers, admin settings and the admin audit log (`0deb900`). Main CI is green on `0deb900`; ISS-026 is closed.
 - **Last completed work:**
   - P12-T12 settings: `GET|PUT /api/admin/settings` (+ `/api/v1`), which combines payout settings with `planPrices` (Q-125).
   - P12-T13 admin audit: `admin_audit_log` is filled from `admin.action.performed.v1`. Six owning services append that event in their own transactions (Q-124).
   - See `SESSION_LOG.md` S078.
 - **Next exact action:**
-  1. Owner approval to push and squash-merge this branch to `main`. Commit message: `P12/admin-service: settings and admin audit log; test isolation fix for main (P12-T12, P12-T13, ISS-026)`.
-  2. Watch CI. When green, close ISS-026.
-  3. Next P12 work: P12-T5 (notification preferences, Q-115), P12-T14 (analytics backfill; needs an order list route), P12-T15 (fixtures). Then the G5 gate evidence (Mailpit).
+  1. Next P12 work: P12-T5 (notification preferences, Q-115), P12-T14 (analytics backfill; needs an order list route), P12-T15 (fixtures). Then the G5 gate evidence (Mailpit).
 
 ## 2. Verification status
 
@@ -71,7 +68,6 @@
 
 ## 5. Known broken / partial
 
-- Main is red until this branch merges (ISS-026).
 - Not built: P12-T5 preferences and P12-T14 backfill. The Mailpit evidence for G5 has not been taken. The support ETL has not been run on the production copy.
 - The gateway routes only auth, catalog, store and cart; support, notification, analytics, share and admin are not routed.
 - admin-service now also needs `DB_ADMIN_URL`, `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`, `RABBITMQ_*` and `PAYOUT_SERVICE_URI`, besides the five service URIs, `SERVICE_TOKEN_SECRET` and the JWT settings.
