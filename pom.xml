@@ -30,7 +30,7 @@
     <jackson-bom.version>2.21.8</jackson-bom.version>
     <postgresql.version>42.7.15</postgresql.version>
     <rabbit-amqp-client.version>5.36.0</rabbit-amqp-client.version>
-    <tomcat.version>10.1.61</tomcat.version>
+    <tomcat.version>10.1.62</tomcat.version>
     <netty.version>4.1.139.Final</netty.version>
     <mapstruct.version>1.6.3</mapstruct.version>
     <springdoc.version>2.8.6</springdoc.version>

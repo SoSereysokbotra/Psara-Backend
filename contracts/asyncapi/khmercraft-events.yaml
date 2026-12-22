@@ -59,8 +59,6 @@ channels:
         $ref: '#/components/messages/media.ready.v1'
       product.created.v1:
         $ref: '#/components/messages/product.created.v1'
-      product.updated.v1:
-        $ref: '#/components/messages/product.updated.v1'
       product.archived.v1:
         $ref: '#/components/messages/product.archived.v1'
       stock.decremented.v1:
