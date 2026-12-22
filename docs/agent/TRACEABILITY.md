@@ -94,7 +94,7 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | 53 | Store Information Settings | store | P7 | STORE-8 | NOT STARTED |
 | 54 | Store Image Upload | media | P7 | MEDIA-* (upload matrix) | NOT STARTED |
 | 55 | Sales Report | analytics | P12 | STORE-16, ANA-4 (green S075: `AnalyticsFlowIT.legacyAnalyticsShowOnlyTheStore`, `.anotherSellersStoreIsNotFound`, `.theV1AnalyticsTakeADateRange`; facts ANA-1/2/3 `.orderBecomesOneFactPerLine`, `.replaysAddNothing`, `.refundUpdatesFactsAndRollups`) | DONE (S075; legacy `period` route and v1 `from`/`to`, Q-119) |
-| 56 | Payout History | payout | P9 | STORE-15, PAYOUT-10 | NOT STARTED |
+| 56 | Payout History | payout | P9 | STORE-15, PAYOUT-10 | NOT STARTED (S083: `GET /api/sellers/my-stores/{id}/finance` has no service, ISS-027) |
 | 57 | Seller Review Management | review | P8 | REV-8 | NOT STARTED |
 | 58 | Seller Account Settings | auth + payout | P1 · P9 | PAYOUT-11 | NOT STARTED |
 

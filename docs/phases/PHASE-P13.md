@@ -1,6 +1,6 @@
 # Phase P13 — Gateway Rewrites, Contract Suite and Cutover Rehearsal
 
-> **Status:** BLOCKED (P12) · **Milestone:** M5 · **Gate:** G6 · **Depends on:** P12 (and all previous) · **Effort:** ~7 person-weeks
+> **Status:** IN_PROGRESS (S083, under exception ISS-023; P12 gate open) · **Milestone:** M5 · **Gate:** G6 · **Depends on:** P12 (and all previous) · **Effort:** ~7 person-weeks
 > **Spec:** §7.1, §10.9, §10.12, §20.15, §22.1 (P13), §22.4, §23.7
 > **Services:** `api-gateway` (final routing), all services (contract verification)
 
@@ -61,6 +61,13 @@ Legacy freeze procedure, final delta sync, Mongo archive, key rotation, removal 
 | P13-T15 | Final documentation pass: every doc reflects the shipped system |
 
 ---
+
+### 3.1 Progress
+
+- [x] **P13-T1** (S083): `gateway-routes.yml` is generated from `contracts/openapi/*.yaml` (306 paths, 16 services; `/.well-known/jwks.json` left on legacy), one off-by-default switch per service (`GATEWAY_<SERVICE>_ROUTE_ENABLED`), exact paths passed through unchanged (Q-127). `GatewayRouteTableTest` (4) fails on a stale file or on two services claiming one path; `RouteMapIT` sends every contract path through the gateway with every switch on and checks the answering service.
+- [x] **P13-T2** (S083): `RouteMapIT.sharedFamiliesSplitByExactPath` (25 cases) covers `/api/sellers/my-stores/{id}/*` (store, order, pos, review, promotion, analytics, notification, support), `/api/products/{id}/reviews` (review) and `/api/admin/*` (admin, auth, catalog, order, payment, analytics, support). `finance` → payout cannot pass: no service serves it (ISS-027), so it stays on legacy.
+- [x] **P13-T3**, external half: `/internal/**` is `404` at the edge with every switch on (`RouteMapIT`, `InternalPathFilter`); trusted headers are stripped at the edge since P0. The service-to-service half is covered by each service's internal-route ITs.
+- [ ] P13-T4 to P13-T15 not started. T9, T10, T12 and T14 need staging.
 
 ## 4. Dependencies and prerequisites
 

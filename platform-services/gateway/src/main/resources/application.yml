@@ -19,18 +19,56 @@ khmercraft:
   gateway:
     legacy:
       uri: ${LEGACY_UPSTREAM_URI:http://localhost:3001}
-    auth:
-      enabled: ${GATEWAY_AUTH_ROUTE_ENABLED:false}
-      uri: ${AUTH_SERVICE_URI:http://localhost:8082}
-    catalog:
-      enabled: ${GATEWAY_CATALOG_ROUTE_ENABLED:false}
-      uri: ${CATALOG_SERVICE_URI:http://localhost:8084}
-    store:
-      enabled: ${GATEWAY_STORE_ROUTE_ENABLED:false}
-      uri: ${STORE_SERVICE_URI:http://localhost:8085}
-    cart:
-      enabled: ${GATEWAY_CART_ROUTE_ENABLED:false}
-      uri: ${CART_SERVICE_URI:http://localhost:8086}
+    # One cutover switch per service (P13, Q-127): off, its paths stay on the legacy upstream.
+    routes:
+      admin-service:
+        enabled: ${GATEWAY_ADMIN_ROUTE_ENABLED:false}
+        uri: ${ADMIN_SERVICE_URI:http://localhost:8096}
+      analytics-service:
+        enabled: ${GATEWAY_ANALYTICS_ROUTE_ENABLED:false}
+        uri: ${ANALYTICS_SERVICE_URI:http://localhost:8094}
+      auth-service:
+        enabled: ${GATEWAY_AUTH_ROUTE_ENABLED:false}
+        uri: ${AUTH_SERVICE_URI:http://localhost:8082}
+      cart-service:
+        enabled: ${GATEWAY_CART_ROUTE_ENABLED:false}
+        uri: ${CART_SERVICE_URI:http://localhost:8086}
+      catalog-service:
+        enabled: ${GATEWAY_CATALOG_ROUTE_ENABLED:false}
+        uri: ${CATALOG_SERVICE_URI:http://localhost:8084}
+      media-service:
+        enabled: ${GATEWAY_MEDIA_ROUTE_ENABLED:false}
+        uri: ${MEDIA_SERVICE_URI:http://localhost:8089}
+      notification-service:
+        enabled: ${GATEWAY_NOTIFICATION_ROUTE_ENABLED:false}
+        uri: ${NOTIFICATION_SERVICE_URI:http://localhost:8083}
+      order-service:
+        enabled: ${GATEWAY_ORDER_ROUTE_ENABLED:false}
+        uri: ${ORDER_SERVICE_URI:http://localhost:8087}
+      payment-service:
+        enabled: ${GATEWAY_PAYMENT_ROUTE_ENABLED:false}
+        uri: ${PAYMENT_SERVICE_URI:http://localhost:8088}
+      payout-service:
+        enabled: ${GATEWAY_PAYOUT_ROUTE_ENABLED:false}
+        uri: ${PAYOUT_SERVICE_URI:http://localhost:8090}
+      pos-service:
+        enabled: ${GATEWAY_POS_ROUTE_ENABLED:false}
+        uri: ${POS_SERVICE_URI:http://localhost:8092}
+      promotion-service:
+        enabled: ${GATEWAY_PROMOTION_ROUTE_ENABLED:false}
+        uri: ${PROMOTION_SERVICE_URI:http://localhost:8091}
+      review-service:
+        enabled: ${GATEWAY_REVIEW_ROUTE_ENABLED:false}
+        uri: ${REVIEW_SERVICE_URI:http://localhost:8089}
+      share-service:
+        enabled: ${GATEWAY_SHARE_ROUTE_ENABLED:false}
+        uri: ${SHARE_SERVICE_URI:http://localhost:8095}
+      store-service:
+        enabled: ${GATEWAY_STORE_ROUTE_ENABLED:false}
+        uri: ${STORE_SERVICE_URI:http://localhost:8085}
+      support-service:
+        enabled: ${GATEWAY_SUPPORT_ROUTE_ENABLED:false}
+        uri: ${SUPPORT_SERVICE_URI:http://localhost:8093}
     reference-uri: ${REFERENCE_SERVICE_URI:http://localhost:8081}
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}
     # true only when exactly one reverse proxy sits in front of the gateway and sets X-Forwarded-For

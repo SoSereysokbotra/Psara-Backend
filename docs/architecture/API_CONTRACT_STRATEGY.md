@@ -82,7 +82,7 @@ Rules:
 
 ## 4. Gateway routing and the rewrite hot spots
 
-Routes are matched **longest prefix first**. auth-service paths are routed since P1-T22, and catalog read paths (`P2-T16`), store read paths (`P3-T18`) and cart paths (`P4-T12`) are routed since S065, each behind its own off-by-default switch and without a rewrite (Q-60). Catalog and store routes match `GET` on exact/single-segment paths so `/api/products/{id}/reviews` (P8), `/api/sellers/my-stores/{id}/orders` (P5), and P7 writes remain on legacy. Two families are easy to get wrong and are covered by contract tests.
+Routes match **exact contract paths**, not prefixes (P13-T1, Q-127). The gateway reads `gateway-routes.yml`, generated from `contracts/openapi/<service>.yaml`, and sends each path to the one service whose contract declares it, unchanged (no rewrite, Q-60), behind that service's off-by-default switch. A test fails when the file and the contracts differ, or when two services declare paths one request could match, so route order does not matter and the shared families below need no rewrite rules. A path no contract declares stays on the legacy upstream. `RouteMapIT` sends every contract path through the gateway with every switch on and checks the service that answers; the two families below are also checked by name.
 
 **`/api/sellers/**` splits across five services:**
 
@@ -95,7 +95,7 @@ Routes are matched **longest prefix first**. auth-service paths are routed since
 | `/api/sellers/my-stores/{id}/pos/**` | pos |
 | `/api/sellers/my-stores/{id}/promotions` | promotion |
 | `/api/sellers/my-stores/{id}/support-cases/**`, `/api/support-cases` (buyer) | support |
-| `/api/sellers/my-stores/{id}/finance` | payout |
+| `/api/sellers/my-stores/{id}/finance` | payout (not built: stays on legacy, ISS-027) |
 | `/api/sellers/my-stores/{id}/analytics`, `/notifications` | analytics / notification |
 | `/api/sellers/apply` | store |
 | `/api/seller/dashboard` (legacy prefix) | analytics |
@@ -113,7 +113,7 @@ Admin routes already served by their owning service go there directly until admi
 
 Also explicit: `/api/sellers` (directory) belongs to **store-service**, while `/api/products` (listing) belongs to **catalog-service** — the legacy names are misleading and the split is what makes the legacy path preserve working.
 
-Full table: spec §20.15; the route configuration and its tests are P0 and P13 deliverables.
+Full table: spec §20.15 and `platform-services/gateway/src/main/resources/gateway-routes.yml`; tests `GatewayRouteTableTest`, `RouteMapIT` (P13-T1/T2).
 
 ---
 

@@ -8,13 +8,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * ISS-019: with all three switches on, catalog reads, store reads and cart paths reach their new
- * services unchanged, while reviews, writes and other unmigrated sub-paths stay on legacy.
+ * ISS-019, P13-T1: with the catalog, store and cart switches on, their paths reach the new services unchanged, reads
+ * and writes alike (Q-127), while sub-paths owned by services still switched off stay on legacy.
  */
 @TestPropertySource(properties = {
-    "khmercraft.gateway.catalog.enabled=true",
-    "khmercraft.gateway.store.enabled=true",
-    "khmercraft.gateway.cart.enabled=true"
+    "khmercraft.gateway.routes.catalog-service.enabled=true",
+    "khmercraft.gateway.routes.store-service.enabled=true",
+    "khmercraft.gateway.routes.cart-service.enabled=true"
 })
 class WebsiteRoutesEnabledIT extends GatewayTestSupport {
 
@@ -110,20 +110,20 @@ class WebsiteRoutesEnabledIT extends GatewayTestSupport {
     }
 
     @Test
-    void catalogAndStoreWritesStayOnLegacyUntilP7() {
+    void catalogAndStoreWritesMoveWithTheirReads() {
         clientFrom("127.0.0.1").post().uri("/api/products")
                 .header("Origin", "http://localhost:3000")
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(String.class)
-                .value(body -> assertThat(body).startsWith("legacy /api/products "));
+                .value(body -> assertThat(body).startsWith("catalog /api/products "));
 
         clientFrom("127.0.0.1").post().uri("/api/sellers/my-stores")
                 .header("Origin", "http://localhost:3000")
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(String.class)
-                .value(body -> assertThat(body).startsWith("legacy /api/sellers/my-stores "));
+                .value(body -> assertThat(body).startsWith("store /api/sellers/my-stores "));
     }
 
     @ParameterizedTest
