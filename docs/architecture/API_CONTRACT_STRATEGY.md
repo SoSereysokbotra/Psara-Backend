@@ -220,8 +220,8 @@ Legacy paths are removed only when: (a) the frontend has migrated, (b) telemetry
 
 | Legacy path family | Replacement | Sunset status |
 |---|---|---|
-| `/auth/*` (outside `/api`) | `/api/v1/auth/*` | Not started — required for client compatibility through v1 |
-| `/api/**` legacy shapes | `/api/v1/**` | Not started |
+| `/auth/*` (outside `/api`) | `/api/v1/auth/*` | Not started — required for client compatibility through v1. Headers ready since P13-T11, off (`GATEWAY_DEPRECATION_ENABLED`, Q-130) |
+| `/api/**` legacy shapes | `/api/v1/**` | Not started. Headers ready since P13-T11, off; only paths with an `/api/v1` twin are marked (media and payment have none, Q-130) |
 | `ABA_DEMO`, `STRIPE_SANDBOX` payment methods | — | Enum values retained for history only; never offered at checkout |
 | `POST /promotions/slides/:id/pay` (marks paid without charging) | payment-service settlement | P10: the path stays, but by default it opens a PayWay payment and `isPaid` is set only from `payment.succeeded.v1` (Q-88). The no-charge behaviour remains only as `SLIDE_PAYMENT_MODE=LEGACY_NO_CHARGE`, non-production (BR-47, Q-09, TD-017) |
 
