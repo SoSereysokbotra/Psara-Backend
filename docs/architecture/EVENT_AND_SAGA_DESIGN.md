@@ -118,7 +118,7 @@ Full payload keys: spec §19.8. Summary by producer:
 | payment | `order.placed`, `order.cancelled` (a slide payment is opened synchronously by promotion-service, not from `slide.approved`; see "Slide payment" below) |
 | payout | `order.delivered`, `payment.refunded` |
 | promotion | `payment.succeeded` (slide payments only; consumer group `promotion.payment-succeeded`) |
-| analytics | `order.*`, `payment.*`, `review.*`, `product.*`, `user.*`, `pos.*` |
+| analytics | as built in P12 (Q-117, Q-120): `order.placed`, `order.status.changed`, `order.cancelled`, `order.delivered`, `payment.succeeded`, `payment.failed`, `payment.refunded`, `store.created`, `store.updated`, `product.created`, `product.archived`, `stock.decremented`, `stock.restored`, `user.registered`, `user.suspended`, `pos.sale.completed`, `pos.refund.completed` (one queue and consumer group, `analytics.domain-events`); `review.*` and `product.updated` are not consumed |
 | promotion | `payment.succeeded` |
 
 cart-service's consumer is implemented in P4 behind `CART_PRODUCT_UPDATES_ENABLED=false`; the
@@ -259,7 +259,7 @@ A POS sale is not a marketplace order: it never writes `orders`, never publishes
 | refund | one transaction writes the refund, its lines, the drawer change and `pos.refund.completed.v1`. catalog-service consumes it and puts the `returnToInventory` lines back in stock (stock up, sold count down, as legacy did). |
 | shift close | the row is locked and its status re-checked; `pos.shift.closed.v1` is written with the counted cash. |
 
-POS events use aggregate `pos-order` or `pos-shift` and keys `pos-order:<id>:completed`, `pos-refund:<id>:completed`, `pos-shift:<id>:closed`, so a retried write publishes once. No consumer of `pos.sale.completed.v1` or `pos.shift.closed.v1` exists yet (analytics, P12).
+POS events use aggregate `pos-order` or `pos-shift` and keys `pos-order:<id>:completed`, `pos-refund:<id>:completed`, `pos-shift:<id>:closed`, so a retried write publishes once. analytics-service consumes `pos.sale.completed.v1` and `pos.refund.completed.v1` (P12); `pos.shift.closed.v1` has no consumer yet.
 
 ### Support cases (P12, Q-109, Q-110)
 
@@ -285,6 +285,18 @@ notification-service binds one queue, `notification.domain-events` (with its DLQ
 | stream heartbeat (25 s) | each open stream first receives what was written since its last event (rows written by another instance), then a comment line (Q-114). |
 
 A malformed event (a required field missing) is refused by the consumer and goes to the DLQ like any poison message (§4).
+
+### Analytics (P12, Q-117, Q-118)
+
+analytics-service binds one queue, `analytics.domain-events` (with its DLQ), to the 17 event types of `AnalyticsIntake.HANDLED`. Each delivery is claimed in `processed_events` (group `analytics.domain-events`) in the same transaction as its effects (ANA-2).
+
+| Step | Effect |
+|---|---|
+| consumer transaction | an `order.*` or `payment.*` event with an `orderId` marks the order in `analytics_order_refresh` (version bumped, due now); store, product, stock and user events upsert `dim_store`, `dim_product` and `fact_users`; a POS sale writes its facts (channel `POS`, status `COMPLETED`) and a POS refund adds to the lines' `refunded`, and both rebuild the touched rollups. No remote call (A-6). |
+| refresh worker (every 5 s, `SKIP LOCKED`, 2-minute lease) | reads `GET /internal/orders/{id}` with no transaction open, then in one transaction upserts one fact per line on `order_line_id` (status, refund share, delivery time), rebuilds `daily_rollups` for each touched store and market day, and drops the mark if no newer one arrived. A failure retries after 30 s, doubling to 30 min; a 404 drops the mark. |
+| report worker (every 5 s, `SKIP LOCKED`) | builds one pending export, stores it in `report_files` and marks it `DONE` in one transaction, or marks it `FAILED` (Q-121). |
+
+The facts are the order as order-service holds it at refresh time, so events arriving out of order or twice converge on the same rows (ANA-2, ANA-3). A malformed event goes to the DLQ (§4).
 
 ---
 

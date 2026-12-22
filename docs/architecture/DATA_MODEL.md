@@ -92,7 +92,7 @@ The physical schema is defined once, in the specification. Use this map to find 
 | notification | `notifications`, `email_logs`, `email_templates`, plus the dispatch queue `notification_dispatches` (Q-112) and the local lookups `notification_store_owners`, `notification_orders`, `notification_support_cases`. P12 in `V4__notification_inbox.sql`; see "Notification schema as built" below. No `notification_preferences` (Q-10, Q-115) | §6.2 + §21.7 |
 | media | `media_assets`, `media_variants`, `upload_sessions` | §21.3 |
 | admin | `admin_audit_log` | §21.5 |
-| analytics | `dim_store`, `dim_product`, `fact_sales`, `daily_rollups`, `report_jobs` | §21.6 |
+| analytics | `dim_store`, `dim_product`, `fact_sales`, `daily_rollups`, `report_jobs`, plus `fact_users` (§5.15), `report_files` (Q-121) and the refresh queue `analytics_order_refresh` (Q-117). P12 in `V2__analytics_schema.sql`; see "Analytics schema as built" below. No `fact_payments` (Q-10) | §21.6 |
 | all | `outbox_events`, `idempotency_keys`, `processed_events` | §21.2 — shipped once as platform-owned Flyway `V1` in `platform-messaging` (`classpath:db/platform/V1__platform_outbox_idempotency.sql`). Services set `spring.flyway.locations: classpath:db/platform,classpath:db/migration` and number their own migrations from `V2`. `processed_events` is keyed `(consumer_group, event_id)` per §21.2's text, not the `event_id`-only §6.2 sketch (Q-31). |
 
 ### Payout schema as built (P9, `services/payout-service` `V2__payout_schema.sql`)
@@ -171,6 +171,19 @@ A buyer's case keeps `store_id` and `seller_user_id` NOT NULL: it names a store,
 | `notifications` | `source_event_id UUID NOT NULL` with `UNIQUE (source_event_id, user_id)`; `ix_notifications_user (user_id, created_at DESC, id DESC)`; partial `ix_notifications_unread` | one notification per event and recipient (NOTIF-2); the list and the stream read newest first; the unread count |
 | `notification_dispatches` (new) | one row per email or recipient still to look up: recipient (`USER`/`STORE_OWNER` + ref), the in-app content while the owner is unknown (`in_app_pending`), template and variables, `status` `PENDING`/`DONE`/`FAILED`, `attempts`, `next_attempt_at`, `claimed_until`, `last_error`; `UNIQUE (source_event_id, recipient_kind, recipient_ref)` | email and lookups leave the consumer transaction (A-6); retries, back-off and the dead letter (Q-112) |
 | `notification_store_owners`, `notification_orders`, `notification_support_cases` (new) | store → owner; order → buyer and number; case → store, buyer and subject | later events do not name the recipient; facts are copied from events, never read from another schema (A-5, Q-113) |
+
+### Analytics schema as built (P12, `services/analytics-service` `V2__analytics_schema.sql`)
+
+`dim_store`, `dim_product`, `fact_sales`, `daily_rollups` and `report_jobs` follow §21.6 column for column. The additions:
+
+| Table | Difference | Why |
+|---|---|---|
+| `dim_product` | `stock INT` (nullable) | the dashboard's low-stock list, kept from `product.*` and `stock.*` events (Q-120) |
+| `fact_sales` | `product_name VARCHAR(200)`; `ix_fact_sales_order (order_id)`, `ix_fact_sales_time (ordered_at)` | product names in analytics and reports (Q-118); refresh and POS refunds by order; platform-wide reports |
+| `dim_store`, `dim_product`, `daily_rollups`, `report_jobs` | `ix_dim_store_owner`, `ix_dim_product_store`, `ix_daily_rollups_day`, partial `ix_report_jobs_pending` | the caller's store; a store's products; platform reports by day; the job worker |
+| `fact_users` (new) | `user_id` PK, `role`, `registered_at`, `status`, as §5.15 names them | the admin overview and the growth report (Q-120) |
+| `report_files` (new) | `job_id` PK → `report_jobs` (cascade), `file_name`, `content_type`, `content BYTEA`, `created_at` | finished exports until an object store exists (Q-121) |
+| `analytics_order_refresh` (new) | `order_id` PK, `version`, `due_at`, `attempts`, `last_error`, `updated_at` | orders whose facts are re-read from order-service outside the consumer transaction; `version` keeps a newer mark from being lost (Q-117) |
 
 **Three spec entries are explicitly invalid and are corrected in §21.1 — implement the corrections, not the originals:**
 1. The payout double-payment partial index cannot reference another table; use `payout_lines.status` (`ACTIVE`/`RELEASED`) with `UNIQUE (order_id) WHERE status='ACTIVE'`.

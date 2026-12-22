@@ -32,7 +32,7 @@ Find your service row, read its section. Each section states responsibility, own
 | 14 | `pos-service` | In-store POS | `pos_registers`, `pos_shifts`, `pos_cash_movements`, `pos_orders`, `pos_order_lines`, `pos_refunds`, `pos_refund_lines`, `pos_khqr_settings` | `/api/sellers/my-stores/*/pos` | P11 |
 | 15 | `support-service` | Support & disputes | `support_cases`, `support_messages`, `disputes`▲, `dispute_notes`▲ | `/api/sellers/my-stores/*/support-cases`, `/api/support-cases`, `/api/admin/support-cases` | P12 |
 | 16 | `notification-service` | Notifications | `notifications`, `email_templates`, `email_logs`, `notification_preferences`▲ | `/api/notifications` | P1 templates · P12 in-app |
-| 17 | `analytics-service` | Reporting read models | `fact_sales`, `fact_payments`▲, `fact_users`▲, `dim_store`, `dim_product`, `daily_rollups`, `report_jobs` | `/api/seller/dashboard`, `/api/sellers/my-stores/*/analytics`, `/api/admin/analytics`, `/api/admin/reports` | P12 |
+| 17 | `analytics-service` | Reporting read models | `fact_sales`, `fact_users`▲, `dim_store`, `dim_product`, `daily_rollups`, `report_jobs` | `/api/seller/dashboard`, `/api/sellers/my-stores/*/analytics`, `/api/v1/admin/analytics`, `/api/admin/reports` | P12 |
 | 18 | `admin-service` | Back-office BFF + audit | `admin_audit_log`, `admin_read_models`▲, `platform_content`▲ | `/api/admin/*` | P12 |
 | 19 | `share-service` | Public previews | — (read-only) | `/api/share` | P12 |
 
@@ -135,7 +135,7 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 **Owns:** `orders`, `order_items`, `delivery_info`, `order_status_history`, `order_sagas` (optional), `processed_events`.
 
 **Endpoints:** spec §20.4 (5), §20.7 seller orders/customers, §20.13 admin orders.
-**Internal:** `GET /internal/orders/{id}`, `POST /internal/orders/{id}/mark-paid`, `POST /internal/orders/{id}/refund`, `GET /internal/orders/open-for-product/{productId}`.
+**Internal:** `GET /internal/orders/{id}` (also carries `lines[]` with line id, product, name, store, unit price, quantity and subtotal for analytics, S075), `POST /internal/orders/{id}/mark-paid`, `POST /internal/orders/{id}/refund`, `GET /internal/orders/open-for-product/{productId}`.
 
 **Publishes:** `order.placed.v1`, `order.status.changed.v1`, `order.cancelled.v1`, `order.delivered.v1`.
 **Consumes:** `payment.succeeded.v1`, `payment.failed.v1`, `payment.refunded.v1`.
@@ -295,15 +295,17 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 ### 3.15 `analytics-service` — reporting
 
-**Responsibility:** event-fed facts, seller analytics, admin reports, daily rollups, async export jobs.
+**Responsibility:** event-fed facts, seller analytics, the seller dashboard, the admin overview, daily rollups, async report exports.
 
-**Owns:** `fact_sales`, `fact_payments`, `fact_users`, `dim_store`, `dim_product`, `daily_rollups`, `report_jobs`.
+**Owns:** `fact_sales`, `fact_users`, `dim_store`, `dim_product`, `daily_rollups`, `report_jobs`, and two local tables: `report_files` (finished exports, Q-121) and `analytics_order_refresh` (orders whose facts must be read again, Q-117). `fact_payments` is not created (Q-10).
 
-**Endpoints:** `GET /api/seller/dashboard`, `GET /api/sellers/my-stores/{storeId}/analytics`, `GET /api/admin/analytics`, `GET|POST /api/admin/reports`, `GET /api/admin/reports/{jobId}`.
+**Endpoints:** `GET /api/sellers/my-stores/{storeId}/analytics` (legacy `period`, legacy shape) and `GET /api/v1/sellers/my-stores/{storeId}/analytics` (`from`/`to`, Q-119); `GET /api/seller/dashboard` and `/api/v1/seller/dashboard` (seller, Q-120); `GET /api/v1/admin/analytics`; `GET /api/admin/reports` (+ `/api/v1`; JSON at once, CSV as a `202` job), `POST /api/v1/admin/reports`, `GET /api/admin/reports/{jobId}` (+ `/api/v1`), and `GET .../{jobId}/download` behind a signed link instead of a token (Q-121). Admin routes need `ADMIN`; the dashboard needs `SELLER`. **Internal:** none.
 
-**Consumes:** `order.*`, `payment.*`, `review.*`, `product.*`, `user.*`. **Publishes:** `report.generated.v1` (optional).
+**Consumes** (queue `analytics.domain-events`): `order.placed/status.changed/cancelled/delivered`, `payment.succeeded/failed/refunded`, `store.created/updated`, `product.created/archived`, `stock.decremented/restored`, `user.registered/suspended`, `pos.sale.completed`, `pos.refund.completed`. **Publishes:** nothing (`report.generated.v1` is not built).
 
-**Invariants:** `fact_sales` append-only and idempotent on `order_line_id`; status changes update the row, never insert; rollups rebuilt for the affected day; exports are async jobs with signed URLs; a seller query only ever returns that store's data.
+**Calls:** order-service `GET /internal/orders/{id}` (the order with its lines, from the refresh worker only, never in the consumer transaction, A-6) and store-service `GET /internal/stores/{id}` and `GET /internal/stores/by-owner/{userId}` (a store not yet seen). Port 8094 locally; `REPORT_URL_SECRET` is required.
+
+**Invariants:** one fact per order line, upserted on `order_line_id`, so replays and status changes never add rows (ANA-1, ANA-2); a refund or status change rewrites the facts and rebuilds the rollups of the touched store days (ANA-3); a seller query only ever reads that store's rows (ANA-4); exports are async jobs with 15-minute signed links; a reversed range is `422` (ANA-6).
 
 **Phase:** P12.
 

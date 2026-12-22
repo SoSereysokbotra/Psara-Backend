@@ -320,6 +320,29 @@ operations:
       $ref: '#/channels/events'
     messages:
       - $ref: '#/channels/events/messages/notification.created.v1'
+  analyticsServiceReceives:
+    action: receive
+    x-service: analytics-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/order.cancelled.v1'
+      - $ref: '#/channels/events/messages/order.delivered.v1'
+      - $ref: '#/channels/events/messages/order.placed.v1'
+      - $ref: '#/channels/events/messages/order.status.changed.v1'
+      - $ref: '#/channels/events/messages/payment.failed.v1'
+      - $ref: '#/channels/events/messages/payment.refunded.v1'
+      - $ref: '#/channels/events/messages/payment.succeeded.v1'
+      - $ref: '#/channels/events/messages/pos.refund.completed.v1'
+      - $ref: '#/channels/events/messages/pos.sale.completed.v1'
+      - $ref: '#/channels/events/messages/product.archived.v1'
+      - $ref: '#/channels/events/messages/product.created.v1'
+      - $ref: '#/channels/events/messages/stock.decremented.v1'
+      - $ref: '#/channels/events/messages/stock.restored.v1'
+      - $ref: '#/channels/events/messages/store.created.v1'
+      - $ref: '#/channels/events/messages/store.updated.v1'
+      - $ref: '#/channels/events/messages/user.registered.v1'
+      - $ref: '#/channels/events/messages/user.suspended.v1'
 
 components:
   messages:

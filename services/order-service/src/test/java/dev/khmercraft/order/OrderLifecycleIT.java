@@ -642,6 +642,11 @@ class OrderLifecycleIT extends AbstractIntegrationTest {
         ResponseEntity<JsonNode> found = callInternal(HttpMethod.GET, "/internal/orders/" + orderId, null);
         assertThat(found.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(found.getBody().path("id").asText()).isEqualTo(orderId.toString());
+        JsonNode line = found.getBody().path("lines").get(0);
+        assertThat(found.getBody().path("lines")).hasSameSizeAs(found.getBody().path("items"));
+        assertThat(line.path("lineId").asText()).as("the order line id, for analytics").isNotBlank();
+        assertThat(line.path("productId").asText()).isEqualTo(found.getBody().path("items").get(0).path("productId").asText());
+        assertThat(line.path("quantity").asInt()).isPositive();
 
         assertThat(callInternal(HttpMethod.GET, "/internal/orders/not-a-uuid", null).getStatusCode())
                 .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);

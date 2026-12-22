@@ -81,7 +81,7 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | 40 | Seller Onboarding Basic Information | store | P7 | STORE-3, STORE-8 | NOT STARTED |
 | 41 | Subscription Plan Selection | payment | P6 | PAY-7, PAY-9 | NOT STARTED |
 | 42 | Seller Subscription Payment | payment | P6 | PAY-8, PAY-10 | NOT STARTED |
-| 43 | Seller Dashboard Overview | analytics + order + payout + catalog | P12 | ANA-4 | NOT STARTED |
+| 43 | Seller Dashboard Overview | analytics + order + payout + catalog | P12 | ANA-4 (green S075: `AnalyticsFlowIT.theDashboardReadsTheLocalModel`, `.theDashboardIsCachedForThirtySeconds`) | IN PROGRESS (S075: `/api/seller/dashboard` + v1 from the analytics read model; `balance` degraded until payout-service has an internal balance route, Q-120) |
 | 44 | View Products | catalog | P7 | — (seller scoping) | NOT STARTED |
 | 45 | Add Product | catalog + media | P7 | STORE-5 | NOT STARTED |
 | 46 | Edit Product | catalog | P7 | STORE-6 | NOT STARTED |
@@ -93,7 +93,7 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 | 52 | Store Profile Management | store | P7 | STORE-8 | NOT STARTED |
 | 53 | Store Information Settings | store | P7 | STORE-8 | NOT STARTED |
 | 54 | Store Image Upload | media | P7 | MEDIA-* (upload matrix) | NOT STARTED |
-| 55 | Sales Report | analytics | P12 | STORE-16, ANA-4 | NOT STARTED |
+| 55 | Sales Report | analytics | P12 | STORE-16, ANA-4 (green S075: `AnalyticsFlowIT.legacyAnalyticsShowOnlyTheStore`, `.anotherSellersStoreIsNotFound`, `.theV1AnalyticsTakeADateRange`; facts ANA-1/2/3 `.orderBecomesOneFactPerLine`, `.replaysAddNothing`, `.refundUpdatesFactsAndRollups`) | DONE (S075; legacy `period` route and v1 `from`/`to`, Q-119) |
 | 56 | Payout History | payout | P9 | STORE-15, PAYOUT-10 | NOT STARTED |
 | 57 | Seller Review Management | review | P8 | REV-8 | NOT STARTED |
 | 58 | Seller Account Settings | auth + payout | P1 · P9 | PAYOUT-11 | NOT STARTED |
@@ -104,14 +104,14 @@ OAuth (Google/Telegram) is a §20.1 identity flow, not a separate §9 feature ro
 
 | # | Feature | Owner | Phase | Acceptance | Status |
 |---:|---|---|---|---|---|
-| 59 | Admin Dashboard Overview | admin + analytics | P12 | ANA-5 | NOT STARTED |
+| 59 | Admin Dashboard Overview | admin + analytics | P12 | ANA-5 (green S075: `AnalyticsFlowIT.adminOverviewMatchesTheTables`) | IN PROGRESS (S075: analytics `GET /api/v1/admin/analytics` built; admin-service BFF not started) |
 | 60 | User Management | auth | P1 | ADMIN-1 (audit-row half deferred to P12) | PARTIAL: `AdminUserIT` 6 green; `admin_audit_log` lands in P12 |
 | 61 | Seller Management | store + analytics | P12 | ADMIN-2 | NOT STARTED |
 | 62 | Seller Approval | store | P7 | ADMIN-2, ADMIN-3 | NOT STARTED |
 | 63 | Admin Product Management | catalog | P7 | ADMIN-4 | NOT STARTED |
 | 64 | Category Management | catalog | P7 | STORE-10, STORE-11 | NOT STARTED |
 | 65 | Order Monitoring | order | P5 | — (read-only, cross-store) | NOT STARTED |
-| 66 | Platform Reports | analytics | P12 | ANA-6 | NOT STARTED |
+| 66 | Platform Reports | analytics | P12 | ANA-6 (green S075: `AnalyticsFlowIT.reportRequestsAreValidated`, `.aJsonReportIsAnsweredAtOnce`, `.aCsvExportIsAJobWithASignedDownload`) | DONE (S075; JSON and CSV, no XLSX, files in `report_files` behind signed links, Q-121) |
 | 67 | Dispute Handling | support | P12 | SUPPORT-1, SUPPORT-2, SUPPORT-3, SUPPORT-4 (green S073: `SupportFlowIT`, `SupportStatusPolicyTest`) | IN PROGRESS (cases built; dispute saga waits for an endpoint, Q-10) |
 | 68 | Payout Approval | payout | P9 | PAYOUT-8, PAYOUT-9, PAYOUT-12 | NOT STARTED |
 | 69 | System Settings | admin (+ config) | P12 | ADMIN-5, ADMIN-7 | NOT STARTED |

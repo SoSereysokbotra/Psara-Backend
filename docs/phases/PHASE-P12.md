@@ -43,23 +43,23 @@ Status machine: `OPEN → IN_PROGRESS → WAITING_FOR_SELLER → RESOLVED/CLOSED
 
 ## 3. Tasks
 
-| ID | Task | Status (S073–S074) |
+| ID | Task | Status (S073–S075) |
 |---|---|---|
 | P12-T1 | `support-service`: migrations, case/message model, numbering, status machine, ownership `404` | DONE (S073) — `V2__support_schema.sql` (§6.2 + §21.1, case-number sequence); `SupportStatusPolicy` (100% branch rule), `CaseNumbers`; store ownership `404` (A-7) |
 | P12-T2 | Buyer and admin case endpoints; reply notifications both directions; dispute resolution saga to refund | PARTIAL (S073) — buyer `POST /api/support-cases`, admin queue, `PATCH` and reply (§5.11); events for both reply directions (notification consumes them in P12-T3). **Not done:** dispute saga to refund: no dispute endpoint is specified, so no `disputes` tables (Q-10, Q-111) |
 | P12-T3 | `notification-service`: consume events → in-app rows + email; templates for all 14 codes; `email_logs` | DONE (S074) — `V4__notification_inbox.sql` (12 templates, dispatch queue, local lookups); 20 event types → `NotificationRules` (Q-113); email through `NotificationDispatcher` with retries and a `FAILED` dead letter (Q-112); `notification.created.v1`; auth `GET /internal/users/{id}` |
 | P12-T4 | SSE stream with heartbeat + polling fallback; read/read-all idempotent | DONE (S074) — list, read, read-all (§20.16), SSE with `Last-Event-ID` resume and heartbeat catch-up (Q-114), legacy seller feed (Q-116) |
 | P12-T5 | Preferences respected; critical email bypasses them | NOT BUILT (S074) — no preferences endpoint is specified, so no table (Q-10, Q-115) |
-| P12-T6 | `analytics-service`: dims + `fact_sales`, idempotent on `order_line_id` | NOT STARTED |
-| P12-T7 | Event consumers for order/payment/review/product/user/pos with replay safety | NOT STARTED |
-| P12-T8 | Daily rollups rebuild per affected day; late refund corrects history | NOT STARTED |
-| P12-T9 | Seller dashboard composition with per-call timeouts, 30 s cache, `degraded[]` | NOT STARTED |
-| P12-T10 | Admin analytics + async report jobs (CSV/XLSX → object storage → signed URL) | NOT STARTED |
+| P12-T6 | `analytics-service`: dims + `fact_sales`, idempotent on `order_line_id` | DONE (S075) — `V2__analytics_schema.sql` (§21.6 + `fact_users`, `report_files`, `analytics_order_refresh`, `dim_product.stock`, `fact_sales.product_name`); facts upserted on `order_line_id` from order-service's internal order (now with `lines`), refunds spread by `RefundAllocation` (100% branch rule, Q-118) |
+| P12-T7 | Event consumers for order/payment/review/product/user/pos with replay safety | DONE (S075) — 17 types on `analytics.domain-events` (`AnalyticsIntake.HANDLED`), claimed in `processed_events`; order and payment events mark a refresh read outside the transaction (Q-117). `review.*` and `product.updated` not consumed (no figure uses them, Q-120) |
+| P12-T8 | Daily rollups rebuild per affected day; late refund corrects history | DONE (S075) — `Rollups.rebuild` per touched store and market day, after every order refresh and POS sale or refund (ANA-3) |
+| P12-T9 | Seller dashboard composition with per-call timeouts, 30 s cache, `degraded[]` | DONE with one gap (S075) — seller analytics (legacy `period` + v1 range, Q-119), dashboard from the local read model with a 30 s cache, admin overview (Q-120). `balance` is `degraded` until payout-service offers an internal balance route |
+| P12-T10 | Admin analytics + async report jobs (CSV/XLSX → object storage → signed URL) | DONE with defaults (S075) — JSON at once, CSV as jobs; no XLSX and no object store: files in `report_files` behind 15-minute HMAC links (Q-121) |
 | P12-T11 | `share-service`: OG pages, headers, generic 404, no data leakage | NOT STARTED |
 | P12-T12 | `admin-service`: overview (60 s cache), sellers list with metrics, settings read/update | NOT STARTED |
 | P12-T13 | Admin command delegation (no cross-schema writes) + `admin_audit_log` in-transaction | NOT STARTED |
-| P12-T14 | Analytics backfill from migrated history (P5/P6/P9 data) | NOT STARTED |
-| P12-T15 | OpenAPI exports for all five services + fixtures | PARTIAL (S073–S074) — `contracts/openapi/support-service.yaml`, `notification-service.yaml`; fixture `contracts/fixtures/internal/user-response.json` |
+| P12-T14 | Analytics backfill from migrated history (P5/P6/P9 data) | NOT BUILT (S075) — no order-service route lists orders to replay, and the P5/P6/P9 migrations have not run; the refresh queue can take any order id once such a list exists |
+| P12-T15 | OpenAPI exports for all five services + fixtures | PARTIAL (S073–S075) — `contracts/openapi/support-service.yaml`, `notification-service.yaml`, `analytics-service.yaml`; fixture `contracts/fixtures/internal/user-response.json` |
 
 Not a numbered task but needed for cut-over, as in P8–P11: the legacy support ETL (`LegacySupportMigration`, profile `migration`, collection `supportcases`) is built and tested (`LegacySupportMigrationIT`) but not yet run on the production copy.
 
@@ -85,7 +85,7 @@ P6, P8, P9, P10, P11 gates. All domain events flowing. Object storage for report
 
 ## 6. Exit gate (G5)
 
-- [ ] `SUPPORT-*`, `NOTIF-*`, `ANA-*`, `ADMIN-*` green. *(S073: `SUPPORT-1`–`SUPPORT-4` green in `SupportFlowIT` and `SupportStatusPolicyTest`, with `STORE-13`/`STORE-14`. S074: `NOTIF-1`–`NOTIF-4` green in `NotificationFlowIT`.)*
+- [ ] `SUPPORT-*`, `NOTIF-*`, `ANA-*`, `ADMIN-*` green. *(S073: `SUPPORT-1`–`SUPPORT-4` green in `SupportFlowIT` and `SupportStatusPolicyTest`, with `STORE-13`/`STORE-14`. S074: `NOTIF-1`–`NOTIF-4` green in `NotificationFlowIT`. S075: `ANA-1`–`ANA-6` green in `AnalyticsFlowIT`.)*
 - [ ] An admin completes a real operating day without the legacy app: approve a seller, suspend a user, unpublish a product, review a slide, create a payout, change settings, read a report — every action audited.
 - [ ] Every one of the 14 email templates sent successfully at least once (Mailpit evidence).
 - [ ] Analytics backfill reconciles to source counts and money totals.

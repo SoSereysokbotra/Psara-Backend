@@ -1,0 +1,9 @@
+# Tests drive the order-facts and report workers by hand: a cached context of one test class must not work the
+# shared tables while another class runs.
+khmercraft:
+  analytics:
+    refresh:
+      interval: 1h
+    reports:
+      interval: 1h
+      url-secret: integration-test-report-url-secret-0123456789

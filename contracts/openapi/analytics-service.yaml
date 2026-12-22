@@ -1,0 +1,1037 @@
+openapi: 3.1.0
+info:
+  title: Psara Analytics Service
+  description: "Seller sales reports and dashboard, admin analytics and report exports\
+    \ (§5.15, §20.7, §20.13, §20.16, features 43, 55, 66). Facts are built from events."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/v1/admin/reports:
+    get:
+      tags:
+      - Admin analytics
+      summary: A report
+      description: "type=sales|sellers|products|growth, from/to market days (30 days\
+        \ by default, at most 366), format=json|csv. JSON is answered with 200 and\
+        \ the rows; CSV is an export job, answered with 202 {jobId}. Errors: 403 FORBIDDEN,\
+        \ 422 VALIDATION_ERROR."
+      operationId: report
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportView"
+        "202":
+          description: The export job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobAccepted"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/reports
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/admin/reports
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Admin analytics
+      summary: Start a report export
+      description: "Body {type, from, to, format}; format is csv by default. Errors:\
+        \ 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportRequest"
+        required: true
+      responses:
+        "202":
+          description: The export job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobAccepted"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/reports
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/admin/reports
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/analytics:
+    get:
+      tags:
+      - Seller analytics
+      summary: A store's analytics
+      description: "from and to are market days (YYYY-MM-DD, Asia/Phnom_Penh); the\
+        \ last 30 days by default, at most 366. Cancelled and voided orders are left\
+        \ out. Errors: 404 STORE_NOT_FOUND, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: range
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/analytics
+                    code: STORE_NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/analytics
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/analytics
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/seller/dashboard:
+    get:
+      tags:
+      - Seller dashboard
+      summary: Seller dashboard
+      description: "The caller's store: sales today and over 30 days (cancelled and\
+        \ voided orders left out), orders by status over 30 days, low-stock products,\
+        \ the 5 newest orders. Cached 30 s per store. balance is null and listed in\
+        \ degraded until payout-service offers it. Errors: 404 STORE_NOT_FOUND."
+      operationId: v1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/seller/dashboard
+                    code: STORE_NOT_FOUND
+      security:
+      - bearerAuth: []
+  /api/admin/reports/{jobId}/download:
+    get:
+      tags:
+      - Admin analytics
+      summary: Download a report file
+      description: "The signed link from the job; no bearer token. A wrong, altered\
+        \ or expired link is 404 NOT_FOUND."
+      operationId: download
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expires
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+                format: byte
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+  /api/v1/admin/reports/{jobId}/download:
+    get:
+      tags:
+      - Admin analytics
+      summary: Download a report file
+      description: "The signed link from the job; no bearer token. A wrong, altered\
+        \ or expired link is 404 NOT_FOUND."
+      operationId: download_1
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expires
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+                format: byte
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/admin/reports/jobId/download
+                    code: NOT_FOUND
+  /api/v1/admin/reports/{jobId}:
+    get:
+      tags:
+      - Admin analytics
+      summary: A report job
+      description: "PENDING, RUNNING, DONE or FAILED; a DONE job carries a download\
+        \ link valid for 15 minutes. Errors: 403 FORBIDDEN, 404 NOT_FOUND."
+      operationId: job
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/reports/jobId
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/admin/reports/jobId
+                    code: NOT_FOUND
+      security:
+      - bearerAuth: []
+  /api/admin/reports/{jobId}:
+    get:
+      tags:
+      - Admin analytics
+      summary: A report job
+      description: "PENDING, RUNNING, DONE or FAILED; a DONE job carries a download\
+        \ link valid for 15 minutes. Errors: 403 FORBIDDEN, 404 NOT_FOUND."
+      operationId: job_1
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+      security:
+      - bearerAuth: []
+  /api/admin/reports:
+    get:
+      tags:
+      - Admin analytics
+      summary: A report
+      description: "type=sales|sellers|products|growth, from/to market days (30 days\
+        \ by default, at most 366), format=json|csv. JSON is answered with 200 and\
+        \ the rows; CSV is an export job, answered with 202 {jobId}. Errors: 403 FORBIDDEN,\
+        \ 422 VALIDATION_ERROR."
+      operationId: report_1
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportView"
+        "202":
+          description: The export job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobAccepted"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/v1/admin/analytics:
+    get:
+      tags:
+      - Admin analytics
+      summary: Platform overview
+      description: "Users, stores, products, orders and revenue counted from the analytics\
+        \ read model; orders and revenue leave out cancelled and voided orders. Errors:\
+        \ 403 FORBIDDEN."
+      operationId: overview
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverviewView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/admin/analytics
+                    code: FORBIDDEN
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/analytics:
+    get:
+      tags:
+      - Seller analytics
+      summary: A store's analytics (legacy)
+      description: "period=today|7d|30d|all, 30d by default; any other value counts\
+        \ all orders. Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: legacy
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegacyAnalytics"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/seller/dashboard:
+    get:
+      tags:
+      - Seller dashboard
+      summary: Seller dashboard (legacy)
+      description: "The caller's store: sales today and over 30 days (cancelled and\
+        \ voided orders left out), orders by status over 30 days, low-stock products,\
+        \ the 5 newest orders. Cached 30 s per store. balance is null and listed in\
+        \ degraded until payout-service offers it. Errors: 404 STORE_NOT_FOUND."
+      operationId: legacy_1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegacyDashboard"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    CreateReportRequest:
+      type: object
+      properties:
+        type:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        format:
+          type: string
+    JobAccepted:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+    AnalyticsView:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        totals:
+          $ref: "#/components/schemas/DayView"
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayView"
+        topProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopProductView"
+    DayView:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        orders:
+          type: integer
+          format: int64
+        units:
+          type: integer
+          format: int64
+        gross:
+          $ref: "#/components/schemas/MoneyResponse"
+        refunded:
+          $ref: "#/components/schemas/MoneyResponse"
+        net:
+          $ref: "#/components/schemas/MoneyResponse"
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    TopProductView:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        units:
+          type: integer
+          format: int64
+        revenue:
+          $ref: "#/components/schemas/MoneyResponse"
+    DashboardView:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        salesToday:
+          $ref: "#/components/schemas/MoneyResponse"
+        sales30d:
+          $ref: "#/components/schemas/MoneyResponse"
+        ordersByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        lowStock:
+          type: array
+          items:
+            $ref: "#/components/schemas/LowStock"
+        recentOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentOrderView"
+        balance:
+          $ref: "#/components/schemas/MoneyResponse"
+        degraded:
+          type: array
+          items:
+            type: string
+    LowStock:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        stock:
+          type: integer
+          format: int32
+    RecentOrderView:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        status:
+          type: string
+        channel:
+          type: string
+        total:
+          $ref: "#/components/schemas/MoneyResponse"
+        orderedAt:
+          type: string
+          format: date-time
+    JobView:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        status:
+          type: string
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        format:
+          type: string
+        error:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        downloadUrl:
+          type: string
+        downloadExpiresAt:
+          type: string
+          format: date-time
+    ReportView:
+      type: object
+      properties:
+        type:
+          type: string
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              type: object
+    Orders:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        last30Days:
+          type: integer
+          format: int64
+    OverviewView:
+      type: object
+      properties:
+        users:
+          $ref: "#/components/schemas/Users"
+        stores:
+          $ref: "#/components/schemas/Stores"
+        products:
+          $ref: "#/components/schemas/Products"
+        orders:
+          $ref: "#/components/schemas/Orders"
+        revenue:
+          $ref: "#/components/schemas/RevenueView"
+    Products:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        active:
+          type: integer
+          format: int64
+    RevenueView:
+      type: object
+      properties:
+        gross:
+          $ref: "#/components/schemas/MoneyResponse"
+        refunded:
+          $ref: "#/components/schemas/MoneyResponse"
+        net:
+          $ref: "#/components/schemas/MoneyResponse"
+        gross30Days:
+          $ref: "#/components/schemas/MoneyResponse"
+    Stores:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        verified:
+          type: integer
+          format: int64
+    Users:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        buyers:
+          type: integer
+          format: int64
+        sellers:
+          type: integer
+          format: int64
+        admins:
+          type: integer
+          format: int64
+        suspended:
+          type: integer
+          format: int64
+    Channels:
+      type: object
+      properties:
+        marketplace:
+          type: string
+        pos:
+          type: string
+    LegacyAnalytics:
+      type: object
+      properties:
+        period:
+          type: string
+        totalSales:
+          type: string
+        rawTotalSales:
+          type: number
+        ordersCount:
+          type: integer
+          format: int64
+        aov:
+          type: string
+        completedOrders:
+          type: integer
+          format: int64
+        cancelledOrders:
+          type: integer
+          format: int64
+        channels:
+          $ref: "#/components/schemas/Channels"
+        topProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegacyTopProduct"
+        uniqueCustomers:
+          type: integer
+          format: int64
+    LegacyTopProduct:
+      type: object
+      properties:
+        name:
+          type: string
+        units:
+          type: integer
+          format: int64
+        revenue:
+          type: number
+    LegacyDashboard:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        salesToday:
+          type: number
+        sales30d:
+          type: number
+        ordersByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        lowStock:
+          type: array
+          items:
+            $ref: "#/components/schemas/LowStock"
+        recentOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegacyRecentOrder"
+        balance:
+          type: number
+        degraded:
+          type: array
+          items:
+            type: string
+    LegacyRecentOrder:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        status:
+          type: string
+        channel:
+          type: string
+        total:
+          type: number
+        orderedAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

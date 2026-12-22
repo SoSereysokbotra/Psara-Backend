@@ -1,5 +1,25 @@
 # Session Log
 
+## S075 — 2026-12-22 — P12 analytics-service — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md` (S074), `ISSUES.md` (ISS-024), spec §5.15, §20.7, §20.13, §20.16, §21.6 (analytics DDL), §22.2 (ANA-1…6), feature 55, Appendix A, AsyncAPI `khmercraft-events.yaml`, legacy `sellers.service.ts` `getStoreAnalytics` (read-only), order-service `InternalOrderResponse`, store-service `InternalStoreController`, `SERVICE_CATALOG.md`, `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `open-questions.md` (Q-10).
+
+**Scope:** the owner asked to "proceed to analytics-service" after `feat/p12-notification-service` merged (`a6a1ba8`). Third P12 service, under the same `ISS-023` exception; P12-T6–T10 and T14.
+
+**Work done (`feat/p12-analytics-service`):**
+- analytics-service (new module, port 8094, JDBC only): `V2__analytics_schema.sql` (§21.6 + `fact_users`, `report_files`, `analytics_order_refresh`, `dim_product.stock`, `fact_sales.product_name`); domain `RefundAllocation` (100% branch rule), `DateRange`, `LegacyPeriod`, `ReportType`, `ReportFormat`, `Csv`; `DomainEventConsumer` on `analytics.domain-events` (17 types, `AnalyticsIntake`); `OrderRefreshQueue` + `OrderFactsWorker` (order read outside the transaction, Q-117); `FactStore`, `Dimensions`, `Rollups`; `SellerAnalyticsService` (legacy parity + v1 range, Q-119), `SellerDashboardService` (30 s cache, `balance` degraded), `AdminAnalyticsService` (Q-120); `ReportService`, `ReportWorker`, `ReportSigner` (Q-121); three controllers with `/api/v1` paths, exception handler, security, clients with 2 s timeouts.
+- order-service: `GET /internal/orders/{id}` also answers `lines[]` (line id, product, name, store, unit price, quantity, subtotal); `OrderLifecycleIT` asserts it. Additive.
+- Contracts: `contracts/openapi/analytics-service.yaml` (new); AsyncAPI `analyticsServiceReceives` (17 types).
+- Docs: `open-questions.md` (Q-117…Q-121; Q-10 note), `ISSUES.md` (ISS-024 note), `DATA_MODEL.md`, `SERVICE_CATALOG.md` (§3.15, order internal route), `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `TRACEABILITY.md` (43, 55, 59, 66), `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md`; root `pom.xml` (module, `*RefundAllocation` branch rule).
+
+**Verification:**
+- `.\mvnw.cmd -B -o -pl services/analytics-service,services/order-service verify` — exit 0, BUILD SUCCESS, 4:46 min. analytics-service: 22 unit (`RefundAllocationTest` 6, `DateRangeTest` 4, `CsvTest` 2, `LegacyPeriodTest` 2, `ReportParsingTest` 2, `ReportSignerTest` 2, `OrderFactsWorkerTest` 1, `AnalyticsArchitectureTest` 3) + 17 IT (`AnalyticsFlowIT` 16, `OpenApiContractIT` 1). order-service: 8 unit + 153 IT. 0 failures; JaCoCo met (incl. the 100% `RefundAllocation` rule), Checkstyle 0, SpotBugs 0 in both.
+- `npx @redocly/cli@2.87.0 lint contracts/openapi/analytics-service.yaml` — valid, 1 warning (license). `npx @asyncapi/cli@6.2.2 validate` — valid (1 info).
+- Main CI for `a6a1ba8` failed in the reactor step after 36 s (run 51021680999, logs need auth). A local full reactor `verify` of `a6a1ba8` in a separate worktree passed: BUILD SUCCESS, 23 of 23 modules, 35:26 min. The CI failure is environmental; a rerun or the next push clears it.
+- Not run: full reactor on this branch (CI is the full check); backfill (not built).
+
+**State on exit:** committed on `feat/p12-analytics-service`, not merged; waiting for the owner to approve the squash-merge and push. Next P12 services: share-service (P12-T11), admin-service (P12-T12, T13).
+
 ## S074 — 2026-12-22 — P12 notification-service — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md` (S073), `ISSUES.md`, spec §5.10, §6.2 (notification DDL), §20.16, §20.17, §21.7 (template codes), §22.2 (NOTIF-1…4), Appendix A, AsyncAPI `khmercraft-events.yaml`, `SERVICE_CATALOG.md`, `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `SECURITY_ARCHITECTURE.md`, `open-questions.md` (Q-10, Q-110), store-service `AuthClient`.
