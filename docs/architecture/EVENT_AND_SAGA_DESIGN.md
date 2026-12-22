@@ -92,7 +92,7 @@ Full payload keys: spec §19.8. Summary by producer:
 | order | `order.placed`, `order.status.changed`, `order.cancelled`, `order.delivered` |
 | payment | `payment.succeeded`, `payment.failed`, `payment.refunded`, `subscription.paid` |
 | payout | `payout.created`, `payout.paid`, `payout.cancelled` |
-| promotion | `slide.submitted`, `slide.approved`, `slide.rejected` |
+| promotion | `slide.submitted`, `slide.approved`, `slide.rejected`, `slide.expired` (P10, Q-93) |
 | review | `review.created`, `review.replied`, `review.flagged`, `review.aggregate.updated` |
 | pos | `pos.sale.completed`, `pos.refund.completed`, `pos.shift.closed` |
 | support | `support.case.opened`, `support.message.added`, `support.case.resolved` |
@@ -115,8 +115,9 @@ Full payload keys: spec §19.8. Summary by producer:
 | store | `user.registered` (seller intent → create draft store), `subscription.paid`, `review.aggregate.updated` |
 | cart | `product.updated` |
 | order | `payment.succeeded`, `payment.failed`, `payment.refunded` |
-| payment | `order.placed`, `order.cancelled`, `slide.approved` |
+| payment | `order.placed`, `order.cancelled` (a slide payment is opened synchronously by promotion-service, not from `slide.approved`; see "Slide payment" below) |
 | payout | `order.delivered`, `payment.refunded` |
+| promotion | `payment.succeeded` (slide payments only; consumer group `promotion.payment-succeeded`) |
 | analytics | `order.*`, `payment.*`, `review.*`, `product.*`, `user.*`, `pos.*` |
 | promotion | `payment.succeeded` |
 
@@ -232,6 +233,18 @@ Non-negotiables:
 Guards: `UNIQUE (order_id, store_id)` on the ledger (Q-74); partial unique index `payout_lines(store_id, order_id) WHERE status='ACTIVE'` (Q-75); ready lines locked `FOR UPDATE` during creation. Together they make double payment structurally impossible even under a double click or a replayed event; two concurrent creates give one payout and one `409 PAYOUT_IN_PROGRESS` (`PayoutFlowIT`).
 
 POS sales never produce ledger entries (BR-22). COD produces a **negative** net — the seller owes the commission. COD orders are `PAID` once delivered (order-service, BUG-040).
+
+### Slide payment (P10, BR-47, Q-88)
+
+| Step | Effect |
+|---|---|
+| seller calls `POST /api/promotions/slides/{id}/pay` | promotion-service checks the slide is `APPROVED` or `PAUSED` and still needs payment, then, **outside any transaction**, calls payment-service `POST /internal/payments/slides {slideId, sellerUserId, amount, title}`. payment-service keeps one intent per slide (`idempotencyKey = slide:<id>`, partial unique index on `payment_intents.promotion_slide_id`) and opens a PayWay purchase; the QR string and deeplink go back to the seller. promotion-service then stores `payment_id` on the slide. |
+| PayWay callback / check settles the transaction | payment-service marks the intent `PAID` and publishes `payment.succeeded.v1` with `slideId` and **no** `orderId` (key `payment:<intentId>:succeeded`). order-service ignores events without `orderId`. |
+| `payment.succeeded.v1` with `slideId` | promotion-service sets `isPaid=true` and `paidAt` once. An unknown slide, an already paid slide, or an amount below the slide's `totalPrice` changes nothing and is logged. |
+
+`isPaid` is never set by the request itself in production. The legacy no-charge shortcut exists only as `SLIDE_PAYMENT_MODE=LEGACY_NO_CHARGE` for non-production use (Q-09, TD-017).
+
+Slide events go through the outbox with aggregate `slide` and key `slide:<id>:<type>:<epochMillis>`. `slide.expired.v1` comes from the expiry job (every 5 minutes by default), which locks each due slide and re-checks it, so overlapping runs publish once.
 
 ---
 

@@ -17,6 +17,8 @@ public interface PaymentIntentRepository extends JpaRepository<PaymentIntent, UU
 
     Optional<PaymentIntent> findByOrderId(UUID orderId);
 
+    Optional<PaymentIntent> findByPromotionSlideId(UUID promotionSlideId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from PaymentIntent p where p.id = :id")
     Optional<PaymentIntent> findByIdForUpdate(UUID id);
@@ -24,6 +26,10 @@ public interface PaymentIntentRepository extends JpaRepository<PaymentIntent, UU
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from PaymentIntent p where p.orderId = :orderId")
     Optional<PaymentIntent> findByOrderIdForUpdate(UUID orderId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from PaymentIntent p where p.promotionSlideId = :slideId")
+    Optional<PaymentIntent> findByPromotionSlideIdForUpdate(UUID slideId);
 
     List<PaymentIntent> findByStatusAndExpiresAtBefore(PaymentIntentStatus status, Instant cutoff);
 }

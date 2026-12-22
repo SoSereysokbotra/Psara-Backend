@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -353,6 +354,53 @@ class PaymentFlowIT extends AbstractIntegrationTest {
                     "SELECT status FROM payment_intents WHERE id = ?", String.class, cancelIntent);
             assertThat(status).isEqualTo("FAILED");
         });
+    }
+
+    @Test
+    void slidePaymentSettlesOnceAndPublishesSlideIdWithoutOrderId() {
+        UUID slideId = UUID.randomUUID();
+        UUID seller = UUID.randomUUID();
+        Map<String, Object> body = Map.of("slideId", slideId, "sellerUserId", seller,
+                "amount", new BigDecimal("9.00"), "title", "Silk week");
+
+        ResponseEntity<JsonNode> invalid = callInternal("/internal/payments/slides",
+                Map.of("slideId", slideId, "sellerUserId", seller, "amount", BigDecimal.ZERO));
+        assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+
+        // A declined first attempt leaves the intent retryable.
+        ResponseEntity<JsonNode> first = callInternal("/internal/payments/slides", body);
+        assertThat(first.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(first.getBody().has("qrImage")).as("A-15: no base64 QR image").isFalse();
+        paymentService.markFailedByTranId(first.getBody().path("tranId").asText(), "declined");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM payment_intents WHERE promotion_slide_id = ?", String.class, slideId))
+                .isEqualTo("FAILED");
+
+        ResponseEntity<JsonNode> second = callInternal("/internal/payments/slides", body);
+        assertThat(second.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode qr = second.getBody();
+        assertThat(qr.path("paymentId").asText()).isEqualTo(first.getBody().path("paymentId").asText());
+        assertThat(qr.path("amount").decimalValue()).isEqualByComparingTo("9.00");
+        assertThat(qr.path("qrString").asText()).isEqualTo("000201010212");
+        String tranId = qr.path("tranId").asText();
+
+        paymentService.settleByTranId(tranId, "{}");
+        paymentService.settleByTranId(tranId, "{}");
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM payment_intents WHERE promotion_slide_id = ?", Integer.class, slideId))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM payment_intents WHERE promotion_slide_id = ?", String.class, slideId))
+                .isEqualTo("PAID");
+        List<String> payloads = jdbcTemplate.queryForList(
+                "SELECT payload::text FROM outbox_events WHERE event_type = 'payment.succeeded.v1'", String.class);
+        assertThat(payloads).hasSize(1);
+        assertThat(payloads.get(0)).contains(slideId.toString()).doesNotContain("orderId");
+
+        ResponseEntity<JsonNode> again = callInternal("/internal/payments/slides", body);
+        assertThat(again.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(again.getBody().at("/error/code").asText()).isEqualTo("ALREADY_PAID");
     }
 
     private ResponseEntity<JsonNode> call(

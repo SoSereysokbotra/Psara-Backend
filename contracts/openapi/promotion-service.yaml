@@ -1,0 +1,2950 @@
+openapi: 3.1.0
+info:
+  title: Psara Promotion Service
+  description: "Homepage campaigns and slides, slide payment, and seller discount\
+    \ codes (§5.8, §20.9)."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/v1/promotions/admin/slides/reorder:
+    put:
+      tags:
+      - Admin promotions
+      summary: Reorder a carousel (v1 money)
+      description: "Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: reorderV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/admin/slides/reorder
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/admin/slides/reorder
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/promotions/admin/slides/reorder:
+    put:
+      tags:
+      - Admin promotions
+      summary: Reorder a carousel
+      description: "ids (1-100) is the whole new order of the placement, first shown\
+        \ first; all or nothing. Answers the placement's slides as an array, like\
+        \ legacy. Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR."
+      operationId: reorder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlideViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/promotions:
+    get:
+      tags:
+      - Seller discounts
+      summary: A store's discounts
+      description: "Newest first; status is computed now (EXPIRED, SCHEDULED or ACTIVE).\
+        \ Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: list
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DiscountView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/promotions
+                    code: STORE_NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/promotions
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Seller discounts
+      summary: Create a discount
+      description: "Defaults: PERCENTAGE, value 10, ALL_PRODUCTS, ending 7 days after\
+        \ the start. Codes are unique per store, ignoring case. Errors: 404 STORE_NOT_FOUND,\
+        \ 409 DISCOUNT_CODE_TAKEN, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: create
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscountRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscountView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/promotions
+                    code: STORE_NOT_FOUND
+        "409":
+          description: DISCOUNT_CODE_TAKEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                DISCOUNT_CODE_TAKEN:
+                  value:
+                    type: https://khmercraft.com/errors/discount-code-taken
+                    title: Conflict
+                    status: 409
+                    detail: Discount code taken
+                    instance: /api/v1/sellers/my-stores/storeId/promotions
+                    code: DISCOUNT_CODE_TAKEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/sellers/my-stores/storeId/promotions
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/promotions
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/promotions:
+    get:
+      tags:
+      - Seller discounts
+      summary: A store's discounts
+      description: "Newest first; status is computed now (EXPIRED, SCHEDULED or ACTIVE).\
+        \ Errors: 404 STORE_NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: list_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DiscountView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Seller discounts
+      summary: Create a discount
+      description: "Defaults: PERCENTAGE, value 10, ALL_PRODUCTS, ending 7 days after\
+        \ the start. Codes are unique per store, ignoring case. Errors: 404 STORE_NOT_FOUND,\
+        \ 409 DISCOUNT_CODE_TAKEN, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: create_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscountRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscountView"
+        "404":
+          description: STORE_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+        "409":
+          description: DISCOUNT_CODE_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                DISCOUNT_CODE_TAKEN:
+                  value:
+                    error:
+                      code: DISCOUNT_CODE_TAKEN
+                      message: Discount code taken
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/slides/{id}/submit:
+    post:
+      tags:
+      - Seller slides
+      summary: Submit a draft for review (v1 money)
+      description: "Errors: 400 MISSING_TITLE, 400 CANNOT_EDIT, 404 NOT_FOUND."
+      operationId: submitV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "400":
+          description: "CANNOT_EDIT, MISSING_TITLE"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                CANNOT_EDIT:
+                  value:
+                    type: https://khmercraft.com/errors/cannot-edit
+                    title: Bad Request
+                    status: 400
+                    detail: Cannot edit
+                    instance: /api/v1/promotions/slides/id/submit
+                    code: CANNOT_EDIT
+                MISSING_TITLE:
+                  value:
+                    type: https://khmercraft.com/errors/missing-title
+                    title: Bad Request
+                    status: 400
+                    detail: Missing title
+                    instance: /api/v1/promotions/slides/id/submit
+                    code: MISSING_TITLE
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/slides/id/submit
+                    code: NOT_FOUND
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/slides/{id}/pay:
+    post:
+      tags:
+      - Seller slides
+      summary: Pay for a slide (v1 money)
+      description: "Errors: 400 ALREADY_PAID, 404 NOT_FOUND, 409 SLIDE_NOT_PAYABLE,\
+        \ 503 PAYMENT_UNAVAILABLE."
+      operationId: payV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "400":
+          description: ALREADY_PAID
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                ALREADY_PAID:
+                  value:
+                    type: https://khmercraft.com/errors/already-paid
+                    title: Bad Request
+                    status: 400
+                    detail: Already paid
+                    instance: /api/v1/promotions/slides/id/pay
+                    code: ALREADY_PAID
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/slides/id/pay
+                    code: NOT_FOUND
+        "409":
+          description: SLIDE_NOT_PAYABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                SLIDE_NOT_PAYABLE:
+                  value:
+                    type: https://khmercraft.com/errors/slide-not-payable
+                    title: Conflict
+                    status: 409
+                    detail: Slide not payable
+                    instance: /api/v1/promotions/slides/id/pay
+                    code: SLIDE_NOT_PAYABLE
+        "503":
+          description: PAYMENT_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                PAYMENT_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/payment-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Payment unavailable
+                    instance: /api/v1/promotions/slides/id/pay
+                    code: PAYMENT_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/slides/apply:
+    post:
+      tags:
+      - Seller slides
+      summary: Apply for a slide (v1 money)
+      description: "Errors: 404 NOT_FOUND, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: applyV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/slides/apply
+                    code: NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/slides/apply
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/promotions/slides/apply
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/campaigns:
+    get:
+      tags:
+      - Homepage promotions
+      summary: Campaigns (v1 money)
+      description: Newest first.
+      operationId: campaignsV1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CampaignViewMoneyResponse"
+      security: []
+    post:
+      tags:
+      - Admin promotions
+      summary: Create a campaign (v1 money)
+      description: "Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: createCampaignV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/campaigns
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/campaigns
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/promotions/campaigns
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/admin/slides:
+    get:
+      tags:
+      - Admin promotions
+      summary: All slides (v1 money)
+      description: "Errors: 403 FORBIDDEN."
+      operationId: listV1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: placement
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/admin/slides
+                    code: FORBIDDEN
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Admin promotions
+      summary: Create a house slide (v1 money)
+      description: "Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: createHouseV1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HouseSlideRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/admin/slides
+                    code: FORBIDDEN
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/admin/slides
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/promotions/admin/slides
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/promotions/slides/{id}/submit:
+    post:
+      tags:
+      - Seller slides
+      summary: Submit a draft for review
+      description: "Errors: 400 MISSING_TITLE, 400 CANNOT_EDIT, 404 NOT_FOUND."
+      operationId: submit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewBigDecimal"
+        "400":
+          description: "CANNOT_EDIT, MISSING_TITLE"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                CANNOT_EDIT:
+                  value:
+                    error:
+                      code: CANNOT_EDIT
+                      message: Cannot edit
+                MISSING_TITLE:
+                  value:
+                    error:
+                      code: MISSING_TITLE
+                      message: Missing title
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+      security:
+      - bearerAuth: []
+  /api/promotions/slides/{id}/pay:
+    post:
+      tags:
+      - Seller slides
+      summary: Pay for a slide
+      description: "Opens a PayWay charge for an approved slide and returns it under\
+        \ payment; isPaid turns true when the payment settles (BR-47). A slide needing\
+        \ no payment comes back unchanged. Errors: 400 ALREADY_PAID, 404 NOT_FOUND,\
+        \ 409 SLIDE_NOT_PAYABLE, 503 PAYMENT_UNAVAILABLE."
+      operationId: pay
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewBigDecimal"
+        "400":
+          description: ALREADY_PAID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                ALREADY_PAID:
+                  value:
+                    error:
+                      code: ALREADY_PAID
+                      message: Already paid
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: SLIDE_NOT_PAYABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                SLIDE_NOT_PAYABLE:
+                  value:
+                    error:
+                      code: SLIDE_NOT_PAYABLE
+                      message: Slide not payable
+        "503":
+          description: PAYMENT_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                PAYMENT_UNAVAILABLE:
+                  value:
+                    error:
+                      code: PAYMENT_UNAVAILABLE
+                      message: Payment unavailable
+      security:
+      - bearerAuth: []
+  /api/promotions/slides/apply:
+    post:
+      tags:
+      - Seller slides
+      summary: Apply for a slide
+      description: "Created PENDING_APPROVAL, or DRAFT with isDraft. Priced by BR-46\
+        \ from the campaign (or 7 free days at 3 a day). The store must be the caller's.\
+        \ Errors: 404 NOT_FOUND, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: apply
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewBigDecimal"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/promotions/campaigns:
+    get:
+      tags:
+      - Homepage promotions
+      summary: Campaigns
+      description: Newest first.
+      operationId: campaigns
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CampaignViewBigDecimal"
+      security: []
+    post:
+      tags:
+      - Admin promotions
+      summary: Create a campaign
+      description: "A free campaign gets a daily rate of 0 (legacy); a paid one defaults\
+        \ to 3. Errors: 403 FORBIDDEN, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: createCampaign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/promotions/admin/slides:
+    get:
+      tags:
+      - Admin promotions
+      summary: All slides
+      description: "Optional status (ALL for every status) and placement; no pagination.\
+        \ Each slide carries isLive. Errors: 403 FORBIDDEN."
+      operationId: list_2
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: placement
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlideViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Admin promotions
+      summary: Create a house slide
+      description: "A Psara slide with no store and no billing; targetUrl must be\
+        \ a path on this site. Published at once unless publish is false. Errors:\
+        \ 403 FORBIDDEN, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: createHouse
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HouseSlideRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/slides/{id}:
+    delete:
+      tags:
+      - Seller slides
+      summary: Delete a slide
+      description: "Errors: 404 NOT_FOUND."
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedView"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/slides/id
+                    code: NOT_FOUND
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Seller slides
+      summary: Edit a slide (v1 money)
+      description: "Errors: 400 CANNOT_EDIT, 404 NOT_FOUND, 422 VALIDATION_ERROR."
+      operationId: editV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "400":
+          description: CANNOT_EDIT
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                CANNOT_EDIT:
+                  value:
+                    type: https://khmercraft.com/errors/cannot-edit
+                    title: Bad Request
+                    status: 400
+                    detail: Cannot edit
+                    instance: /api/v1/promotions/slides/id
+                    code: CANNOT_EDIT
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/slides/id
+                    code: NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/slides/id
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/campaigns/{id}:
+    patch:
+      tags:
+      - Admin promotions
+      summary: Edit a campaign (v1 money)
+      description: "Errors: 403 FORBIDDEN, 404 NOT_FOUND, 422 VALIDATION_ERROR."
+      operationId: updateCampaignV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/campaigns/id
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/campaigns/id
+                    code: NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/campaigns/id
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/admin/slides/{id}:
+    delete:
+      tags:
+      - Admin promotions
+      summary: Delete a slide
+      description: "Errors: 403 FORBIDDEN, 404 NOT_FOUND."
+      operationId: delete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/admin/slides/id
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/admin/slides/id
+                    code: NOT_FOUND
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Admin promotions
+      summary: Edit a slide (v1 money)
+      description: "Errors: 403 FORBIDDEN, 404 NOT_FOUND, 422 VALIDATION_ERROR, 503\
+        \ UPSTREAM_UNAVAILABLE."
+      operationId: updateV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HouseSlideRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/admin/slides/id
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/admin/slides/id
+                    code: NOT_FOUND
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/admin/slides/id
+                    code: VALIDATION_ERROR
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/promotions/admin/slides/id
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/admin/slides/{id}/status:
+    patch:
+      tags:
+      - Admin promotions
+      summary: "Pause, resume or unpublish a slide (v1 money)"
+      description: "Errors: 403 FORBIDDEN, 404 NOT_FOUND, 409 INVALID_SLIDE_TRANSITION,\
+        \ 422 VALIDATION_ERROR."
+      operationId: setStatusV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/admin/slides/id/status
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/admin/slides/id/status
+                    code: NOT_FOUND
+        "409":
+          description: INVALID_SLIDE_TRANSITION
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                INVALID_SLIDE_TRANSITION:
+                  value:
+                    type: https://khmercraft.com/errors/invalid-slide-transition
+                    title: Conflict
+                    status: 409
+                    detail: Invalid slide transition
+                    instance: /api/v1/promotions/admin/slides/id/status
+                    code: INVALID_SLIDE_TRANSITION
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/admin/slides/id/status
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/admin/slides/{id}/review:
+    patch:
+      tags:
+      - Admin promotions
+      summary: Approve or reject a slide (v1 money)
+      description: "Errors: 403 FORBIDDEN, 404 NOT_FOUND, 409 SLIDE_NOT_SUBMITTED,\
+        \ 422 VALIDATION_ERROR."
+      operationId: reviewV1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewMoneyResponse"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    type: https://khmercraft.com/errors/forbidden
+                    title: Forbidden
+                    status: 403
+                    detail: Forbidden
+                    instance: /api/v1/promotions/admin/slides/id/review
+                    code: FORBIDDEN
+        "404":
+          description: NOT_FOUND
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/promotions/admin/slides/id/review
+                    code: NOT_FOUND
+        "409":
+          description: SLIDE_NOT_SUBMITTED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                SLIDE_NOT_SUBMITTED:
+                  value:
+                    type: https://khmercraft.com/errors/slide-not-submitted
+                    title: Conflict
+                    status: 409
+                    detail: Slide not submitted
+                    instance: /api/v1/promotions/admin/slides/id/review
+                    code: SLIDE_NOT_SUBMITTED
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    type: https://khmercraft.com/errors/validation-error
+                    title: Validation failed
+                    status: 422
+                    detail: Validation error
+                    instance: /api/v1/promotions/admin/slides/id/review
+                    code: VALIDATION_ERROR
+      security:
+      - bearerAuth: []
+  /api/promotions/slides/{id}:
+    delete:
+      tags:
+      - Seller slides
+      summary: Delete a slide
+      description: "Errors: 404 NOT_FOUND."
+      operationId: delete_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedView"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Seller slides
+      summary: Edit a slide
+      description: "Drafts and pending slides only (BR-48). A new length re-prices\
+        \ the slide. Errors: 400 CANNOT_EDIT, 404 NOT_FOUND, 422 VALIDATION_ERROR."
+      operationId: edit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewBigDecimal"
+        "400":
+          description: CANNOT_EDIT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                CANNOT_EDIT:
+                  value:
+                    error:
+                      code: CANNOT_EDIT
+                      message: Cannot edit
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/promotions/campaigns/{id}:
+    patch:
+      tags:
+      - Admin promotions
+      summary: Edit a campaign
+      description: "Errors: 403 FORBIDDEN, 404 NOT_FOUND, 422 VALIDATION_ERROR."
+      operationId: updateCampaign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/promotions/admin/slides/{id}:
+    delete:
+      tags:
+      - Admin promotions
+      summary: Delete a slide
+      description: "Errors: 403 FORBIDDEN, 404 NOT_FOUND."
+      operationId: delete_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedView"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+      security:
+      - bearerAuth: []
+    patch:
+      tags:
+      - Admin promotions
+      summary: Edit a slide
+      description: "Content on house slides only; placement and dates on any slide.\
+        \ Errors: 403 FORBIDDEN, 404 NOT_FOUND, 422 VALIDATION_ERROR, 503 UPSTREAM_UNAVAILABLE."
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HouseSlideRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+  /api/promotions/admin/slides/{id}/status:
+    patch:
+      tags:
+      - Admin promotions
+      summary: "Pause, resume or unpublish a slide"
+      description: "status is APPROVED, PAUSED or DRAFT (house slides only). Errors:\
+        \ 403 FORBIDDEN, 404 NOT_FOUND, 409 INVALID_SLIDE_TRANSITION, 422 VALIDATION_ERROR."
+      operationId: setStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: INVALID_SLIDE_TRANSITION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                INVALID_SLIDE_TRANSITION:
+                  value:
+                    error:
+                      code: INVALID_SLIDE_TRANSITION
+                      message: Invalid slide transition
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/promotions/admin/slides/{id}/review:
+    patch:
+      tags:
+      - Admin promotions
+      summary: Approve or reject a slide
+      description: "A rejection needs a reason; an approved slide goes to the end\
+        \ of its carousel. Errors: 403 FORBIDDEN, 404 NOT_FOUND, 409 SLIDE_NOT_SUBMITTED,\
+        \ 422 VALIDATION_ERROR."
+      operationId: review
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlideViewBigDecimal"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                FORBIDDEN:
+                  value:
+                    error:
+                      code: FORBIDDEN
+                      message: Forbidden
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "409":
+          description: SLIDE_NOT_SUBMITTED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                SLIDE_NOT_SUBMITTED:
+                  value:
+                    error:
+                      code: SLIDE_NOT_SUBMITTED
+                      message: Slide not submitted
+        "422":
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation error
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/slides/my:
+    get:
+      tags:
+      - Seller slides
+      summary: My slides (v1 money)
+      description: Newest first.
+      operationId: mineV1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlideViewMoneyResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/promotions/active:
+    get:
+      tags:
+      - Homepage promotions
+      summary: Live slides of one carousel
+      description: "placement is HERO or BRAND_ADS (default; any other value reads\
+        \ BRAND_ADS, as legacy did). Live means approved, inside its dates, and a\
+        \ house slide or one needing no payment, in admin order. HERO answers [] when\
+        \ nothing is live; BRAND_ADS falls back to the curated default slides (BR-47,\
+        \ BR-49)."
+      operationId: active
+      parameters:
+      - name: placement
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicSlide"
+      security: []
+  /api/promotions/active:
+    get:
+      tags:
+      - Homepage promotions
+      summary: Live slides of one carousel
+      description: "placement is HERO or BRAND_ADS (default; any other value reads\
+        \ BRAND_ADS, as legacy did). Live means approved, inside its dates, and a\
+        \ house slide or one needing no payment, in admin order. HERO answers [] when\
+        \ nothing is live; BRAND_ADS falls back to the curated default slides (BR-47,\
+        \ BR-49)."
+      operationId: active_1
+      parameters:
+      - name: placement
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicSlide"
+      security: []
+  /api/promotions/slides/my:
+    get:
+      tags:
+      - Seller slides
+      summary: My slides
+      description: Newest first.
+      operationId: mine
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SlideViewBigDecimal"
+      security:
+      - bearerAuth: []
+  /api/v1/sellers/my-stores/{storeId}/promotions/{promotionId}:
+    delete:
+      tags:
+      - Seller discounts
+      summary: Delete a discount
+      description: "Errors: 404 STORE_NOT_FOUND, 404 NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: delete_4
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: promotionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessView"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/store-not-found
+                    title: Not Found
+                    status: 404
+                    detail: Store not found
+                    instance: /api/v1/sellers/my-stores/storeId/promotions/promotionId
+                    code: STORE_NOT_FOUND
+                NOT_FOUND:
+                  value:
+                    type: https://khmercraft.com/errors/not-found
+                    title: Not Found
+                    status: 404
+                    detail: Not found
+                    instance: /api/v1/sellers/my-stores/storeId/promotions/promotionId
+                    code: NOT_FOUND
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    type: https://khmercraft.com/errors/upstream-unavailable
+                    title: Service Unavailable
+                    status: 503
+                    detail: Upstream unavailable
+                    instance: /api/v1/sellers/my-stores/storeId/promotions/promotionId
+                    code: UPSTREAM_UNAVAILABLE
+      security:
+      - bearerAuth: []
+  /api/sellers/my-stores/{storeId}/promotions/{promotionId}:
+    delete:
+      tags:
+      - Seller discounts
+      summary: Delete a discount
+      description: "Errors: 404 STORE_NOT_FOUND, 404 NOT_FOUND, 503 UPSTREAM_UNAVAILABLE."
+      operationId: delete_5
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: promotionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessView"
+        "404":
+          description: "STORE_NOT_FOUND, NOT_FOUND"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                STORE_NOT_FOUND:
+                  value:
+                    error:
+                      code: STORE_NOT_FOUND
+                      message: Store not found
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Not found
+        "503":
+          description: UPSTREAM_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                UPSTREAM_UNAVAILABLE:
+                  value:
+                    error:
+                      code: UPSTREAM_UNAVAILABLE
+                      message: Upstream unavailable
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    ReorderRequest:
+      type: object
+      properties:
+        placement:
+          type: string
+        ids:
+          type: array
+          items:
+            type: string
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    PaymentViewMoneyResponse:
+      type: object
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        tranId:
+          type: string
+        amount:
+          $ref: "#/components/schemas/MoneyResponse"
+        currency:
+          type: string
+        qrString:
+          type: string
+        deeplink:
+          type: string
+        appStore:
+          type: string
+        playStore:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    SlideViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        isHouse:
+          type: boolean
+        placement:
+          type: string
+          enum:
+          - HERO
+          - BRAND_ADS
+        sortOrder:
+          type: integer
+          format: int32
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        storeSlug:
+          type: string
+        sellerUserId:
+          type: string
+          format: uuid
+        campaignId:
+          type: string
+          format: uuid
+        campaignTitle:
+          type: string
+        theme:
+          type: string
+        badge:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        imageUrl:
+          type: string
+        targetType:
+          type: string
+          enum:
+          - STORE
+          - PRODUCT
+        targetId:
+          type: string
+        targetUrl:
+          type: string
+        buttonText:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        days:
+          type: integer
+          format: int32
+        freeDays:
+          type: integer
+          format: int32
+        billableDays:
+          type: integer
+          format: int32
+        dailyRate:
+          $ref: "#/components/schemas/MoneyResponse"
+        totalPrice:
+          $ref: "#/components/schemas/MoneyResponse"
+        isPaid:
+          type: boolean
+        paidAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_APPROVAL
+          - APPROVED
+          - PAUSED
+          - REJECTED
+          - EXPIRED
+        rejectionReason:
+          type: string
+        reviewedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        isLive:
+          type: boolean
+        payment:
+          $ref: "#/components/schemas/PaymentViewMoneyResponse"
+    PaymentViewBigDecimal:
+      type: object
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        tranId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        qrString:
+          type: string
+        deeplink:
+          type: string
+        appStore:
+          type: string
+        playStore:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    SlideViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        isHouse:
+          type: boolean
+        placement:
+          type: string
+          enum:
+          - HERO
+          - BRAND_ADS
+        sortOrder:
+          type: integer
+          format: int32
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        storeSlug:
+          type: string
+        sellerUserId:
+          type: string
+          format: uuid
+        campaignId:
+          type: string
+          format: uuid
+        campaignTitle:
+          type: string
+        theme:
+          type: string
+        badge:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        imageUrl:
+          type: string
+        targetType:
+          type: string
+          enum:
+          - STORE
+          - PRODUCT
+        targetId:
+          type: string
+        targetUrl:
+          type: string
+        buttonText:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        days:
+          type: integer
+          format: int32
+        freeDays:
+          type: integer
+          format: int32
+        billableDays:
+          type: integer
+          format: int32
+        dailyRate:
+          type: number
+        totalPrice:
+          type: number
+        isPaid:
+          type: boolean
+        paidAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_APPROVAL
+          - APPROVED
+          - PAUSED
+          - REJECTED
+          - EXPIRED
+        rejectionReason:
+          type: string
+        reviewedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        isLive:
+          type: boolean
+        payment:
+          $ref: "#/components/schemas/PaymentViewBigDecimal"
+    DiscountRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        type:
+          type: string
+        value:
+          type: number
+        appliesTo:
+          type: string
+        productIds:
+          type: array
+          items:
+            type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+    DiscountView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        type:
+          type: string
+          enum:
+          - PERCENTAGE
+          - FIXED
+        value:
+          type: number
+        appliesTo:
+          type: string
+          enum:
+          - ALL_PRODUCTS
+          - SPECIFIC_PRODUCTS
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - ACTIVE
+          - SCHEDULED
+          - EXPIRED
+        usageCount:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ApplyRequest:
+      type: object
+      properties:
+        storeId:
+          type: string
+        campaignId:
+          type: string
+        badge:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        imageUrl:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: string
+        buttonText:
+          type: string
+        startDate:
+          type: string
+        days:
+          type: integer
+          format: int32
+        isDraft:
+          type: boolean
+        status:
+          type: string
+    CampaignRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        theme:
+          type: string
+        kicker:
+          type: string
+        description:
+          type: string
+        bannerImage:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        isFree:
+          type: boolean
+        dailyRate:
+          type: number
+        status:
+          type: string
+    CampaignViewMoneyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        theme:
+          type: string
+        kicker:
+          type: string
+        description:
+          type: string
+        bannerImage:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        isFree:
+          type: boolean
+        freeDays:
+          type: integer
+          format: int32
+        dailyRate:
+          $ref: "#/components/schemas/MoneyResponse"
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - ARCHIVED
+          - UPCOMING
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    HouseSlideRequest:
+      type: object
+      properties:
+        placement:
+          type: string
+        badge:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        imageUrl:
+          type: string
+        targetUrl:
+          type: string
+        buttonText:
+          type: string
+        theme:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        publish:
+          type: boolean
+    CampaignViewBigDecimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        theme:
+          type: string
+        kicker:
+          type: string
+        description:
+          type: string
+        bannerImage:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        isFree:
+          type: boolean
+        freeDays:
+          type: integer
+          format: int32
+        dailyRate:
+          type: number
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - ARCHIVED
+          - UPCOMING
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EditRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: string
+        imageUrl:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: string
+        startDate:
+          type: string
+        days:
+          type: integer
+          format: int32
+        status:
+          type: string
+    StatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+    ReviewRequest:
+      type: object
+      properties:
+        status:
+          type: string
+        rejectionReason:
+          type: string
+    PublicSlide:
+      type: object
+      properties:
+        id:
+          type: string
+        placement:
+          type: string
+          enum:
+          - HERO
+          - BRAND_ADS
+        theme:
+          type: string
+        badge:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        imageUrl:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: string
+        targetUrl:
+          type: string
+        buttonText:
+          type: string
+        storeName:
+          type: string
+        storeSlug:
+          type: string
+        isDefault:
+          type: boolean
+    SuccessView:
+      type: object
+      properties:
+        success:
+          type: boolean
+    DeletedView:
+      type: object
+      properties:
+        success:
+          type: boolean
+        deleted:
+          type: boolean
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: RS256 access token of auth-service; the khmercraft_access cookie
+        works too.
+      scheme: bearer
+      bearerFormat: JWT

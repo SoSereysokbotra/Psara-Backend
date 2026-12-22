@@ -85,7 +85,7 @@ The physical schema is defined once, in the specification. Use this map to find 
 | payment | `payment_intents`, `payment_attempts`, `payway_transactions`, `refunds`, `subscription_payments`, `plan_prices`, `pos_khqr_transactions` | §6.2 payment-service |
 | payout | `payout_accounts`, `platform_settings`, `payable_ledger`, `seller_payouts`, `payout_lines` (§21.1 `status` column applied), plus local support tables `payout_stores`, `order_refunds` (Q-76) and `payout_audit` (Q-77). Implemented in P9 `V2__payout_schema.sql`; see "Payout schema as built" below | §6.2 payout-service + §21.1 correction |
 | review | `reviews`, `review_images` (v1). `review_replies` / `review_flags` are **not created** in v1 — see Q-06; a single `seller_response` column carries replies | §6.2 review-service |
-| promotion | `promotion_campaigns`, `promotion_slides`, `discounts` | §6.2 + §21.8 |
+| promotion | `promotion_campaigns`, `promotion_slides`, `discounts` (§21.8, with the partial unique code index), plus the local support table `promotion_audit` (Q-91). Implemented in P10 `V2__promotion_schema.sql`; see "Promotion schema as built" below | §6.2 + §21.8 |
 | pos | `pos_registers`, `pos_shifts` | §6.2 |
 | pos | `pos_orders`, `pos_order_lines`, `pos_cash_movements`, `pos_refunds`, `pos_refund_lines` | §21.4 |
 | support | `support_cases`, `support_messages` + `buyer_user_id`, `order_id`, `resolution` columns | §6.2 + §21.1 |
@@ -110,6 +110,25 @@ The §6.2 DDL is followed column for column (including `seller_payouts.currency 
 | `payout_accounts.khqr_image_url`, `seller_payouts.proof_url` | `CHECK` that the value is not a `data:` URI | Files go through media-service; only URLs are stored (A-15, Q-79) |
 
 No table stores a balance or running total: available and on-hold balances are summed from `payable_ledger` rows on every read (P9-T6).
+
+### Promotion schema as built (P10, `services/promotion-service` `V2__promotion_schema.sql`)
+
+`discounts` is §21.8 verbatim, including `ux_discounts_code ON discounts (store_id, upper(code)) WHERE code IS NOT NULL`. `promotion_campaigns` and `promotion_slides` follow the §6.2 columns and the legacy Mongo fields. The differences:
+
+| Table | Difference | Why |
+|---|---|---|
+| all three | `legacy_id VARCHAR(24) UNIQUE` | ETL traceability (P10-T13) |
+| `promotion_campaigns.theme` | `CHECK` on the legacy lower-case values (`pchum-ben`…`general`), default `pchum-ben` | §19.2 CampaignTheme keeps the legacy values |
+| `promotion_slides` | `CHECK`s on placement, target type and status; `days >= 1`; `end_date > start_date`; a seller slide needs `store_id` and `seller_user_id` | BR-46, §19.2 |
+| `promotion_slides.payment_id` | new: the payment-service intent of a slide payment | P10-T9, Q-88 |
+| `promotion_slides.reviewed_by` | new: admin who reviewed | audit |
+| `promotion_slides.campaign_id` | FK to `promotion_campaigns` `ON DELETE SET NULL` | same service, same schema |
+| `image_url`, `banner_image_url` | `CHECK` that the value is not a `data:` URI | uploads go through media-service (A-15, Q-97) |
+| `promotion_audit` | new: admin promotion decisions with a `jsonb` detail | §21.5 audit rule until P12 (Q-91) |
+
+Indexes: `ix_promotion_slides_live (placement, status, sort_order)` for the homepage query, `ix_promotion_slides_seller`, and a partial `ix_promotion_slides_expiry (end_date) WHERE status IN ('APPROVED','PAUSED')` for the expiry job.
+
+**payment-service `V3__slide_payments.sql` (P10).** `payway_transactions.promotion_slide_id UUID` (nullable) and a partial unique index `ux_payment_intents_slide ON payment_intents (promotion_slide_id) WHERE promotion_slide_id IS NOT NULL`, so a slide has at most one payment intent. The `payment_intents.promotion_slide_id` column already existed (§6.2).
 
 **Three spec entries are explicitly invalid and are corrected in §21.1 — implement the corrections, not the originals:**
 1. The payout double-payment partial index cannot reference another table; use `payout_lines.status` (`ACTIVE`/`RELEASED`) with `UNIQUE (order_id) WHERE status='ACTIVE'`.

@@ -164,7 +164,7 @@ class ErrorEnvelopeTest {
         addStatuses(statuses, 400, ErrorCode.INVALID_CODE, ErrorCode.INVALID_RESET_TOKEN,
                 ErrorCode.CART_EMPTY, ErrorCode.CANNOT_EDIT, ErrorCode.SHIFT_ALREADY_OPEN,
                 ErrorCode.PAYMENT_REQUIRED, ErrorCode.ALREADY_PAID, ErrorCode.SIGNATURE_INVALID,
-                ErrorCode.WRONG_PASSWORD, ErrorCode.INVALID_SORT_FIELD);
+                ErrorCode.WRONG_PASSWORD, ErrorCode.INVALID_SORT_FIELD, ErrorCode.MISSING_TITLE);
         addStatuses(statuses, 401, ErrorCode.INVALID_CREDENTIALS, ErrorCode.INVALID_REFRESH_TOKEN,
                 ErrorCode.TOKEN_STALE);
         addStatuses(statuses, 403, ErrorCode.ACCOUNT_INACTIVE, ErrorCode.EMAIL_NOT_VERIFIED,
@@ -181,7 +181,8 @@ class ErrorEnvelopeTest {
                 ErrorCode.EMAIL_IN_USE, ErrorCode.ALREADY_REPLIED, ErrorCode.ORDER_NOT_PAYABLE,
                 ErrorCode.CASE_CLOSED, ErrorCode.MEDIA_IN_USE, ErrorCode.UPLOAD_NOT_FOUND, ErrorCode.ADDRESS_LIMIT,
                 ErrorCode.NO_PAYOUT_ACCOUNT, ErrorCode.PAYOUT_ACCOUNT_UNVERIFIED, ErrorCode.PAYOUT_IN_PROGRESS,
-                ErrorCode.NOTHING_TO_PAY, ErrorCode.PAYOUT_NOT_PENDING);
+                ErrorCode.NOTHING_TO_PAY, ErrorCode.PAYOUT_NOT_PENDING, ErrorCode.SLIDE_NOT_SUBMITTED,
+                ErrorCode.INVALID_SLIDE_TRANSITION, ErrorCode.SLIDE_NOT_PAYABLE, ErrorCode.DISCOUNT_CODE_TAKEN);
         addStatuses(statuses, 413, ErrorCode.FILE_TOO_LARGE);
         addStatuses(statuses, 415, ErrorCode.UNSUPPORTED_MEDIA_TYPE);
         addStatuses(statuses, 422, ErrorCode.VALIDATION_ERROR);

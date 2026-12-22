@@ -10,6 +10,8 @@ public enum ErrorCode {
     PAYMENT_REQUIRED(400),
     ALREADY_PAID(400),
     SIGNATURE_INVALID(400),
+    /** Promotions (§20.9, P10): submitting a slide without a title; legacy code. */
+    MISSING_TITLE(400),
     /** Change-password with a wrong current password (spec §20.1); added by P1-T9. */
     WRONG_PASSWORD(400),
     INVALID_CREDENTIALS(401),
@@ -61,6 +63,13 @@ public enum ErrorCode {
     PAYOUT_IN_PROGRESS(409),
     NOTHING_TO_PAY(409),
     PAYOUT_NOT_PENDING(409),
+    /** Promotions (P10, legacy codes): reviewing a seller's draft, an admin status change the table forbids. */
+    SLIDE_NOT_SUBMITTED(409),
+    INVALID_SLIDE_TRANSITION(409),
+    /** Promotions (P10): paying for a slide that is not approved; see open-questions Q-88. */
+    SLIDE_NOT_PAYABLE(409),
+    /** Promotions (P10): a store's discount codes are unique, case-insensitively (§21.8); see Q-96. */
+    DISCOUNT_CODE_TAKEN(409),
     FILE_TOO_LARGE(413),
     UNSUPPORTED_MEDIA_TYPE(415),
     VALIDATION_ERROR(422),

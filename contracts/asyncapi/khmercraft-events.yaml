@@ -83,6 +83,14 @@ channels:
         $ref: '#/components/messages/payout.paid.v1'
       payout.cancelled.v1:
         $ref: '#/components/messages/payout.cancelled.v1'
+      slide.submitted.v1:
+        $ref: '#/components/messages/slide.submitted.v1'
+      slide.approved.v1:
+        $ref: '#/components/messages/slide.approved.v1'
+      slide.rejected.v1:
+        $ref: '#/components/messages/slide.rejected.v1'
+      slide.expired.v1:
+        $ref: '#/components/messages/slide.expired.v1'
     bindings:
       amqp:
         is: routingKey
@@ -235,6 +243,23 @@ operations:
     messages:
       - $ref: '#/channels/events/messages/order.delivered.v1'
       - $ref: '#/channels/events/messages/payment.refunded.v1'
+  promotionServiceSends:
+    action: send
+    x-service: promotion-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/slide.submitted.v1'
+      - $ref: '#/channels/events/messages/slide.approved.v1'
+      - $ref: '#/channels/events/messages/slide.rejected.v1'
+      - $ref: '#/channels/events/messages/slide.expired.v1'
+  promotionServiceReceives:
+    action: receive
+    x-service: promotion-service
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/payment.succeeded.v1'
 
 components:
   messages:
@@ -775,7 +800,7 @@ components:
               version:
                 const: 1
               data:
-                $ref: '#/components/schemas/PaymentEventData'
+                $ref: '#/components/schemas/PaymentSucceededData'
       examples:
         - name: succeeded
           payload:
@@ -786,8 +811,31 @@ components:
             time: '2026-12-01T03:21:00Z'
             version: 1
             data:
+              paymentId: 01937b3c-7d2e-7c3a-9a1f-000000000011
               orderId: 01937b3c-7d2e-7c3a-9a1f-000000000010
               tranId: tran-123
+              provider: ABA_PAYWAY
+              amount: 25.50
+              currency: USD
+              paidAt: '2026-12-01T03:21:00Z'
+        - name: slideSucceeded
+          summary: A homepage slide payment (P10); there is no orderId and order-service ignores it.
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0f85
+            type: payment.succeeded.v1
+            source: payment-service
+            subject: payment/01937b3c-7d2e-7c3a-9a1f-000000000012
+            time: '2026-12-25T05:00:00Z'
+            idempotencyKey: payment:01937b3c-7d2e-7c3a-9a1f-000000000012:succeeded
+            version: 1
+            data:
+              paymentId: 01937b3c-7d2e-7c3a-9a1f-000000000012
+              slideId: 01937b3c-7d2e-7c3a-9a1f-0000000000a0
+              tranId: SLD1767600000000
+              provider: ABA_PAYWAY
+              amount: 9.00
+              currency: USD
+              paidAt: '2026-12-25T05:00:00Z'
     payment.failed.v1:
       name: payment.failed.v1
       title: A payment failed
@@ -1187,6 +1235,116 @@ components:
               payoutId: 01937b3c-7d2e-7c3a-9a1f-000000000090
               storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
               reason: Wrong account
+    slide.submitted.v1:
+      name: slide.submitted.v1
+      title: A seller submitted a homepage slide for review
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: slide.submitted.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/SlideSubmittedData'
+      examples:
+        - name: submitted
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fa0
+            type: slide.submitted.v1
+            source: promotion-service
+            subject: slide/01937b3c-7d2e-7c3a-9a1f-0000000000a0
+            time: '2026-12-25T05:00:00Z'
+            idempotencyKey: slide:01937b3c-7d2e-7c3a-9a1f-0000000000a0:slide.submitted.v1:1767600000000
+            version: 1
+            data:
+              slideId: 01937b3c-7d2e-7c3a-9a1f-0000000000a0
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              title: Silk for Pchum Ben
+    slide.approved.v1:
+      name: slide.approved.v1
+      title: An admin approved a homepage slide
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: slide.approved.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/SlideApprovedData'
+      examples:
+        - name: approved
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fa1
+            type: slide.approved.v1
+            source: promotion-service
+            subject: slide/01937b3c-7d2e-7c3a-9a1f-0000000000a0
+            time: '2026-12-25T05:00:00Z'
+            idempotencyKey: slide:01937b3c-7d2e-7c3a-9a1f-0000000000a0:slide.approved.v1:1767600000000
+            version: 1
+            data:
+              slideId: 01937b3c-7d2e-7c3a-9a1f-0000000000a0
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              startDate: '2026-12-26T00:00:00Z'
+              endDate: '2027-01-05T00:00:00Z'
+              totalPrice: 9.00
+    slide.rejected.v1:
+      name: slide.rejected.v1
+      title: An admin rejected a homepage slide
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: slide.rejected.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/SlideRejectedData'
+      examples:
+        - name: rejected
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fa2
+            type: slide.rejected.v1
+            source: promotion-service
+            subject: slide/01937b3c-7d2e-7c3a-9a1f-0000000000a0
+            time: '2026-12-25T05:00:00Z'
+            idempotencyKey: slide:01937b3c-7d2e-7c3a-9a1f-0000000000a0:slide.rejected.v1:1767600000000
+            version: 1
+            data:
+              slideId: 01937b3c-7d2e-7c3a-9a1f-0000000000a0
+              storeId: 01937b3c-7d2e-7c3a-9a1f-000000000002
+              reason: Image is blurry
+    slide.expired.v1:
+      name: slide.expired.v1
+      title: A live or paused slide passed its end date
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/EventEnvelope'
+          - properties:
+              type:
+                const: slide.expired.v1
+              version:
+                const: 1
+              data:
+                $ref: '#/components/schemas/SlideExpiredData'
+      examples:
+        - name: expired
+          payload:
+            id: 01937b3c-7d2e-7c3a-9a1f-2b4c6d8e0fa3
+            type: slide.expired.v1
+            source: promotion-service
+            subject: slide/01937b3c-7d2e-7c3a-9a1f-0000000000a0
+            time: '2027-01-05T00:05:00Z'
+            idempotencyKey: slide:01937b3c-7d2e-7c3a-9a1f-0000000000a0:slide.expired.v1:1767600000000
+            version: 1
+            data:
+              slideId: 01937b3c-7d2e-7c3a-9a1f-0000000000a0
+              storeId: null
+              endDate: '2027-01-05T00:00:00Z'
   schemas:
     EventEnvelope:
       type: object
@@ -1522,6 +1680,38 @@ components:
         occurredAt:
           type: string
           format: date-time
+    PaymentSucceededData:
+      type: object
+      description: |
+        An order payment carries `orderId`; a homepage slide payment (P10) carries `slideId` and no
+        `orderId`. A consumer that only handles one kind ignores the other.
+      required: [paymentId, tranId, amount]
+      anyOf:
+        - required: [orderId]
+        - required: [slideId]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        slideId:
+          type: string
+          format: uuid
+        tranId:
+          type: string
+        provider:
+          type: string
+          enum: [ABA_PAYWAY]
+        amount:
+          type: number
+        currency:
+          type: string
+          enum: [USD]
+        paidAt:
+          type: string
+          format: date-time
     PaymentEventData:
       type: object
       required: [orderId]
@@ -1757,3 +1947,61 @@ components:
           format: uuid
         reason:
           type: string
+    SlideSubmittedData:
+      type: object
+      required: [slideId, storeId, title]
+      properties:
+        slideId:
+          type: string
+          format: uuid
+        storeId:
+          type: string
+          format: uuid
+        title:
+          type: string
+    SlideApprovedData:
+      type: object
+      description: '`storeId` is null for a Psara house slide.'
+      required: [slideId, storeId, startDate, endDate, totalPrice]
+      properties:
+        slideId:
+          type: string
+          format: uuid
+        storeId:
+          type: [string, 'null']
+          format: uuid
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        totalPrice:
+          type: number
+    SlideRejectedData:
+      type: object
+      description: '`storeId` is null for a Psara house slide.'
+      required: [slideId, storeId, reason]
+      properties:
+        slideId:
+          type: string
+          format: uuid
+        storeId:
+          type: [string, 'null']
+          format: uuid
+        reason:
+          type: string
+    SlideExpiredData:
+      type: object
+      description: '`storeId` is null for a Psara house slide.'
+      required: [slideId, storeId, endDate]
+      properties:
+        slideId:
+          type: string
+          format: uuid
+        storeId:
+          type: [string, 'null']
+          format: uuid
+        endDate:
+          type: string
+          format: date-time

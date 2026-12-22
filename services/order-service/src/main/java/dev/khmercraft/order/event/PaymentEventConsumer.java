@@ -36,7 +36,7 @@ public class PaymentEventConsumer extends IdempotentEventConsumer {
         this.lifecycle = lifecycle;
     }
 
-    record Payload(UUID orderId, String tranId, BigDecimal amount, String reason) {
+    record Payload(UUID orderId, UUID slideId, String tranId, BigDecimal amount, String reason) {
     }
 
     @RabbitListener(queues = CONSUMER_GROUP)
@@ -52,6 +52,11 @@ public class PaymentEventConsumer extends IdempotentEventConsumer {
     @Override
     protected void handle(EventEnvelope event) {
         Payload payload = event.dataAs(Payload.class);
+        if (payload.orderId() == null && payload.slideId() != null) {
+            // A homepage slide payment (P10-T9): promotion-service's event, nothing for an order.
+            log.debug("Ignoring {} {} for slide {}", event.type(), event.id(), payload.slideId());
+            return;
+        }
         if (payload.orderId() == null) {
             throw new IllegalArgumentException(event.type() + " requires orderId");
         }

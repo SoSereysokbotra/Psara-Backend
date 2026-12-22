@@ -26,6 +26,10 @@ public class PaywayTransaction {
     @Column(name = "subscription_payment_id")
     private UUID subscriptionPaymentId;
 
+    /** A homepage slide payment (P10-T9); null for orders and subscriptions. */
+    @Column(name = "promotion_slide_id")
+    private UUID promotionSlideId;
+
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal amount;
 
@@ -70,6 +74,14 @@ public class PaywayTransaction {
 
     public void setOrderId(UUID orderId) {
         this.orderId = orderId;
+    }
+
+    public UUID getPromotionSlideId() {
+        return promotionSlideId;
+    }
+
+    public void setPromotionSlideId(UUID promotionSlideId) {
+        this.promotionSlideId = promotionSlideId;
     }
 
     public UUID getSubscriptionPaymentId() {

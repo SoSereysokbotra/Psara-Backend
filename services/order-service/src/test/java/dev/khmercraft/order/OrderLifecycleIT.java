@@ -764,6 +764,25 @@ class OrderLifecycleIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("payment.succeeded.v1 for a promotion slide is acknowledged and changes no order (P10-T9)")
+    void slidePaymentSucceededIsIgnored() {
+        UUID eventId = UUID.randomUUID();
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("paymentId", UUID.randomUUID());
+        data.put("slideId", UUID.randomUUID());
+        data.put("amount", new BigDecimal("9.00"));
+        EventEnvelope envelope = new EventEnvelope(
+                eventId, "payment.succeeded.v1", "payment-service", "payment/" + UUID.randomUUID(), Instant.now(),
+                null, null, 1, EventJson.toData(data));
+        rabbitTemplate.send(EventTopology.EVENTS_EXCHANGE, "payment.succeeded.v1",
+                MessageBuilder.withBody(EventJson.write(envelope).getBytes(StandardCharsets.UTF_8))
+                        .setContentType(MessageProperties.CONTENT_TYPE_JSON)
+                        .build());
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM processed_events WHERE event_id = ?", Integer.class, eventId)).isEqualTo(1));
+    }
+
+    @Test
     @DisplayName("payment.failed.v1 cancels a PENDING order and releases stock once")
     void paymentFailedEventCancelsAndReleasesOnce() {
         UUID orderId = createSampleOrderId();

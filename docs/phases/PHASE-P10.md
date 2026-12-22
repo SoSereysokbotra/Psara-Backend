@@ -1,6 +1,6 @@
 # Phase P10 — Promotions and Discounts (`promotion-service`)
 
-> **Status:** BLOCKED (P7, P9) · **Milestone:** M4 · **Gate:** G4 · **Depends on:** P7, P9 · **Effort:** ~5 person-weeks
+> **Status:** IN_PROGRESS (started under exception `ISS-023`; P7/P9 gates still open) · **Milestone:** M4 · **Gate:** G4 · **Depends on:** P7, P9 · **Effort:** ~5 person-weeks
 > **Spec:** §5.8, §19.3 (BR-46…BR-49), §20.9, §21.8 (discounts), §22.1 (P10), §22.2 (PROMO-1…11)
 > **Services:** `promotion-service`
 
@@ -41,22 +41,22 @@ BR-46 (`billableDays = isFree ? max(0, days − freeDays) : days`; `totalPrice =
 
 ## 3. Tasks
 
-| ID | Task |
-|---|---|
-| P10-T1 | Migrations: campaigns, slides, discounts (+ outbox, processed_events) |
-| P10-T2 | `SlidePricer` policy (pure, table-driven tests for BR-46) |
-| P10-T3 | Slide state machine (`DRAFT → PENDING_APPROVAL → APPROVED/REJECTED → EXPIRED`, `PAUSED` cycle) with `CANNOT_EDIT` on approved/rejected |
-| P10-T4 | Seller apply/edit/submit/delete with ownership `404` |
-| P10-T5 | Admin review with mandatory reason on reject; reorder transactional and placement-scoped |
-| P10-T6 | House slide create/edit/status/delete |
-| P10-T7 | Live-slide selection: `APPROVED` + date window + (house or no payment required), ordered by `sortOrder` |
-| P10-T8 | `BRAND_ADS` curated fallback; `HERO` returns `[]` when nothing is live |
-| P10-T9 | Slide payment: intent via payment-service; `isPaid` set only on `payment.succeeded.v1` |
-| P10-T10 | `targetUrl` validation (same-site path only) |
-| P10-T11 | Discounts CRUD with defaults and read-time status computation |
-| P10-T12 | Expiry job → `EXPIRED` + event (idempotent) |
-| P10-T13 | ETL: campaigns, slides, discounts |
-| P10-T14 | OpenAPI export + slide/campaign fixtures (arrays, not envelopes) |
+| ID | Task | Status (S071) |
+|---|---|---|
+| P10-T1 | Migrations: campaigns, slides, discounts (+ outbox, processed_events) | DONE — `V2__promotion_schema.sql` (outbox/processed_events from platform `V1`); `promotion_audit` support table (Q-91) |
+| P10-T2 | `SlidePricer` policy (pure, table-driven tests for BR-46) | DONE — `SlidePricerTest`; JaCoCo 100% branch rule on `*SlidePricer` |
+| P10-T3 | Slide state machine (`DRAFT → PENDING_APPROVAL → APPROVED/REJECTED → EXPIRED`, `PAUSED` cycle) with `CANNOT_EDIT` on approved/rejected | DONE — `SlideRules` + `SlideRulesTest`; seller moves limited to DRAFT/PENDING (Q-89) |
+| P10-T4 | Seller apply/edit/submit/delete with ownership `404` | DONE — store ownership via store-service `GET /internal/stores/{id}` |
+| P10-T5 | Admin review with mandatory reason on reject; reorder transactional and placement-scoped | DONE — reorder locks every row and answers `422` for unknown/repeated ids, changing nothing |
+| P10-T6 | House slide create/edit/status/delete | DONE — branded Psara (Q-98) |
+| P10-T7 | Live-slide selection: `APPROVED` + date window + (house or no payment required), ordered by `sortOrder` | DONE |
+| P10-T8 | `BRAND_ADS` curated fallback; `HERO` returns `[]` when nothing is live | DONE — defaults in `promotion/default-brand-slides.json` (Q-95) |
+| P10-T9 | Slide payment: intent via payment-service; `isPaid` set only on `payment.succeeded.v1` | DONE — payment-service `POST /internal/payments/slides` + `V3__slide_payments.sql`; `payment.succeeded.v1` carries `slideId`; order-service ignores it (Q-88). Legacy no-charge mode kept, non-production (Q-09, TD-017) |
+| P10-T10 | `targetUrl` validation (same-site path only) | DONE — also rejects backslash and whitespace (Q-93) |
+| P10-T11 | Discounts CRUD with defaults and read-time status computation | DONE — per-store case-insensitive code uniqueness `409 DISCOUNT_CODE_TAKEN` (Q-96) |
+| P10-T12 | Expiry job → `EXPIRED` + event (idempotent) | DONE — `SlideExpiryJob`, `slide.expired.v1` (Q-93) |
+| P10-T13 | ETL: campaigns, slides, discounts | DONE (code) — `LegacyPromotionMigration` + `LegacyPromotionMigrationIT`; not yet run against the production copy |
+| P10-T14 | OpenAPI export + slide/campaign fixtures (arrays, not envelopes) | DONE — `contracts/openapi/promotion-service.yaml`; array shapes asserted in `PromotionFlowIT` and `OpenApiContractIT` |
 
 ---
 
@@ -80,11 +80,11 @@ P7 (stores/products for targets) and P9 (**because slide payment must settle thr
 
 ## 6. Exit gate (G4, promotion items)
 
-- [ ] `PROMO-1 … PROMO-11` green.
-- [ ] `isPaid` semantics documented in the code and proven by a test that would fail if inverted.
-- [ ] Slide payment settles through payment-service in staging; the legacy no-charge path is either absent or explicitly recorded in `TECH_DEBT.md` as non-production (Q-09).
-- [ ] Public `active` endpoint shape is an array (contract fixture).
-- [ ] Completion report appended.
+- [x] `PROMO-1 … PROMO-11` green. (`SlidePricerTest`, `PromotionFlowIT`, S071)
+- [x] `isPaid` semantics documented in the code and proven by a test that would fail if inverted. (`PromotionSlide`, `SlideRules.isLive`; `PromotionFlowIT.activeSlides` and `applyPricesSlides`)
+- [ ] Slide payment settles through payment-service in staging; the legacy no-charge path is either absent or explicitly recorded in `TECH_DEBT.md` as non-production (Q-09). — **Half done:** the settlement path is built and tested end to end in `PromotionFlowIT` (stubbed PayWay) and `PaymentFlowIT`; the no-charge path is TD-017. A staging run with the PayWay sandbox is still needed.
+- [x] Public `active` endpoint shape is an array (contract fixture). (`OpenApiContractIT` asserts `type: array` for `active` and `campaigns`)
+- [ ] Completion report appended. — after the owner reviews S071 and the staging run.
 
 ---
 

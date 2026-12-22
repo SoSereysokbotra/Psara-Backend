@@ -226,7 +226,9 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 **Endpoints:** spec §20.9 (17 endpoints incl. seller discounts).
 
-**Publishes:** `slide.submitted.v1`, `slide.approved.v1`, `slide.rejected.v1`. **Consumes:** `payment.succeeded.v1`.
+**Publishes:** `slide.submitted.v1`, `slide.approved.v1`, `slide.rejected.v1`, `slide.expired.v1` (Q-93). **Consumes:** `payment.succeeded.v1` (events with `slideId`).
+
+**Calls:** store-service `GET /internal/stores/{id}` (ownership, name/slug snapshot), payment-service `POST /internal/payments/slides` (slide payment intent, outside any transaction), media-service `POST /internal/media/from-data-uri` (uploaded images). Port 8091 locally.
 
 **Invariants:** BR-46…BR-49 — pricing formula, live-selection rule, approved/rejected slides not editable, `HERO` has no fallback while `BRAND_ADS` falls back to curated defaults, `targetUrl` must be a same-site path.
 

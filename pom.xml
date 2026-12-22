@@ -67,6 +67,7 @@
     <module>services/media-service</module>
     <module>services/review-service</module>
     <module>services/payout-service</module>
+    <module>services/promotion-service</module>
   </modules>
 
   <dependencyManagement>
@@ -231,6 +232,17 @@
                 <rule>
                   <element>CLASS</element>
                   <includes><include>*PayoutSchedule</include></includes>
+                  <limits>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+                <rule>
+                  <element>CLASS</element>
+                  <includes><include>*SlidePricer</include></includes>
                   <limits>
                     <limit>
                       <counter>BRANCH</counter>

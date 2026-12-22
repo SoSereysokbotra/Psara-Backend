@@ -1,0 +1,86 @@
+server:
+  port: ${PORT:8091}
+  shutdown: graceful
+
+spring:
+  application:
+    name: promotion-service
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DB_PROMOTION_URL}
+    username: ${DB_PROMOTION_USER}
+    password: ${DB_PROMOTION_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      connection-init-sql: SET search_path TO promotion, public
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: promotion
+  flyway:
+    locations: classpath:db/platform,classpath:db/migration
+    schemas: promotion
+    default-schema: promotion
+    create-schemas: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  tracing:
+    propagation:
+      type: W3C
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+khmercraft:
+  promotion:
+    store-service-uri: ${STORE_SERVICE_URI:http://localhost:8085}
+    payment-service-uri: ${PAYMENT_SERVICE_URI:http://localhost:8088}
+    media-service-uri: ${MEDIA_SERVICE_URI:http://localhost:8089}
+    # PAYWAY settles a slide through payment-service before isPaid is set (BR-47). LEGACY_NO_CHARGE
+    # reproduces the legacy pay shortcut and is for non-production deploys only (Q-09, TECH_DEBT).
+    slide-payment: ${SLIDE_PAYMENT_MODE:PAYWAY}
+    expiry-interval-ms: ${SLIDE_EXPIRY_INTERVAL_MS:300000}
+  platform:
+    messaging:
+      exchange: kc.events
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}

@@ -123,6 +123,22 @@ public class PaymentApplicationService {
             Instant expiresAt) {
     }
 
+    /**
+     * A PayWay QR for a homepage slide (P10-T9). No {@code qrImage}: PayWay returns it as base64,
+     * which no response may carry (A-15); the client renders {@code qrString}.
+     */
+    public record SlidePaymentResult(
+            UUID paymentId,
+            String tranId,
+            BigDecimal amount,
+            String currency,
+            String qrString,
+            String deeplink,
+            String appStore,
+            String playStore,
+            Instant expiresAt) {
+    }
+
     public record OrderPaymentStatusResult(
             String orderNumber,
             String paymentStatus,
@@ -141,6 +157,80 @@ public class PaymentApplicationService {
                 List.of(new ItemLine("Order " + orderNumber, 1, normalizedAmount)),
                 null,
                 null);
+    }
+
+    /**
+     * Starts a PayWay payment for a promotion slide (BR-47, Q-09). One intent per slide; each call
+     * opens a new PayWay attempt on it. A slide whose intent is already paid is {@code 400 ALREADY_PAID}.
+     */
+    public SlidePaymentResult createSlidePayment(UUID slideId, UUID sellerUserId, BigDecimal amount, String title) {
+        BigDecimal normalizedAmount = new Money(amount).amount();
+        boolean alreadyPaid = Boolean.TRUE.equals(readTransaction.execute(tx -> intents.findByPromotionSlideId(slideId)
+                .map(intent -> intent.getStatus() == PaymentIntentStatus.PAID)
+                .orElse(false)));
+        if (alreadyPaid) {
+            throw new PlatformException(ErrorCode.ALREADY_PAID, "This slide is already paid");
+        }
+        String tranId = tranIdGenerator.nextTranId();
+        String label = title == null || title.isBlank() ? "Homepage slide" : "Homepage slide: " + title.trim();
+        PurchaseResult purchase = paywayClient.purchase(new PurchaseRequest(
+                tranId, normalizedAmount, List.of(new ItemLine(label, 1, normalizedAmount)), "Psara", "Seller", null, null));
+
+        UUID paymentId = Objects.requireNonNull(transaction.execute(tx -> {
+            Instant now = clock.instant();
+            PaymentIntent intent = intents.findByPromotionSlideIdForUpdate(slideId).orElseGet(() -> {
+                PaymentIntent created = new PaymentIntent();
+                created.setId(ids.nextId());
+                created.setPromotionSlideId(slideId);
+                created.setBuyerId(sellerUserId);
+                created.setIdempotencyKey("slide:" + slideId);
+                created.setCurrency("USD");
+                created.setMethod("ABA_PAYWAY");
+                created.setStatus(PaymentIntentStatus.PENDING);
+                created.setCreatedAt(now);
+                return created;
+            });
+            if (intent.getStatus() == PaymentIntentStatus.PAID) {
+                throw new PlatformException(ErrorCode.ALREADY_PAID, "This slide is already paid");
+            }
+            intent.setAmount(normalizedAmount);
+            intent.setStatus(PaymentIntentStatus.PENDING);
+            intent.setExpiresAt(purchase.expiresAt());
+            intent.setUpdatedAt(now);
+            intents.save(intent);
+
+            PaymentAttempt attempt = new PaymentAttempt();
+            attempt.setId(ids.nextId());
+            attempt.setIntentId(intent.getId());
+            attempt.setTranId(tranId);
+            attempt.setProvider("ABA_PAYWAY");
+            attempt.setResponsePayload(purchase.rawResponseJson());
+            attempt.setStatus("PENDING");
+            attempt.setCreatedAt(now);
+            attempts.save(attempt);
+
+            PaywayTransaction paywayTx = new PaywayTransaction();
+            paywayTx.setId(ids.nextId());
+            paywayTx.setTranId(tranId);
+            paywayTx.setPromotionSlideId(slideId);
+            paywayTx.setAmount(normalizedAmount);
+            paywayTx.setCurrency("USD");
+            paywayTx.setStatus("PENDING");
+            paywayTx.setCreatedAt(now);
+            transactions.save(paywayTx);
+            return intent.getId();
+        }));
+
+        return new SlidePaymentResult(
+                paymentId,
+                tranId,
+                normalizedAmount,
+                "USD",
+                purchase.qrString(),
+                purchase.deeplink(),
+                purchase.appStore(),
+                purchase.playStore(),
+                purchase.expiresAt());
     }
 
     public CheckoutQrResult checkoutOrder(CurrentUser caller, UUID orderId) {
@@ -269,6 +359,8 @@ public class PaymentApplicationService {
                 }
             } else if (paywayTx.getSubscriptionPaymentId() != null) {
                 settleSubscriptionInTransaction(paywayTx.getSubscriptionPaymentId(), now);
+            } else if (paywayTx.getPromotionSlideId() != null) {
+                settleSlideInTransaction(paywayTx.getPromotionSlideId(), tranId, now);
             }
             return null;
         });
@@ -303,6 +395,13 @@ public class PaymentApplicationService {
                                 "payment:" + intent.getId() + ":failed"));
                     }
                 });
+            } else if (paywayTx.getPromotionSlideId() != null) {
+                intents.findByPromotionSlideIdForUpdate(paywayTx.getPromotionSlideId()).ifPresent(intent -> {
+                    if (intent.getStatus() == PaymentIntentStatus.PENDING) {
+                        intent.setStatus(PaymentIntentStatus.FAILED);
+                        intent.setUpdatedAt(now);
+                    }
+                });
             } else if (paywayTx.getSubscriptionPaymentId() != null) {
                 subscriptionPayments.findByIdForUpdate(paywayTx.getSubscriptionPaymentId()).ifPresent(sub -> {
                     if (sub.getStatus() == SubscriptionPaymentStatus.PENDING) {
@@ -312,6 +411,33 @@ public class PaymentApplicationService {
                 });
             }
         });
+    }
+
+    /**
+     * Marks a slide's intent paid and publishes {@code payment.succeeded.v1} with {@code slideId} and
+     * no {@code orderId}; promotion-service sets {@code isPaid} from it (BR-47).
+     */
+    private void settleSlideInTransaction(UUID slideId, String tranId, Instant now) {
+        PaymentIntent intent = intents.findByPromotionSlideIdForUpdate(slideId).orElse(null);
+        if (intent == null || intent.getStatus() == PaymentIntentStatus.PAID) {
+            return;
+        }
+        intent.setStatus(PaymentIntentStatus.PAID);
+        intent.setUpdatedAt(now);
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("paymentId", intent.getId());
+        event.put("slideId", slideId);
+        event.put("tranId", tranId);
+        event.put("provider", "ABA_PAYWAY");
+        event.put("amount", intent.getAmount());
+        event.put("currency", intent.getCurrency());
+        event.put("paidAt", now);
+        outbox.append(new OutboxMessage(
+                "payment",
+                intent.getId(),
+                "payment.succeeded.v1",
+                event,
+                "payment:" + intent.getId() + ":succeeded"));
     }
 
     void settleSubscriptionInTransaction(UUID subscriptionPaymentId, Instant now) {

@@ -1,5 +1,27 @@
 # Session Log
 
+## S071 — 2026-12-22 — P10 promotion-service — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P10.md`, spec §5.8, §19.2, §19.3 (BR-46…BR-49), §20.9, §21.8, legacy `Promotion.ts`, `Discount.ts`, `promotions.service.ts` / `promotions.validation.ts` / `promotions.routes.ts` and the web client's `promotions.data.ts` (read-only), `EVENT_AND_SAGA_DESIGN.md`, `DATA_MODEL.md`, `API_CONTRACT_STRATEGY.md`.
+
+**Scope:** the owner asked to "proceed to next phase" after P9 merged (`b44762d`, CI green). P10 depends on P7 and P9, whose gates are open, so it runs under the `ISS-023` exception (extended to P10).
+
+**Work done (`feat/p10-promotion-service`):**
+- `services/promotion-service` (`P10-T1`–`P10-T14`): `V2__promotion_schema.sql` (campaigns, slides, §21.8 discounts, `promotion_audit` Q-91); `SlidePricer` (BR-46, 100% branch rule), `SlideRules` (state machine, live rule, same-site `targetUrl`); seller apply/edit/submit/pay/delete; admin review/reorder/house slides/status; campaigns with the lazy Pchum Ben seed (Q-99); public `active` with the `BRAND_ADS` defaults (BR-49); seller discounts with read-time status; `SlideExpiryJob` + `slide.expired.v1`; `PaymentSucceededConsumer`; `LegacyPromotionMigration`; every route with an `/api/v1` alias (v1 money `{amount,currency}`).
+- payment-service: `POST /internal/payments/slides`, `V3__slide_payments.sql` (one intent per slide), slide settlement publishes `payment.succeeded.v1` with `slideId` and no `orderId`.
+- order-service: `PaymentEventConsumer` ignores slide payments (test `slidePaymentSucceededIsIgnored`).
+- platform-common: `MISSING_TITLE`, `SLIDE_NOT_SUBMITTED`, `INVALID_SLIDE_TRANSITION`, `SLIDE_NOT_PAYABLE`, `DISCOUNT_CODE_TAKEN`. Root `pom.xml`: module + `*SlidePricer` rule.
+- Contracts: `contracts/openapi/promotion-service.yaml` (new; arrays asserted); AsyncAPI `slide.submitted/approved/rejected/expired.v1`, `PaymentSucceededData` (order or slide), promotion-service operations.
+- Docs: `open-questions.md` (Q-87…Q-100; Q-08/Q-09/Q-24 outcomes), `TECH_DEBT.md` TD-017 (legacy no-charge pay mode), `ISSUES.md` (`ISS-023` → P10), `DATA_MODEL.md`, `EVENT_AND_SAGA_DESIGN.md`, `API_CONTRACT_STRATEGY.md`, `SERVICE_CATALOG.md`, `PHASE-P10.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:**
+- `.\mvnw.cmd -B -o -pl services/promotion-service verify` (after `install -DskipTests` of the upstream modules) — exit 0, BUILD SUCCESS, 1:18 min: 49 unit (`SlidePricerTest` 11, `SlideRulesTest` 35, `PromotionArchitectureTest` 3) + 13 IT (`PromotionFlowIT` 10, `LegacyPaymentModeIT`, `LegacyPromotionMigrationIT`, `OpenApiContractIT`), 0 failures; JaCoCo met, Checkstyle 0, SpotBugs 0. Two earlier runs failed (a Jackson annotation in `domain`; two test mistakes) and were fixed.
+- `.\mvnw.cmd -B -o -pl services/payment-service,services/order-service verify` — exit 0, BUILD SUCCESS, 3:08 min (order 8 unit + 153 IT, payment 6 + 6), JaCoCo met.
+- `npx @redocly/cli@2.87.0 lint contracts/openapi/promotion-service.yaml` — valid, 7 warnings (license, 4xx-response). `npx @asyncapi/cli@6.2.2 validate` — valid (1 info). `git diff --check` — exit 0.
+- Not run: full reactor `clean verify` (CI on the pushed commit is the full check).
+
+**State on exit:** committed on `feat/p10-promotion-service`, not merged; waiting for the owner to approve the squash-merge and push. Gate open: staging slide payment through the PayWay sandbox.
+
 ## S070 — 2026-12-22 — P9 payout-service — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P9.md`, spec §5.7, §19.3 (BR-19…BR-28), §20.12, §21.1, legacy `payouts.service.ts` / `payouts.validation.ts` / `payouts.routes.ts` (read-only), the other agent's P9 plan with the owner's 8 corrections.

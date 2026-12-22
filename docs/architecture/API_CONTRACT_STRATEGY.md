@@ -64,11 +64,11 @@ Rules:
 
 | Status | Meaning | Examples |
 |---:|---|---|
-| 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED`, `WRONG_PASSWORD` (change-password, §20.1; P1-T9), `INVALID_SORT_FIELD` (product list; P2) |
+| 400 | malformed request, not a field error | `INVALID_CODE`, `INVALID_RESET_TOKEN`, `CART_EMPTY`, `CANNOT_EDIT`, `SHIFT_ALREADY_OPEN`, `PAYMENT_REQUIRED`, `WRONG_PASSWORD` (change-password, §20.1; P1-T9), `INVALID_SORT_FIELD` (product list; P2), `MISSING_TITLE` (slide submit; P10), `ALREADY_PAID` (slide pay; P10) |
 | 401 | no/invalid token, or credentials failed | `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `TOKEN_STALE` |
 | 403 | authenticated, wrong role, or inactive/unverified account | `ACCOUNT_INACTIVE`, `EMAIL_NOT_VERIFIED`, `FORBIDDEN` (wrong role; platform-security, Q-28) |
 | 404 | missing **or** not owned | `ORDER_NOT_FOUND`, `STORE_NOT_FOUND`, `COLLECTION_NOT_FOUND` (store collections; P3), `PRODUCT_NOT_FOUND`, `IMAGE_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `ORDER_ITEM_NOT_FOUND`, `ADDRESS_NOT_FOUND`, `USER_NOT_FOUND`, `PAYOUT_NOT_FOUND`, `NOT_FOUND` (payout account review; P9, Q-78) |
-| 409 | domain conflict | `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `ILLEGAL_TRANSITION`, `ALREADY_IN_STATUS`, `ALREADY_REVIEWED`, `ORDER_NOT_DELIVERED`, `PRODUCT_IN_OPEN_ORDERS`, `SLUG_TAKEN`, `EMAIL_IN_USE`, `ALREADY_REPLIED`, `ORDER_NOT_PAYABLE`, `CASE_CLOSED`, `MEDIA_IN_USE`, `ADDRESS_LIMIT`, `NO_PAYOUT_ACCOUNT`, `PAYOUT_ACCOUNT_UNVERIFIED`, `PAYOUT_IN_PROGRESS`, `NOTHING_TO_PAY`, `PAYOUT_NOT_PENDING` (payouts; P9, Q-78) |
+| 409 | domain conflict | `INSUFFICIENT_STOCK`, `OUT_OF_STOCK`, `ILLEGAL_TRANSITION`, `ALREADY_IN_STATUS`, `ALREADY_REVIEWED`, `ORDER_NOT_DELIVERED`, `PRODUCT_IN_OPEN_ORDERS`, `SLUG_TAKEN`, `EMAIL_IN_USE`, `ALREADY_REPLIED`, `ORDER_NOT_PAYABLE`, `CASE_CLOSED`, `MEDIA_IN_USE`, `ADDRESS_LIMIT`, `NO_PAYOUT_ACCOUNT`, `PAYOUT_ACCOUNT_UNVERIFIED`, `PAYOUT_IN_PROGRESS`, `NOTHING_TO_PAY`, `PAYOUT_NOT_PENDING` (payouts; P9, Q-78), `SLIDE_NOT_SUBMITTED`, `INVALID_SLIDE_TRANSITION`, `SLIDE_NOT_PAYABLE` (slides; P10, Q-88), `DISCOUNT_CODE_TAKEN` (discounts; P10, Q-96) |
 | 413/415 | upload rejected | `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` |
 | 422 | validation | `VALIDATION_ERROR` |
 | 423 | locked | `ACCOUNT_LOCKED` |
@@ -132,6 +132,10 @@ These look like bugs. They are the contract. Changing them silently breaks the c
 | Order id lookup | `:id` accepts the UUID **or** the `KC-…` order number, in both `GET` and `PATCH` | §20.4 |
 | Seller order rows | include `myItems[]`, `myTotal`, `availableActions[]`; buyer rows omit them | §20.4 |
 | `isPaid` on a slide | means *no payment required*, not *has been paid* | BR-47 |
+| Promotion lists | `GET /promotions/active`, `GET /promotions/campaigns`, `GET /slides/my`, `GET /admin/slides`, `PUT /admin/slides/reorder` and the seller discount list are bare **arrays**, not envelopes | §20.9, legacy client (Q-87) |
+| Slide delete | `{success:true, deleted:true}` | Q-87 |
+| Slide pay (P10) | the slide plus `payment {paymentId, tranId, amount, qrString, deeplink, expiresAt…}` while unpaid; never `qrImage` | Q-88, A-15 |
+| Curated `BRAND_ADS` slides | carry `isDefault: true` and a string `id` (`default-lv`…), not a UUID | BR-49, Q-95 |
 | `POST /subscriptions/upgrade` | can only downgrade to `STARTER`; paid plans answer `400 PAYMENT_REQUIRED` | BR-29 |
 | Payment callback | always `200`, even for an unknown `tran_id` | §20.5 |
 | Store creation with a plan | persisted plan stays `STARTER`; requested plan echoed as `pendingPlan` | §20.7 |
@@ -195,7 +199,7 @@ Legacy paths are removed only when: (a) the frontend has migrated, (b) telemetry
 | `/auth/*` (outside `/api`) | `/api/v1/auth/*` | Not started — required for client compatibility through v1 |
 | `/api/**` legacy shapes | `/api/v1/**` | Not started |
 | `ABA_DEMO`, `STRIPE_SANDBOX` payment methods | — | Enum values retained for history only; never offered at checkout |
-| `POST /promotions/slides/:id/pay` (marks paid without charging) | payment-service settlement | Kept for compatibility; must not be the production path (BR-47) |
+| `POST /promotions/slides/:id/pay` (marks paid without charging) | payment-service settlement | P10: the path stays, but by default it opens a PayWay payment and `isPaid` is set only from `payment.succeeded.v1` (Q-88). The no-charge behaviour remains only as `SLIDE_PAYMENT_MODE=LEGACY_NO_CHARGE`, non-production (BR-47, Q-09, TD-017) |
 
 ---
 
