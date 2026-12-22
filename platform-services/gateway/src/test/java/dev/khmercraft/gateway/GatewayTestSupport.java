@@ -34,7 +34,11 @@ abstract class GatewayTestSupport {
     /** Upstreams count a call to a path ending like this and drop the connection instead of answering. */
     static final String DROPPED_PATH = "/test/dropped";
 
+    /** Upstreams read the whole body of a call to a path ending like this and answer with its length. */
+    static final String BODY_PATH = "/test/body";
+
     static final AtomicInteger DROPPED_CALLS = new AtomicInteger();
+    static final AtomicInteger BODY_CALLS = new AtomicInteger();
     static final DisposableServer LEGACY = upstream("legacy");
     /** One echo upstream per domain service, keyed and answering by its short name ("order" for order-service). */
     static final Map<String, DisposableServer> SERVICES = services();
@@ -100,6 +104,12 @@ abstract class GatewayTestSupport {
                         DROPPED_CALLS.incrementAndGet();
                         response.withConnection(connection -> connection.channel().close());
                         return Mono.never();
+                    }
+                    if (request.uri().endsWith(BODY_PATH)) {
+                        BODY_CALLS.incrementAndGet();
+                        return response.sendString(request.receive().aggregate().asByteArray()
+                                .map(body -> name + " " + request.uri() + " " + body.length)
+                                .defaultIfEmpty(name + " " + request.uri() + " 0"));
                     }
                     return response.sendString(Mono.just(
                             name + " " + request.uri() + " " + request.requestHeaders().getAll("X-Forwarded-For")));
