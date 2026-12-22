@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.util.unit.DataSize;
 
 @ConfigurationProperties(prefix = "khmercraft.gateway")
 public class GatewayProperties {
@@ -14,6 +15,10 @@ public class GatewayProperties {
     private Duration globalRateWindow = Duration.ofMinutes(15);
     private int fallbackRateLimit = 20;
     private Duration fallbackRateWindow = Duration.ofMinutes(1);
+    /** Largest non-multipart request body (P13-T4, spec §10.9). */
+    private DataSize maxBodySize = DataSize.ofMegabytes(6);
+    /** Largest multipart request body (P13-T4, spec §10.9). */
+    private DataSize maxMultipartBodySize = DataSize.ofMegabytes(25);
 
     public List<String> getAllowedOrigins() {
         return allowedOrigins;
@@ -61,5 +66,21 @@ public class GatewayProperties {
 
     public void setFallbackRateWindow(Duration fallbackRateWindow) {
         this.fallbackRateWindow = fallbackRateWindow;
+    }
+
+    public DataSize getMaxBodySize() {
+        return maxBodySize;
+    }
+
+    public void setMaxBodySize(DataSize maxBodySize) {
+        this.maxBodySize = maxBodySize;
+    }
+
+    public DataSize getMaxMultipartBodySize() {
+        return maxMultipartBodySize;
+    }
+
+    public void setMaxMultipartBodySize(DataSize maxMultipartBodySize) {
+        this.maxMultipartBodySize = maxMultipartBodySize;
     }
 }

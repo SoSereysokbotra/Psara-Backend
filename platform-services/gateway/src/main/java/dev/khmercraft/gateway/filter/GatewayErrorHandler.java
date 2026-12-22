@@ -2,6 +2,7 @@ package dev.khmercraft.gateway.filter;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.khmercraft.common.api.error.PlatformException;
 import dev.khmercraft.common.api.error.PlatformExceptionHandler;
 import dev.khmercraft.common.api.error.RenderedError;
 import dev.khmercraft.common.domain.ErrorCode;
@@ -20,7 +21,8 @@ import reactor.core.publisher.Mono;
 
 /**
  * Renders gateway failures in the platform envelope (ADR-0019, BUG-019). An upstream that refuses or
- * drops the call is {@code 503 UPSTREAM_UNAVAILABLE} (Q-61); the response never names the upstream.
+ * drops the call is {@code 503 UPSTREAM_UNAVAILABLE} (Q-61); the response never names the upstream. A request the
+ * gateway itself refuses (a {@link PlatformException}, e.g. a body over the size limit) keeps its own code.
  */
 @Component
 @Order(-2) // before Spring Boot's default handler (-1)
@@ -45,7 +47,9 @@ public class GatewayErrorHandler implements WebExceptionHandler {
             return Mono.error(failure);
         }
         String path = exchange.getRequest().getPath().value();
-        if (failure instanceof IOException) {
+        if (failure instanceof PlatformException refused) {
+            log.info("Gateway refused request path={} code={}", path, refused.errorCode().code());
+        } else if (failure instanceof IOException) {
             log.warn("Upstream call failed path={} cause={}", path, failure.getClass().getSimpleName());
         } else {
             log.error("Unexpected gateway failure path={}", path, failure);

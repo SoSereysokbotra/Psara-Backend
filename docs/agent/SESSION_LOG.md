@@ -1,5 +1,20 @@
 # Session Log
 
+## S084 — 2026-12-23 — P13-T4 gateway request size limits — Claude
+
+**Documents read:** `PHASE-P13.md` (T4), spec §10.9 and §12.8 (body limits), §19.5 (`FILE_TOO_LARGE`), gateway `GlobalRateLimitFilter`, `GatewayErrorHandler`, `GatewayProperties`, `ErrorResponseRenderer`.
+
+**Scope:** next local P13 task after the route table merged (`b56eec0`, main CI green). Branch `feat/p13-gateway-size-limits` from `main` `b56eec0`.
+
+**Work done:**
+- Gateway: `filter/RequestSizeFilter` (order -65) refuses a body over `max-body-size` (6 MB) or, for `multipart/*`, `max-multipart-body-size` (25 MB): by `Content-Length` before forwarding, else by counting the stream. `GatewayErrorHandler` renders a `PlatformException` with its own code and logs it at `INFO`. Settings `GATEWAY_MAX_BODY_SIZE`, `GATEWAY_MAX_MULTIPART_BODY_SIZE` (Q-128).
+- Tests: `RequestSizeIT` (5: within the limit, declared over it never reaches the upstream, problem+json on `/api/v1`, the multipart limit, a streamed body without a length). `GatewayTestSupport` upstreams can read a body and answer with its length.
+- Docs: `open-questions.md` (Q-128), `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:** `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 11 unit + 444 IT, coverage met, Checkstyle 0, SpotBugs 0. No contract change.
+
+**State on exit:** committed on `feat/p13-gateway-size-limits`, not pushed or merged.
+
 ## S083 — 2026-12-22 — P13-T1/T2 gateway route table — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P13.md`, spec §20.15, `API_CONTRACT_STRATEGY.md` §4, `INFRASTRUCTURE_AND_DEPLOYMENT.md` (gateway settings), `PROGRESS.md`, `ISSUES.md` (ISS-016, ISS-019, ISS-023), `TECH_DEBT.md` (TD-013, TD-014), `open-questions.md` (Q-60), gateway `GatewayConfiguration` and its ITs, `contracts/openapi/*.yaml`.
