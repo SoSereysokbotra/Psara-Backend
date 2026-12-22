@@ -190,6 +190,7 @@ operations:
     messages:
       - $ref: '#/channels/events/messages/user.registered.v1'
       - $ref: '#/channels/events/messages/review.aggregate.updated.v1'
+      - $ref: '#/channels/events/messages/subscription.paid.v1'
   reviewServiceSends:
     action: send
     x-service: review-service

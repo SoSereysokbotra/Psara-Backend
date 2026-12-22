@@ -1,9 +1,14 @@
 package dev.khmercraft.auth.repo;
 
 import dev.khmercraft.auth.domain.User;
+import dev.khmercraft.auth.domain.UserRole;
+import dev.khmercraft.auth.domain.UserStatus;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -33,4 +38,15 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> findForUpdateById(@Param("id") UUID id);
+
+    long countByRole(UserRole role);
+
+    long countByRoleAndStatus(UserRole role, UserStatus status);
+
+    long countByRoleAndCreatedAtGreaterThanEqual(UserRole role, Instant since);
+
+    /** Accounts whose name or email contains {@code pattern} (already lower-case, with {@code %} around it). */
+    @Query("select u.id from User u where lower(u.name) like :pattern escape '\\' or lower(u.email) like :pattern escape '\\'"
+            + " order by u.createdAt desc")
+    List<UUID> findIdsMatching(@Param("pattern") String pattern, Pageable page);
 }

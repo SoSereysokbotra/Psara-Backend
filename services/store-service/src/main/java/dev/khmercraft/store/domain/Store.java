@@ -129,6 +129,23 @@ public class Store {
         verifiedAt = at;
     }
 
+    /**
+     * A paid subscription period from payment-service ({@code subscription.paid.v1}, BUG-044). A period that ends no
+     * later than the one already recorded is an old or repeated event and changes nothing.
+     *
+     * @return whether the store changed
+     */
+    public boolean applyPaidPlan(SubscriptionPlan plan, Instant periodEnd, Instant now) {
+        if (plan == SubscriptionPlan.STARTER || periodEnd == null
+                || (planExpiresAt != null && !periodEnd.isAfter(planExpiresAt))) {
+            return false;
+        }
+        this.subscriptionPlan = plan;
+        this.planExpiresAt = periodEnd;
+        this.updatedAt = now;
+        return true;
+    }
+
     public void updateRating(BigDecimal rating, int reviewCount, Instant now) {
         this.rating = rating;
         this.reviewCount = reviewCount;

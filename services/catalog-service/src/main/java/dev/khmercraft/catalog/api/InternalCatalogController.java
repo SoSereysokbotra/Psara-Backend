@@ -75,6 +75,22 @@ public class InternalCatalogController {
         return new ProductSummaries(catalog.products(request.ids()).stream().map(ProductSummary::from).toList());
     }
 
+    public record StoreIds(List<UUID> storeIds) {
+    }
+
+    public record StoreProductCounts(List<Count> counts) {
+
+        public record Count(UUID storeId, long count) {
+        }
+    }
+
+    /** Products that are not archived, per store (admin sellers list, P12-T12). */
+    @PostMapping("/internal/admin/product-counts")
+    public StoreProductCounts productCounts(@RequestBody StoreIds request) {
+        return new StoreProductCounts(catalog.productCounts(request.storeIds()).entrySet().stream()
+                .map(entry -> new StoreProductCounts.Count(entry.getKey(), entry.getValue())).toList());
+    }
+
     /** Sellers with a published product, best selling first. */
     @GetMapping("/internal/sellers")
     public SellerSummaries sellers() {

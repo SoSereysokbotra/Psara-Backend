@@ -1,0 +1,51 @@
+server:
+  port: ${PORT:8096}
+  shutdown: graceful
+
+spring:
+  application:
+    name: admin-service
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+    version: openapi_3_1
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  tracing:
+    propagation:
+      type: W3C
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+khmercraft:
+  admin:
+    # The services the overview and sellers list read (P12-T12); each call has a 2 s timeout.
+    auth-service-uri: ${AUTH_SERVICE_URI:http://localhost:8082}
+    catalog-service-uri: ${CATALOG_SERVICE_URI:http://localhost:8084}
+    store-service-uri: ${STORE_SERVICE_URI:http://localhost:8085}
+    payment-service-uri: ${PAYMENT_SERVICE_URI:http://localhost:8088}
+    promotion-service-uri: ${PROMOTION_SERVICE_URI:http://localhost:8091}
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE}
+      jwk-set-uri: ${JWT_JWK_SET_URI}
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET}

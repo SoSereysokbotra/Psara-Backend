@@ -4,6 +4,7 @@ import dev.khmercraft.common.domain.IdGenerator;
 import dev.khmercraft.messaging.EventTopology;
 import dev.khmercraft.store.event.ReviewAggregateUpdatedConsumer;
 import dev.khmercraft.store.event.SellerRegisteredConsumer;
+import dev.khmercraft.store.event.SubscriptionPaidConsumer;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -44,6 +45,12 @@ public class StoreConfiguration {
     Declarables storeReviewAggregateQueue() {
         return EventTopology.consumerQueue(
                 ReviewAggregateUpdatedConsumer.CONSUMER_GROUP, ReviewAggregateUpdatedConsumer.EVENT_TYPE);
+    }
+
+    @Bean
+    Declarables storeSubscriptionPaidQueue() {
+        return EventTopology.consumerQueue(
+                SubscriptionPaidConsumer.CONSUMER_GROUP, SubscriptionPaidConsumer.EVENT_TYPE);
     }
 
     /** HTTP/1.1, because the JDK client otherwise asks every plain-text server for an HTTP/2 upgrade. */

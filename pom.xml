@@ -72,6 +72,7 @@
     <module>services/support-service</module>
     <module>services/analytics-service</module>
     <module>services/share-service</module>
+    <module>services/admin-service</module>
   </modules>
 
   <dependencyManagement>

@@ -56,6 +56,18 @@ public interface ProductRepository
             """)
     List<SellerTotals> sellerTotals();
 
+    /** Products that are not archived, per store (admin sellers list, P12-T12). */
+    interface StoreProductCount {
+        UUID getStoreId();
+
+        long getCount();
+    }
+
+    @Query("select p.storeId as storeId, count(p) as count from Product p"
+            + " where p.storeId in :storeIds and p.status <> dev.khmercraft.catalog.domain.ProductStatus.ARCHIVED"
+            + " group by p.storeId")
+    List<StoreProductCount> countPerStore(List<UUID> storeIds);
+
     @Query("""
             select p.category as category, p.subcategory as subcategory, count(p) as total
             from Product p

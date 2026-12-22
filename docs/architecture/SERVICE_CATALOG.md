@@ -317,9 +317,11 @@ Every service also owns `outbox_events`, `idempotency_keys` (where it accepts ke
 
 **Owns:** `admin_audit_log`, `admin_read_models`, `platform_content`.
 
-**Endpoints:** spec §20.13 (overview, sellers, settings, reports) delegating to owning services for mutations.
+**Endpoints:** spec §20.13 (overview, sellers, settings, reports) delegating to owning services for mutations. Built (P12-T12, Q-123): `GET /api/admin/overview` and `GET /api/admin/sellers`, each with its `/api/v1` alias, in the legacy shapes; settings and the audit log follow with P12-T13.
 
-**Publishes:** `admin.action.performed.v1` (optional). **Consumes:** all domain events (read models only).
+**Calls (built):** auth `GET /internal/admin/user-stats`, `GET /internal/users/ids`, `POST /internal/users/batch`; store `GET /internal/admin/store-stats`, `POST /internal/admin/stores/search`; payment `GET /internal/admin/subscription-stats`, `POST /internal/admin/subscription-stats/by-store`; promotion `GET /internal/admin/slide-stats`; catalog `POST /internal/admin/product-counts`. Service token, 2-second timeouts, port 8096; no database yet.
+
+**Publishes:** `admin.action.performed.v1` (optional). **Consumes:** all domain events (read models only); none consumed yet: the reads are composed live.
 
 **Invariants:** admin actions are **commands to the owning service** — no direct writes to another schema; every action writes an audit row in the same transaction as the command; dashboards degrade gracefully with `degraded: []`.
 

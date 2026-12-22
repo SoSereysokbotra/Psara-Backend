@@ -1,0 +1,599 @@
+openapi: 3.1.0
+info:
+  title: Psara Admin Service
+  description: "Back-office reads composed from the owning services (§20.13, P12-T12):\
+    \ the overview and the sellers list. Admin only."
+  version: 1.0.0
+servers:
+- url: https://api.khmercraft.com
+  description: Psara API gateway
+security:
+- bearerAuth: []
+paths:
+  /api/v1/admin/sellers:
+    get:
+      tags:
+      - Admin
+      summary: Sellers with metrics (v1)
+      description: As the legacy path; money as MoneyResponse.
+      operationId: sellersV1
+      parameters:
+      - name: billing
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeIds
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SellerPageMoneyResponse"
+  /api/v1/admin/overview:
+    get:
+      tags:
+      - Admin
+      summary: Marketplace overview (v1)
+      description: As the legacy path; money as MoneyResponse.
+      operationId: overviewV1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OverviewMoneyResponse"
+  /api/admin/sellers:
+    get:
+      tags:
+      - Admin
+      summary: Sellers with metrics
+      description: "One row per store, newest first: owner, billing, payment history\
+        \ and product count. billing = all|paying|expiring|lapsed|free (anything else\
+        \ is all); q matches store name, slug, or the owner's name or email; storeIds\
+        \ limits the page to those stores; page from 1, limit 1 to 100 (default 20)."
+      operationId: sellers
+      parameters:
+      - name: billing
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: storeIds
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SellerPageBigDecimal"
+  /api/admin/overview:
+    get:
+      tags:
+      - Admin
+      summary: Marketplace overview
+      description: "Accounts, stores, billing, subscription revenue, requests waiting\
+        \ for review and a six-month series. Kept 60 s; a service that does not answer\
+        \ leaves its fields null and is named in degraded."
+      operationId: overview
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OverviewBigDecimal"
+components:
+  schemas:
+    MoneyResponse:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+    Owner:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+        role:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int64
+    SellerBillingMoneyResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        plan:
+          type: string
+        effectivePlan:
+          type: string
+        planLabel:
+          type: string
+        monthlyPrice:
+          $ref: "#/components/schemas/MoneyResponse"
+        expiresAt:
+          type: string
+          format: date-time
+        totalPaid:
+          $ref: "#/components/schemas/MoneyResponse"
+        paidCount:
+          type: integer
+          format: int64
+        lastPaidAt:
+          type: string
+          format: date-time
+        lastAttemptStatus:
+          type: string
+        lastAttemptAt:
+          type: string
+          format: date-time
+    SellerPageMoneyResponse:
+      type: object
+      properties:
+        sellers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SellerRowMoneyResponse"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+        degraded:
+          type: array
+          items:
+            type: string
+    SellerRowMoneyResponse:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        location:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        onboardingStatus:
+          type: string
+        verificationStatus:
+          type: string
+        productCount:
+          type: integer
+          format: int64
+        owner:
+          $ref: "#/components/schemas/Owner"
+        billing:
+          $ref: "#/components/schemas/SellerBillingMoneyResponse"
+    Buyers:
+      type: object
+      properties:
+        accounts:
+          type: integer
+          format: int64
+        newThisMonth:
+          type: integer
+          format: int64
+    ExpiringStore:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        slug:
+          type: string
+        plan:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    OverviewMoneyResponse:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        sellers:
+          $ref: "#/components/schemas/Sellers"
+        buyers:
+          $ref: "#/components/schemas/Buyers"
+        subscriptions:
+          $ref: "#/components/schemas/SubscriptionsMoneyResponse"
+        revenue:
+          $ref: "#/components/schemas/RevenueMoneyResponse"
+        requests:
+          $ref: "#/components/schemas/Requests"
+        slides:
+          $ref: "#/components/schemas/Slides"
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeriesPointMoneyResponse"
+        degraded:
+          type: array
+          items:
+            type: string
+    Requests:
+      type: object
+      properties:
+        verification:
+          type: integer
+          format: int64
+        slides:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+    RevenueMoneyResponse:
+      type: object
+      properties:
+        allTime:
+          $ref: "#/components/schemas/MoneyResponse"
+        thisMonth:
+          $ref: "#/components/schemas/MoneyResponse"
+        pendingPayments:
+          type: integer
+          format: int64
+        failedThisMonth:
+          type: integer
+          format: int64
+    Sellers:
+      type: object
+      properties:
+        accounts:
+          type: integer
+          format: int64
+        newThisMonth:
+          type: integer
+          format: int64
+        suspended:
+          type: integer
+          format: int64
+        stores:
+          type: integer
+          format: int64
+        newStoresThisMonth:
+          type: integer
+          format: int64
+        onboarded:
+          type: integer
+          format: int64
+        verified:
+          type: integer
+          format: int64
+    SeriesPointMoneyResponse:
+      type: object
+      properties:
+        month:
+          type: string
+        label:
+          type: string
+        newStores:
+          type: integer
+          format: int64
+        planPayments:
+          type: integer
+          format: int64
+        revenue:
+          $ref: "#/components/schemas/MoneyResponse"
+    Slides:
+      type: object
+      properties:
+        live:
+          type: integer
+          format: int64
+        pending:
+          type: integer
+          format: int64
+    SubscriptionsMoneyResponse:
+      type: object
+      properties:
+        paying:
+          type: integer
+          format: int64
+        expiring:
+          type: integer
+          format: int64
+        lapsed:
+          type: integer
+          format: int64
+        free:
+          type: integer
+          format: int64
+        byPlan:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        mrr:
+          $ref: "#/components/schemas/MoneyResponse"
+        prices:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/MoneyResponse"
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        expiringSoon:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpiringStore"
+    SellerBillingBigDecimal:
+      type: object
+      properties:
+        status:
+          type: string
+        plan:
+          type: string
+        effectivePlan:
+          type: string
+        planLabel:
+          type: string
+        monthlyPrice:
+          type: number
+        expiresAt:
+          type: string
+          format: date-time
+        totalPaid:
+          type: number
+        paidCount:
+          type: integer
+          format: int64
+        lastPaidAt:
+          type: string
+          format: date-time
+        lastAttemptStatus:
+          type: string
+        lastAttemptAt:
+          type: string
+          format: date-time
+    SellerPageBigDecimal:
+      type: object
+      properties:
+        sellers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SellerRowBigDecimal"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+        degraded:
+          type: array
+          items:
+            type: string
+    SellerRowBigDecimal:
+      type: object
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        storeName:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        location:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        onboardingStatus:
+          type: string
+        verificationStatus:
+          type: string
+        productCount:
+          type: integer
+          format: int64
+        owner:
+          $ref: "#/components/schemas/Owner"
+        billing:
+          $ref: "#/components/schemas/SellerBillingBigDecimal"
+    OverviewBigDecimal:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        sellers:
+          $ref: "#/components/schemas/Sellers"
+        buyers:
+          $ref: "#/components/schemas/Buyers"
+        subscriptions:
+          $ref: "#/components/schemas/SubscriptionsBigDecimal"
+        revenue:
+          $ref: "#/components/schemas/RevenueBigDecimal"
+        requests:
+          $ref: "#/components/schemas/Requests"
+        slides:
+          $ref: "#/components/schemas/Slides"
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeriesPointBigDecimal"
+        degraded:
+          type: array
+          items:
+            type: string
+    RevenueBigDecimal:
+      type: object
+      properties:
+        allTime:
+          type: number
+        thisMonth:
+          type: number
+        pendingPayments:
+          type: integer
+          format: int64
+        failedThisMonth:
+          type: integer
+          format: int64
+    SeriesPointBigDecimal:
+      type: object
+      properties:
+        month:
+          type: string
+        label:
+          type: string
+        newStores:
+          type: integer
+          format: int64
+        planPayments:
+          type: integer
+          format: int64
+        revenue:
+          type: number
+    SubscriptionsBigDecimal:
+      type: object
+      properties:
+        paying:
+          type: integer
+          format: int64
+        expiring:
+          type: integer
+          format: int64
+        lapsed:
+          type: integer
+          format: int64
+        free:
+          type: integer
+          format: int64
+        byPlan:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        mrr:
+          type: number
+        prices:
+          type: object
+          additionalProperties:
+            type: number
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+        expiringSoon:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExpiringStore"
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+          required:
+          - code
+          - message
+      required:
+      - error
+    ProblemResponse:
+      type: object
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      - code
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

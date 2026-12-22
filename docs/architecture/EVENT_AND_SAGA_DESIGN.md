@@ -112,7 +112,7 @@ Full payload keys: spec §19.8. Summary by producer:
 |---|---|
 | notification | `email.requested`; as built in P12 (Q-113): `order.placed`, `order.status.changed`, `order.delivered`, `order.cancelled`, `payment.succeeded`, `payment.failed`, `payment.refunded`, `review.replied`, `store.created`, `store.updated`, `store.approved`, `store.rejected`, `payout.created`, `payout.paid`, `subscription.paid`, `slide.approved`, `slide.rejected`, `support.case.opened`, `support.message.added`, `support.case.resolved`. The `user.*` events are not consumed: verification and reset mail come through `email.requested` |
 | catalog | `review.aggregate.updated` (built in P2 behind `CATALOG_REVIEW_AGGREGATES_ENABLED`, off until P8 publishes it), `store.updated`, `media.ready`, `pos.refund.completed` (P11; consumer group `catalog.pos-refund-completed`) |
-| store | `user.registered` (seller intent → create draft store), `subscription.paid`, `review.aggregate.updated` |
+| store | `user.registered` (seller intent → create draft store), `subscription.paid` (built in S076, BUG-044: the paid plan and `periodEnd` become the store's plan and expiry unless an equal or later period is already recorded; consumer group `store.subscription-paid`), `review.aggregate.updated` |
 | cart | `product.updated` |
 | order | `payment.succeeded`, `payment.failed`, `payment.refunded` |
 | payment | `order.placed`, `order.cancelled` (a slide payment is opened synchronously by promotion-service, not from `slide.approved`; see "Slide payment" below) |

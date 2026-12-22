@@ -33,6 +33,8 @@ class InternalUserIT extends AbstractIntegrationTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final ServiceTokens NOTIFICATION_SIDE =
             new ServiceTokens("notification-service", SERVICE_TOKEN_SECRET, Clock.systemUTC());
+    private static final ServiceTokens ADMIN_SIDE =
+            new ServiceTokens("admin-service", SERVICE_TOKEN_SECRET, Clock.systemUTC());
 
     @Autowired
     private TestRestTemplate http;
@@ -70,6 +72,59 @@ class InternalUserIT extends AbstractIntegrationTest {
         ServiceTokens forged = new ServiceTokens("notification-service", "not-the-shared-secret-at-all-000000", Clock.systemUTC());
         assertThat(lookup(id, forged.mint("auth-service")).getStatusCode())
                 .isIn(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void adminServiceReadsABatchSearchesOwnersAndCountsAccounts() {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        UUID first = register("batch-" + tag + "-a@example.dev");
+        UUID second = register("batch-" + tag + "-b@example.dev");
+        String token = ADMIN_SIDE.mint("auth-service");
+
+        ResponseEntity<JsonNode> batch = call(HttpMethod.POST, "/internal/users/batch",
+                Map.of("ids", List.of(first, second, UUID.randomUUID())), token);
+        assertThat(batch.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(batch.getBody().path("users")).hasSize(2);
+        assertThat(batch.getBody().path("users").get(0).path("createdAt").asText()).isNotBlank();
+        assertThat(batch.getBody().toString()).doesNotContain("password").doesNotContain("tokenVersion");
+
+        List<UUID> tooMany = new ArrayList<>();
+        for (int i = 0; i < 101; i++) {
+            tooMany.add(UUID.randomUUID());
+        }
+        assertThat(call(HttpMethod.POST, "/internal/users/batch", Map.of("ids", tooMany), token).getStatusCode())
+                .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+
+        JsonNode ids = call(HttpMethod.GET, "/internal/users/ids?q=BATCH-" + tag, null, token).getBody();
+        assertThat(ids.path("ids").toString()).contains(first.toString()).contains(second.toString());
+        assertThat(call(HttpMethod.GET, "/internal/users/ids?q=%25", null, token).getBody().path("ids"))
+                .as("a wildcard is a literal, not match-everything").isEmpty();
+        assertThat(call(HttpMethod.GET, "/internal/users/ids?q=", null, token).getBody().path("ids")).isEmpty();
+
+        jdbcTemplate.update("UPDATE users SET role = 'SELLER', status = 'SUSPENDED' WHERE id = ?", second);
+        JsonNode stats = call(HttpMethod.GET, "/internal/admin/user-stats?since=2000-01-01T00:00:00Z", null, token)
+                .getBody();
+        long sellers = jdbcTemplate.queryForObject("SELECT count(*) FROM users WHERE role = 'SELLER'", Long.class);
+        long buyers = jdbcTemplate.queryForObject("SELECT count(*) FROM users WHERE role = 'BUYER'", Long.class);
+        long suspended = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM users WHERE role = 'SELLER' AND status = 'SUSPENDED'", Long.class);
+        assertThat(stats.path("sellerAccounts").asLong()).isEqualTo(sellers);
+        assertThat(stats.path("sellersSince").asLong()).isEqualTo(sellers);
+        assertThat(stats.path("suspendedSellers").asLong()).isEqualTo(suspended).isPositive();
+        assertThat(stats.path("buyerAccounts").asLong()).isEqualTo(buyers);
+        assertThat(call(HttpMethod.GET, "/internal/admin/user-stats?since=2999-01-01T00:00:00Z", null, token)
+                .getBody().path("buyersSince").asLong()).isZero();
+        assertThat(call(HttpMethod.GET, "/internal/admin/user-stats?since=2000-01-01T00:00:00Z", null, null)
+                .getStatusCode()).isIn(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND);
+    }
+
+    private ResponseEntity<JsonNode> call(HttpMethod method, String path, Object body, String serviceToken) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        if (serviceToken != null) {
+            headers.set(ServiceTokens.HEADER, serviceToken);
+        }
+        return http.exchange(path, method, new HttpEntity<>(body, headers), JsonNode.class);
     }
 
     private ResponseEntity<JsonNode> lookup(UUID id, String serviceToken) {

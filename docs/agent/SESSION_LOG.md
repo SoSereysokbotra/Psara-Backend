@@ -1,5 +1,27 @@
 # Session Log
 
+## S077 — 2026-12-22 — P12 admin-service (overview and sellers) — Claude
+
+**Documents read:** `AGENTS.md`, `PHASE-P12.md`, `SERVICE_CATALOG.md` §3.16, `API_CONTRACT_STRATEGY.md`, `open-questions.md` (Q-54, Q-77, Q-91, Q-120), spec §20.13, §20.17, §21.5, §5.13, legacy `admin.routes.ts`, `admin.service.ts`, `admin.controller.ts`, `subscriptions.service.ts` (read-only), the internal controllers of auth, store, payment, catalog.
+
+**Scope:** the owner said "go" for admin-service after share-service merged (`395fbef`, contract fix `93fb54b`, CI green). Fifth P12 service, under `ISS-023`; this branch is P12-T12 without settings. Settings and the audit log (P12-T13) follow on their own branch.
+
+**Work done (`feat/p12-admin-service`):**
+- admin-service (new module, port 8096, no database): `GET /api/admin/overview` and `GET /api/admin/sellers`, each with `/api/v1`, in the legacy shapes (Q-123). The overview asks auth, store, payment and promotion at the same time, keeps a complete answer 60 s and names a missing service in `degraded`; the sellers list pages through store-service and adds owner, payments and product count.
+- New internal read routes: auth `GET /internal/admin/user-stats`, `GET /internal/users/ids`, §20.17 `POST /internal/users/batch`; store `GET /internal/admin/store-stats`, `POST /internal/admin/stores/search` (legacy billing buckets); payment `GET /internal/admin/subscription-stats`, `POST /internal/admin/subscription-stats/by-store`; promotion `GET /internal/admin/slide-stats`; catalog `POST /internal/admin/product-counts`.
+- BUG-044 fixed: store-service now consumes `subscription.paid.v1`, so a paid plan and its expiry reach the store (AsyncAPI `storeServiceReceives` updated).
+- Contracts: `contracts/openapi/admin-service.yaml` (new); AsyncAPI.
+- Docs: `open-questions.md` (Q-123), `BUGS.md` (BUG-044), `SERVICE_CATALOG.md` §3.16, `API_CONTRACT_STRATEGY.md`, `EVENT_AND_SAGA_DESIGN.md`, `DATA_MODEL.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P12.md` (T12 partial, T15), `PROGRESS.md`, `HANDOFF.md`; root `pom.xml` (module).
+
+**Verification:**
+- `.\mvnw.cmd -B -o -pl services/auth-service,...,services/admin-service verify`: auth BUILD SUCCESS (coverage met, Checkstyle 0); catalog, store, payment, promotion and admin BUILD SUCCESS (admin: 7 unit + 9 IT; promotion 49 unit + 14 IT; coverage met, Checkstyle 0 where shown).
+- The first run failed in `CatalogArchitectureTest`: the catalog controller used a repository projection; the service now returns plain counts.
+- `scripts/ci/verify-contracts.sh main HEAD`: every OpenAPI contract valid, every diff 0 major; AsyncAPI 0 errors.
+- First `AdminFlowIT` run: 3 of 8 failed. Two were test mistakes (the test client reads money as a double; `%20` re-encoded). One was a real gap: admin-service had no exception handler, so a store-service failure answered 500. Added `AdminExceptionHandler` (503 `UPSTREAM_UNAVAILABLE`).
+- Not run: full reactor (CI is the full check).
+
+**State on exit:** committed on `feat/p12-admin-service`, not merged. Next: merge after approval, then P12-T12 settings + P12-T13 audit on a new branch.
+
 ## S076 — 2026-12-22 — P12 share-service — Claude
 
 **Documents read:** `AGENTS.md`, `PHASE-P12.md`, `PROGRESS.md`, `HANDOFF.md` (S075), spec §5.16, §20.14, §8 (share headers), legacy `share.routes.ts`, `share.service.ts`, `share.render.ts` (read-only), catalog `ProductController`/`CatalogSearchService`, store `StoreController`/`StoreLookup`, ADR-0027, `SERVICE_CATALOG.md`, `DATA_MODEL.md`, `API_CONTRACT_STRATEGY.md`.

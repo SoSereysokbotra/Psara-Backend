@@ -119,6 +119,29 @@ class InternalCatalogIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void productCountsPerStoreLeaveOutArchivedProductsAndStoresWithout() {
+        UUID other = UUID.fromString("018f0000-0000-7000-8000-000000000002");
+        jdbcTemplate.update("UPDATE products SET store_id = ? WHERE id = ?", other, BOWL);
+        insert(UUID.randomUUID(), SILK_SELLER, "Angkor Silk", "Angkor Silk Studio", "Siem Reap", "Old", "old",
+                "5.00", "ARCHIVED", "0.0", 0, 0, "2026-01-01T08:00:00Z");
+        UUID silkStore = UUID.fromString("018f0000-0000-7000-8000-000000000001");
+
+        JsonNode counts = call(HttpMethod.POST, "/internal/admin/product-counts",
+                Map.of("storeIds", List.of(silkStore, other, UUID.randomUUID())), serviceToken()).getBody();
+
+        assertThat(counts.path("counts")).hasSize(2);
+        assertThat(counts.toString()).contains("{\"storeId\":\"" + silkStore + "\",\"count\":2}")
+                .contains("{\"storeId\":\"" + other + "\",\"count\":1}");
+        assertThat(call(HttpMethod.POST, "/internal/admin/product-counts", Map.of("storeIds", List.of()), serviceToken())
+                .getBody().path("counts")).isEmpty();
+        assertThat(call(HttpMethod.POST, "/internal/admin/product-counts",
+                Map.of("storeIds", Collections.nCopies(101, silkStore)), serviceToken()).getStatusCode())
+                .isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(call(HttpMethod.POST, "/internal/admin/product-counts", Map.of("storeIds", List.of(silkStore)),
+                new HttpHeaders()).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void onlyAServiceMayCall() {
         assertThat(call(HttpMethod.GET, "/internal/sellers", null, new HttpHeaders()).getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
