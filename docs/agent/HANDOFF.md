@@ -1,6 +1,6 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S087 · 2026-12-23 · Agent: Claude · Branch: `feat/p13-gateway-openapi` (from `main` `3668ea9`); committed, not pushed
+> **Session:** S087 · 2026-12-23 · Agent: Claude · Branch: none open; everything is merged to `main` (`b673519`, main CI green)
 
 ## 1. Phase state
 
@@ -10,18 +10,18 @@
   - P13-T4: request body limits, 6 MB (25 MB multipart), `413 FILE_TOO_LARGE` (Q-128), merged as `2838e80` (main CI green). See S084.
   - P13-T5: a circuit breaker per route around a `GET`/`HEAD`-only retry (Q-129), merged as `991ba21` (main CI green). See S085.
   - P13-T11: `Deprecation`/`Sunset` headers on legacy paths with an `/api/v1` twin, off by default (Q-130), merged as `3668ea9` (main CI green). See S086.
-  - P13-T6: aggregated docs from the committed contracts at `/v3/api-docs/<service>`, off by default (Q-131). See S087.
+  - P13-T6: aggregated docs from the committed contracts at `/v3/api-docs/<service>`, off by default (Q-131), merged as `b673519` (main CI green). See S087.
 - **Next exact action:**
-  1. Owner approval to push `feat/p13-gateway-openapi` and squash-merge it to `main` (`P13/gateway: serve the service contracts as aggregated docs (P13-T6)`).
-  2. Then T7/T8 (contract suite in CI, legacy URL parity report against `D:\khmer-craft-share` routes, read-only). T9, T10, T12 and T14 need staging.
-  3. Owner: the deprecation and sunset dates (Q-130), and ISS-027.
-  3. Owner decision on ISS-027 (the seller finance endpoint no service serves).
+  1. P13-T8: legacy URL parity report (`docs/phases/PHASE-P13.md` §2.2, §5): every legacy route in `D:\khmer-craft-share` (read-only, do not run it) and every §20 path, each mapped to its owning service's contract path or flagged. New branch from `main`.
+  2. P13-T7: the contract suite in CI (OpenAPI diff already runs via `scripts/ci/verify-contracts.sh`; add the missing golden-fixture and AsyncAPI checks, and record the Pact decision as an open question if the spec's Q-01 is unresolved).
+  3. T9, T10, T12 and T14 need staging and the owner.
+  4. Owner decisions waiting: the deprecation and sunset dates (Q-130) and ISS-027 (the seller finance endpoint no service serves).
 
 ## 2. Verification status
 
 - `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 14 unit + 467 IT (`RouteMapIT` 341, `LegacyDeprecationIT` 13, `ApiDocsIT` 3, `RequestSizeIT` 5, `ResilienceIT` 5), coverage met, Checkstyle 0, SpotBugs 0.
 - No contract change. Full reactor not run locally (CI runs it).
-- Main CI green on `54283ba` (the three bug fixes), `b56eec0` (route table), `2838e80` (size limits), `991ba21` (retries and breakers) and `3668ea9` (deprecation headers).
+- Main CI green on `54283ba` (the three bug fixes), `b56eec0` (route table), `2838e80` (size limits), `991ba21` (retries and breakers), `3668ea9` (deprecation headers) and `b673519` (aggregated docs).
 
 ## 3. Files touched
 
@@ -60,6 +60,8 @@
 
 - `.kilo/` (never `git add` it), `deploy/compose/.env`, `edl-*` containers, applied migrations, the spec, `D:\khmer-craft-share` (read-only; do not run it).
 - Do not hand-edit `gateway-routes.yml`; regenerate it.
+
+**Owner working rules:** push and squash-merge each finished, verified task branch to `main` without asking; do not wait for CI (watch it in the background, report only failures); never ask the owner to run `gh auth login`; report in plain, simple language.
 
 ## 7. Environment notes
 
