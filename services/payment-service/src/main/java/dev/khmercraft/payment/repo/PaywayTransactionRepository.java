@@ -18,5 +18,9 @@ public interface PaywayTransactionRepository extends JpaRepository<PaywayTransac
     @Query("select t from PaywayTransaction t where t.tranId = :tranId")
     Optional<PaywayTransaction> findByTranIdForUpdate(String tranId);
 
+    List<PaywayTransaction> findByOrderIdAndStatus(UUID orderId, String status);
+
+    List<PaywayTransaction> findByPromotionSlideIdAndStatus(UUID promotionSlideId, String status);
+
     List<PaywayTransaction> findByStatusAndPaidAtBetween(String status, Instant start, Instant end);
 }

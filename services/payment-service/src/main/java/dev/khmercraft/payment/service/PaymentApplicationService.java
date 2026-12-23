@@ -348,6 +348,20 @@ public class PaymentApplicationService {
         return value == null ? null : String.valueOf(value);
     }
 
+    /**
+     * Asks PayWay about a payment nobody waits for any more, and settles it when it was paid after all.
+     *
+     * @return whether PayWay says it is not paid; throws when PayWay cannot be asked
+     */
+    public boolean isUnpaidAtPayway(String tranId) {
+        CheckResult checked = paywayClient.checkTransaction(tranId);
+        if (checked.outcome() == CheckOutcome.PAID) {
+            settleByTranId(tranId, checked.rawResponseJson());
+            return false;
+        }
+        return true;
+    }
+
     public void settleByTranId(String tranId, String rawJson) {
         UUID orderToNotify = transaction.execute(tx -> {
             PaywayTransaction paywayTx = transactions.findByTranIdForUpdate(tranId).orElse(null);

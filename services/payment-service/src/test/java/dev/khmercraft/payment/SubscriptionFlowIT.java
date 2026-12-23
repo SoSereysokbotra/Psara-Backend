@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
+import dev.khmercraft.payment.service.PaymentExpiryAndReconciliationService;
 import dev.khmercraft.test.AbstractIntegrationTest;
 import dev.khmercraft.test.fixture.TestUserFixture;
 import dev.khmercraft.test.fixture.TestUserRole;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,12 +41,16 @@ class SubscriptionFlowIT extends AbstractIntegrationTest {
     private static final UUID STORE_ID = UUID.fromString("018f0000-0000-7000-8000-000000000301");
 
     private static HttpServer upstream;
+    private static final AtomicInteger paymentStatusCode = new AtomicInteger();
 
     @Autowired
     private TestRestTemplate http;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private PaymentExpiryAndReconciliationService expiry;
 
     @BeforeAll
     static void startMockUpstreams() throws IOException {
@@ -56,7 +62,7 @@ class SubscriptionFlowIT extends AbstractIntegrationTest {
                  "abapay_deeplink":"abapay://pay/sub"}
                 """));
         upstream.createContext("/api/payment-gateway/v1/payments/check-transaction-2", exchange -> respond(exchange, 200,
-                "{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":0}}"));
+                "{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":" + paymentStatusCode.get() + "}}"));
         upstream.createContext("/internal/stores/", exchange -> respond(exchange, 200, """
                 {"id":"%s","name":"Angkor Silk Studio","slug":"angkor-silk","ownerId":"%s"}
                 """.formatted(STORE_ID, SELLER)));
@@ -83,6 +89,7 @@ class SubscriptionFlowIT extends AbstractIntegrationTest {
 
     @AfterEach
     void cleanDb() {
+        paymentStatusCode.set(0);
         jdbcTemplate.update("DELETE FROM outbox_events");
         jdbcTemplate.update("DELETE FROM payway_transactions");
         jdbcTemplate.update("DELETE FROM subscription_payments");
@@ -164,6 +171,33 @@ class SubscriptionFlowIT extends AbstractIntegrationTest {
         // Dev-only simulate endpoint is absent (404) under test profile.
         assertThat(call(HttpMethod.POST, "/api/subscriptions/payments/" + paymentId1 + "/simulate",
                 null, SELLER, TestUserRole.SELLER).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aPlanPaidWithoutACallbackIsGrantedAndAnAbandonedOneEnds() {
+        checkoutPlan("STANDARD");
+        assertThat(expiry.expireStaleSubscriptionPayments()).as("the QR can still be paid").isZero();
+
+        jdbcTemplate.update("UPDATE subscription_payments SET created_at = now() - interval '40 minutes'");
+        assertThat(expiry.expireStaleSubscriptionPayments()).isZero();
+        assertThat(effectivePlan()).isEqualTo("STANDARD");
+
+        checkoutPlan("PREMIUM");
+        paymentStatusCode.set(2);
+        jdbcTemplate.update("UPDATE subscription_payments SET created_at = now() - interval '40 minutes' WHERE status = 'PENDING'");
+        assertThat(expiry.expireStaleSubscriptionPayments()).isEqualTo(1);
+        assertThat(expiry.expireStaleSubscriptionPayments()).as("asked only once").isZero();
+        assertThat(effectivePlan()).as("an abandoned QR grants nothing (BR-32)").isEqualTo("STANDARD");
+    }
+
+    private void checkoutPlan(String plan) {
+        assertThat(call(HttpMethod.POST, "/api/subscriptions/checkout", Map.of("storeId", STORE_ID, "plan", plan),
+                SELLER, TestUserRole.SELLER).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    private String effectivePlan() {
+        return call(HttpMethod.GET, "/api/subscriptions/" + STORE_ID, null, SELLER, TestUserRole.SELLER)
+                .getBody().path("effectivePlan").asText();
     }
 
     private ResponseEntity<JsonNode> call(

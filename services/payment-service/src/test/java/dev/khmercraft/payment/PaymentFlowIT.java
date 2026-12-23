@@ -513,6 +513,40 @@ class PaymentFlowIT extends AbstractIntegrationTest {
         assertThat(eventCount("payment.succeeded.v1")).isEqualTo(1);
     }
 
+    @Test
+    void anOrderPaidWithoutACallbackIsSettledInsteadOfCancelled() {
+        String tranId = checkoutOrder();
+        jdbcTemplate.update("UPDATE payment_intents SET expires_at = now() - interval '5 minutes'");
+
+        // PayWay cannot be asked: nobody knows whether the buyer paid, so the order must not be cancelled.
+        checkStatusJson.set("{\"status\":{\"code\":\"99\",\"message\":\"Unavailable\"}}");
+        assertThat(expiryAndReconciliation.expireStaleIntents()).isZero();
+        assertThat(intentStatus()).isEqualTo("PENDING");
+
+        checkStatusJson.set(PAID);
+        assertThat(expiryAndReconciliation.expireStaleIntents()).isZero();
+        assertThat(intentStatus()).isEqualTo("PAID");
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM payway_transactions WHERE tran_id = ?", String.class, tranId))
+                .isEqualTo("PAID");
+        assertThat(eventCount("payment.succeeded.v1")).isEqualTo(1);
+        assertThat(eventCount("payment.failed.v1")).isZero();
+        assertThat(markPaidCalls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void anUnpaidOrderExpiresAfterPaywayWasAsked() {
+        checkoutOrder();
+        checkStatusJson.set("{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":2}}");
+
+        jdbcTemplate.update("UPDATE payment_intents SET expires_at = now() - interval '1 minute'");
+        assertThat(expiryAndReconciliation.expireStaleIntents()).as("a last-second payment may still arrive").isZero();
+
+        jdbcTemplate.update("UPDATE payment_intents SET expires_at = now() - interval '5 minutes'");
+        assertThat(expiryAndReconciliation.expireStaleIntents()).isEqualTo(1);
+        assertThat(intentStatus()).isEqualTo("EXPIRED");
+        assertThat(eventCount("payment.failed.v1")).isEqualTo(1);
+    }
+
     private String checkoutOrder() {
         return call(HttpMethod.POST, "/api/payments/aba-payway/checkout", Map.of("orderId", ORDER_ID), BUYER, TestUserRole.BUYER)
                 .getBody().path("tranId").asText();
