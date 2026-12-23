@@ -30,14 +30,14 @@ public class CatalogConfiguration {
     @Bean
     RestClient mediaRestClient(
             RestClient.Builder builder,
-            @Value("${khmercraft.catalog.media-service-uri:http://localhost:8087}") String baseUrl) {
+            @Value("${khmercraft.catalog.media-service-uri:http://localhost:8089}") String baseUrl) {
         return builder.baseUrl(baseUrl).requestFactory(shortTimeouts()).build();
     }
 
     @Bean
     RestClient orderRestClient(
             RestClient.Builder builder,
-            @Value("${khmercraft.catalog.order-service-uri:http://localhost:8088}") String baseUrl) {
+            @Value("${khmercraft.catalog.order-service-uri:http://localhost:8087}") String baseUrl) {
         return builder.baseUrl(baseUrl).requestFactory(shortTimeouts()).build();
     }
 

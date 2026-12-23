@@ -70,8 +70,8 @@ khmercraft:
     review-aggregates:
       enabled: ${CATALOG_REVIEW_AGGREGATES_ENABLED:true}
     store-service-uri: ${STORE_SERVICE_URI:http://localhost:8085}
-    media-service-uri: ${MEDIA_SERVICE_URI:http://localhost:8087}
-    order-service-uri: ${ORDER_SERVICE_URI:http://localhost:8088}
+    media-service-uri: ${MEDIA_SERVICE_URI:http://localhost:8089}
+    order-service-uri: ${ORDER_SERVICE_URI:http://localhost:8087}
   platform:
     messaging:
       exchange: kc.events

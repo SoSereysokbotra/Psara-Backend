@@ -1,5 +1,18 @@
 # Session Log
 
+## S094 — 2026-12-23 — Boot full local backend stack, fix port/seed defaults, and run E2E smoke test
+
+**Scope:** Local backend bring-up and E2E verification on `fix/local-ports-and-runner` from `main` (`567240e`, CI green).
+
+**Work done:**
+- Resolved default port collision between `media-service` (`8089`) and `review-service` (`8097` in `review-service/application.yml`, `gateway/application.yml`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `HANDOFF.md`).
+- Fixed mismatched default internal service URIs in `catalog-service` (`MEDIA_SERVICE_URI` -> `8089`, `ORDER_SERVICE_URI` -> `8087`) and `review-service` (`ORDER_SERVICE_URI` -> `8087`) in both YAML and `@Value` Java configs.
+- Updated `SeedUsers` (`auth-service`, `@Profile("dev")`) so `seller@khmercraft.dev` and `seller2@khmercraft.dev` use deterministic UUIDs matching `StoreSeed` (`018f0000-...-0011`, `018f0000-...-0012`), enabling seeded seller ownership of Angkor Silk Studio and Kampot Pottery out of the box.
+- Added `scripts/dev/start-local.ps1`, `scripts/dev/stop-local.ps1`, and `scripts/dev/smoke-local.ps1` (plus `.local-runtime/` in `.gitignore`) to boot the gateway + all 16 services cleanly against `docker-compose.dev.yml` and run an E2E smoke suite.
+- Booted all 17 processes simultaneously (`gateway` on `:8079` because `:8080` held a separate frontend mock server; all 16 domain services on `:8082`–`:8097`) and ran `smoke-local.ps1`: **28 passed, 0 failed** (auth, catalog, store directory, seller finance/analytics/orders/reviews/support/promotions, buyer cart -> COD order placement + Mailpit delivery, admin BFF overview, aggregated OpenAPI docs, `/internal/**` blocked `404`).
+
+**State on exit:** Verified 4-module `clean verify`; squash-merged to `main`.
+
 ## S093 — 2026-12-23 — Pin media/payment operationIds and record CI #63 full-reactor pass
 
 **Scope:** Fixed the `170cc70` OpenAPI `operationId` shift (`5e3ade2`) and recorded the manual `workflow_dispatch` full-reactor run `CI #63` (`51245879873`).
