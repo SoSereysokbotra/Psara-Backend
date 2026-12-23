@@ -71,7 +71,8 @@ Legacy freeze procedure, final delta sync, Mongo archive, key rotation, removal 
 - [x] **P13-T5** (S085): every route has a circuit breaker around a retry of `GET`/`HEAD` only; both act only when the gateway gets no answer, an open breaker answers `503 UPSTREAM_UNAVAILABLE` at once, no custom fallback bodies (Q-129); `ResilienceIT` (5).
 - [x] **P13-T11** (S086): `LegacyDeprecationFilter` adds `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) to the 152 legacy contract paths with an `/api/v1` twin, off until the owner sets the dates (Q-130); `LegacyDeprecationIT` (13), `DeprecationPropertiesTest` (3).
 - [x] **P13-T6** (S087): the gateway serves the 16 committed contracts at `/v3/api-docs/<service>` and their list at `/v3/api-docs/swagger-config`, off by default and non-production only (Q-131); `ApiDocsIT` (3), `WebsiteRoutesDisabledIT` (off by default), `PackagedJarIT` (contracts in the jar).
-- [ ] P13-T7 to P13-T10 and P13-T12 to P13-T15 not started. T9, T10, T12 and T14 need staging.
+- [x] **P13-T8** (S088): generated `docs/ops/legacy-url-parity.md` and `LegacyUrlParityReportTest` (2 tests; exports on `PARITY_REPORT_EXPORT=true`, asserts freshness otherwise, and checks the embedded snapshot 1:1 against `D:\khmer-craft-share\apps\api\src\` when present). Covers 164 legacy Express routes + 199 combined §20.1–§20.16 targets: 191 `MATCH`, 1 `MISSING` (`GET /api/sellers/my-stores/{storeId}/finance`, `ISS-027`), 2 `DEV-ONLY` (`simulate`, `Q-132`), 5 `SYSTEM` (`/`, `/health`, `/ready`, `/api-docs`, `/api-docs.json`, `Q-132`), 14 matched routes lacking `/api/v1` twins on `media-service`/`payment-service` (`ISS-028`), and 20 extra OpenAPI operations (`Q-109`, `Q-115`, `Q-120`, `Q-121`, `Q-127`, `Q-133`).
+- [ ] P13-T7, P13-T9, P13-T10 and P13-T12 to P13-T15 not started. T9, T10, T12 and T14 need staging.
 
 ## 4. Dependencies and prerequisites
 

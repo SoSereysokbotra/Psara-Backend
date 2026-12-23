@@ -1,5 +1,20 @@
 # Session Log
 
+## S088 — 2026-12-23 — P13-T8 legacy URL parity report
+
+**Documents read:** `AGENTS.md`, `ENGINEERING_STANDARDS.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/ISSUES.md`, `docs/phases/PHASE-P13.md`, `docs/architecture/API_CONTRACT_STRATEGY.md`, `spring-boot-microservices-migration.md` §20 and §22.4, and `D:\khmer-craft-share\apps\api\src\app.ts` plus all 16 `*.routes.ts` modules (read-only).
+
+**Scope:** P13-T8 legacy URL parity report on `feat/p13-legacy-url-parity-t8` from `main` (`0e36a2c`).
+
+**Work done:**
+- Generated `docs/ops/legacy-url-parity.md` via `platform-services/gateway/src/test/java/dev/khmercraft/gateway/config/LegacyUrlParityReportTest.java` (`PARITY_REPORT_EXPORT=true`; asserts report freshness against `contracts/openapi/*.yaml`, spec §20.1–§20.16, and the local Express source when present).
+- Parity results across 164 legacy Express routes and 199 combined §20.1–§20.16 targets: 191 `MATCH`, 1 `MISSING` (`GET /api/sellers/my-stores/{storeId}/finance`, `ISS-027`), 2 `DEV-ONLY` (`simulate` endpoints in `payment-service`/`pos-service`, `Q-132`), 5 `SYSTEM` (`/`, `/health`, `/ready`, `/api-docs`, `/api-docs.json`, `Q-132`/`Q-131`), 14 matched operations lacking `/api/v1` twins on `media-service`/`payment-service` (`ISS-028`, `Q-130`), and 20 extra OpenAPI operations across the 372 contract operations (`Q-109`, `Q-115`, `Q-120`, `Q-121`, `Q-127`, `Q-133`).
+- Updated `docs/agent/ISSUES.md` (`ISS-028`), `docs/decisions/open-questions.md` (`Q-132`, `Q-133`), `docs/phases/PHASE-P13.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`.
+
+**Verification:** `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 16 unit (incl. `LegacyUrlParityReportTest` 2) + 467 IT, coverage checks met, Checkstyle 0 violations, SpotBugs 0 bugs. `bash scripts/ci/verify-contracts.sh main HEAD` exited 0.
+
+**State on exit:** Ready to push `feat/p13-legacy-url-parity-t8` and squash-merge into `main` per owner standing rules; proceeding next to P13-T7.
+
 ## S087 — 2026-12-23 — P13-T6 aggregated API docs — Claude
 
 **Documents read:** `PHASE-P13.md` (T6), spec §10.12, §20.14 and the legacy system routes, `API_CONTRACT_STRATEGY.md` §6, `SECURITY_ARCHITECTURE.md` (API docs exposure), services' `springdoc` settings, gateway `pom.xml`, `PackagedJarIT`.
