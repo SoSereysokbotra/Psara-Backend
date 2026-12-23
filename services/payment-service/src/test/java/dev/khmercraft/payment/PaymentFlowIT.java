@@ -66,6 +66,8 @@ class PaymentFlowIT extends AbstractIntegrationTest {
     private static final UUID PAID_ORDER_ID = UUID.fromString("018f0000-0000-7000-8000-000000000502");
     private static final String PAYWAY_KEY = "test-payway-secret-key";
 
+    private static final String PAID = "{\"status\":{\"code\":\"00\"},\"data\":{\"payment_status_code\":0}}";
+
     private static HttpServer upstream;
     private static final AtomicReference<String> purchaseStatusCode = new AtomicReference<>("00");
     private static final AtomicReference<String> checkStatusJson = new AtomicReference<>(
@@ -486,6 +488,49 @@ class PaymentFlowIT extends AbstractIntegrationTest {
                 + "?storeId=" + store, null).getBody().path("status").asText()).isEqualTo("EXPIRED");
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM outbox_events", Integer.class))
                 .as("POS KHQR publishes nothing; pos-service owns the sale").isZero();
+    }
+
+    @Test
+    void callbackIsCheckedAgainstAbasHeaderSignatureAndSurvivesALookupOutage() {
+        String tranId = checkoutOrder();
+        // As ABA sends it: no hash in the body, the signature over the values in the order of their keys.
+        Map<String, Object> body = Map.of("tran_id", tranId, "apv", "654321", "status", "0");
+        String signature = PaywaySigner.hmacSha512Base64("654321" + "0" + tranId, PAYWAY_KEY);
+
+        ResponseEntity<JsonNode> forged = callback(Map.of("tran_id", tranId, "apv", "654322", "status", "0"), signature);
+        assertThat(forged.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(forged.getBody().at("/error/code").asText()).isEqualTo("SIGNATURE_INVALID");
+        assertThat(intentStatus()).isEqualTo("PENDING");
+
+        // PayWay takes the payment but its lookup fails: still 200 (§20.5), and nothing is settled or lost.
+        checkStatusJson.set("{\"status\":{\"code\":\"99\",\"message\":\"Unavailable\"}}");
+        assertThat(callback(body, signature).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(intentStatus()).isEqualTo("PENDING");
+
+        checkStatusJson.set(PAID);
+        assertThat(callback(body, signature).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(intentStatus()).isEqualTo("PAID");
+        assertThat(eventCount("payment.succeeded.v1")).isEqualTo(1);
+    }
+
+    private String checkoutOrder() {
+        return call(HttpMethod.POST, "/api/payments/aba-payway/checkout", Map.of("orderId", ORDER_ID), BUYER, TestUserRole.BUYER)
+                .getBody().path("tranId").asText();
+    }
+
+    private ResponseEntity<JsonNode> callback(Map<String, Object> body, String signature) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-PayWay-HMAC-SHA512", signature);
+        return http.exchange("/api/payments/aba-payway/callback", HttpMethod.POST, new HttpEntity<>(body, headers), JsonNode.class);
+    }
+
+    private String intentStatus() {
+        return jdbcTemplate.queryForObject("SELECT status FROM payment_intents WHERE order_id = ?", String.class, ORDER_ID);
+    }
+
+    private Integer eventCount(String type) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM outbox_events WHERE event_type = ?", Integer.class, type);
     }
 
     private ResponseEntity<JsonNode> call(

@@ -1,11 +1,13 @@
 package dev.khmercraft.payment.payway;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -61,6 +63,27 @@ public final class PaywaySigner {
     public static String signCheckTransaction(String reqTime, String merchantId, String tranId, String apiKey) {
         String payload = nonNull(reqTime) + nonNull(merchantId) + nonNull(tranId);
         return hmacSha512Base64(payload, apiKey);
+    }
+
+    /**
+     * What ABA signs in the {@code X-PayWay-HMAC-SHA512} header of a callback: every value of the body in the
+     * alphabetical order of its key, without {@code hash}. ABA does not document it (Q-136).
+     */
+    public static String callbackPayload(Map<String, Object> body) {
+        StringBuilder payload = new StringBuilder();
+        new TreeMap<>(body).forEach((key, value) -> {
+            if (!"hash".equals(key)) {
+                payload.append(text(value));
+            }
+        });
+        return payload.toString();
+    }
+
+    private static String text(Object value) {
+        if (value instanceof Number number) {
+            return new BigDecimal(number.toString()).stripTrailingZeros().toPlainString();
+        }
+        return value instanceof String || value instanceof Boolean ? value.toString() : "";
     }
 
     public static boolean verifyHmac(String payload, String providedSignature, String apiKey) {

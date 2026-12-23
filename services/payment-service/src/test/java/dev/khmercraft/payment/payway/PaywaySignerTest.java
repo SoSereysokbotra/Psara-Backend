@@ -3,7 +3,10 @@ package dev.khmercraft.payment.payway;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.khmercraft.payment.config.PaywayProperties;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -52,5 +55,14 @@ class PaywaySignerTest {
         assertThatThrownBy(() -> new PaywayProperties(
                 true, "https://sandbox", "", "", "https://cb", "https://ok", "https://cancel"))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void callbackPayloadFollowsTheAlphabeticalOrderOfTheKeys() throws IOException {
+        Map<String, Object> body = new ObjectMapper().readValue("""
+                {"tran_id":"KC1","status":"0","apv":123456,"return_params":null,"amount":10.50,"hash":"x"}""",
+                new TypeReference<>() { });
+
+        assertThat(PaywaySigner.callbackPayload(body)).isEqualTo("10.5" + "123456" + "0" + "KC1");
     }
 }

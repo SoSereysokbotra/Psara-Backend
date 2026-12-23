@@ -295,12 +295,13 @@ public class PaymentApplicationService {
                 order.orderNumber(), order.paymentStatus(), order.orderStatus(), false);
     }
 
-    public void handleCallback(String tranId, String hash, String signedPayload, String rawCallbackJson) {
-        if (hash != null && !hash.isBlank()) {
-            if (!PaywaySigner.verifyHmac(signedPayload, hash, paywayProperties.apiKey())) {
-                throw new PlatformException(ErrorCode.SIGNATURE_INVALID, "Invalid PayWay callback signature");
-            }
-        }
+    /**
+     * A callback only triggers a lookup; PayWay's answer settles. When the lookup fails the callback is still
+     * accepted (§20.5): the payer's polling or the expiry job asks again.
+     */
+    public void handleCallback(Map<String, Object> body, String signature, String rawCallbackJson) {
+        String tranId = textOrNull(body.get("tran_id"));
+        requireValidSignature(body, signature, tranId);
         if (tranId == null || tranId.isBlank()) {
             log.info("Ignoring PayWay callback with missing tran_id");
             return;
@@ -313,12 +314,38 @@ public class PaymentApplicationService {
         if ("PAID".equals(existing.get().getStatus())) {
             return;
         }
-        CheckResult checked = paywayClient.checkTransaction(tranId.trim());
+        CheckResult checked;
+        try {
+            checked = paywayClient.checkTransaction(tranId.trim());
+        } catch (PlatformException unavailable) {
+            log.warn("PayWay callback for tran_id {} could not be checked yet: {}", tranId, unavailable.errorCode());
+            return;
+        }
         if (checked.outcome() == CheckOutcome.PAID) {
             settleByTranId(tranId.trim(), rawCallbackJson != null ? rawCallbackJson : checked.rawResponseJson());
         } else if (checked.outcome() == CheckOutcome.FAILED) {
             markFailedByTranId(tranId.trim(), "PayWay declined or cancelled");
         }
+    }
+
+    /** ABA signs in a header; {@code hash} in the body, over {@code tran_id} and {@code status}, is the older form. */
+    private void requireValidSignature(Map<String, Object> body, String signature, String tranId) {
+        String key = paywayProperties.apiKey();
+        String hash = textOrNull(body.get("hash"));
+        boolean valid = true;
+        if (signature != null && !signature.isBlank()) {
+            valid = PaywaySigner.verifyHmac(PaywaySigner.callbackPayload(body), signature, key);
+        } else if (hash != null && !hash.isBlank()) {
+            String status = textOrNull(body.get("status"));
+            valid = PaywaySigner.verifyHmac((tranId != null ? tranId : "") + (status != null ? status : ""), hash, key);
+        }
+        if (!valid) {
+            throw new PlatformException(ErrorCode.SIGNATURE_INVALID, "Invalid PayWay callback signature");
+        }
+    }
+
+    private static String textOrNull(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 
     public void settleByTranId(String tranId, String rawJson) {

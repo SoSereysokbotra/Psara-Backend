@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Payments")
@@ -142,15 +143,13 @@ public class PaymentController {
 
     @Operation(summary = "ABA PayWay server callback (trigger only)", security = {})
     @PostMapping({"/api/payments/aba-payway/callback", "/api/v1/payments/aba-payway/callback"})
-    public CallbackAck callback(@RequestBody(required = false) Map<String, Object> body) {
+    public CallbackAck callback(
+            @Parameter(hidden = true) @RequestHeader(name = "X-PayWay-HMAC-SHA512", required = false) String signature,
+            @RequestBody(required = false) Map<String, Object> body) {
         if (body == null || body.isEmpty()) {
             return new CallbackAck(true);
         }
-        String tranId = asString(body.get("tran_id"));
-        String status = asString(body.get("status"));
-        String hash = asString(body.get("hash"));
-        String signedPayload = (tranId != null ? tranId : "") + (status != null ? status : "");
-        paymentService.handleCallback(tranId, hash, signedPayload, writeJson(body));
+        paymentService.handleCallback(body, signature, writeJson(body));
         return new CallbackAck(true);
     }
 
@@ -192,10 +191,6 @@ public class PaymentController {
             @PathVariable UUID paymentId,
             @Valid @RequestBody(required = false) RefundPaymentRequest request) {
         return refund(caller, paymentId, request);
-    }
-
-    private static String asString(Object value) {
-        return value == null ? null : String.valueOf(value);
     }
 
     private String writeJson(Object value) {
