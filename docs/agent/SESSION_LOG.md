@@ -1,5 +1,17 @@
 # Session Log
 
+## S093 — 2026-12-23 — Pin media/payment operationIds and record CI #63 full-reactor pass
+
+**Scope:** Fixed the `170cc70` OpenAPI `operationId` shift (`5e3ade2`) and recorded the manual `workflow_dispatch` full-reactor run `CI #63` (`51245879873`).
+
+**Work done:**
+- Pinned explicit `@Operation(operationId = ...)` on the 7 shifted endpoints in `MediaController`, `PaymentController`, and `SubscriptionController` (matching `15cd89f` on legacy paths, `*V1` on `/api/v1` paths) and updated `media-service.yaml` / `payment-service.yaml` (`5e3ade2`).
+- Verified Redocly diff vs `15cd89f`: `media-service` 0 major / 3 minor, `payment-service` 0 major / 12 minor.
+- Verified `media-service` (4 unit + 3 IT) and `payment-service` (6 unit + 11 IT) `clean verify` green (Checkstyle 0, SpotBugs 0, JaCoCo met).
+- Recorded `CI #63` (`51245879873`, `5e3ade2`): full 19-module build/tests/coverage/static analysis **SUCCESS**, reference image + Trivy scan **SUCCESS**, secret scan **SUCCESS**, whitespace **SUCCESS**. Its `contracts` job failed only because it diffed `e02eea6` against `5e3ade2` (which restored the `15cd89f` `operationId`s); this commit triggers a clean diff against `5e3ade2`.
+
+**State on exit:** Squash-merged to `main`.
+
 ## S092 — 2026-12-23 — Close Q-01/Q-134 and write P13-T12/P13-T13 docs
 
 **Documents read:** `docs/decisions/open-questions.md` (`Q-01`, `Q-130`, `Q-134`), `docs/quality/TEST_STRATEGY.md`, `docs/quality/QUALITY_GATES.md`, `docs/architecture/API_CONTRACT_STRATEGY.md`, `docs/phases/PHASE-P13.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `scripts/ci/verify-contracts.sh`, `ContractSuiteTest.java`, `LegacyUrlParityReportTest.java`.

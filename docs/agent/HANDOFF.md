@@ -1,6 +1,6 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S092 · 2026-12-23 · Branch: `docs/p13-cutover-docs-and-decisions` (ready to squash-merge into `main` from `170cc70`)
+> **Session:** S093 · 2026-12-23 · Branch: `main` (at `5e3ade2` + S093 CI #63 record)
 
 ## 1. Phase state
 
