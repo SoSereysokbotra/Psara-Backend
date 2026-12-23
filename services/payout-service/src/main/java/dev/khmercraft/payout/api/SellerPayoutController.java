@@ -3,6 +3,7 @@ package dev.khmercraft.payout.api;
 import dev.khmercraft.common.api.MoneyResponse;
 import dev.khmercraft.payout.api.PayoutRequests.AccountRequest;
 import dev.khmercraft.payout.api.PayoutViews.AccountView;
+import dev.khmercraft.payout.api.PayoutViews.FinanceView;
 import dev.khmercraft.payout.api.PayoutViews.PayoutView;
 import dev.khmercraft.payout.api.PayoutViews.SettingsView;
 import dev.khmercraft.payout.api.PayoutViews.SummaryView;
@@ -63,6 +64,20 @@ public class SellerPayoutController {
     @GetMapping("/api/v1/payouts/my-stores/{storeId}")
     public SummaryView<MoneyResponse> summaryV1(@Parameter(hidden = true) CurrentUser caller, @PathVariable UUID storeId) {
         return PayoutViews.V1.summary(payouts.summary(caller, storeId));
+    }
+
+    @Operation(summary = "The caller's store finance totals (§20.7)", description = "Owner only: available, onHold, "
+            + "grossSales, commission, and nextPayoutDate derived from the payout ledger. Errors: 404 STORE_NOT_FOUND "
+            + "(missing or another seller's store), 503 UPSTREAM_UNAVAILABLE.")
+    @GetMapping("/api/sellers/my-stores/{storeId}/finance")
+    public FinanceView<BigDecimal> finance(@Parameter(hidden = true) CurrentUser caller, @PathVariable UUID storeId) {
+        return PayoutViews.LEGACY.finance(payouts.summary(caller, storeId));
+    }
+
+    @Operation(summary = "The caller's store finance totals (v1 money)", description = "Errors: 404 STORE_NOT_FOUND.")
+    @GetMapping("/api/v1/sellers/my-stores/{storeId}/finance")
+    public FinanceView<MoneyResponse> financeV1(@Parameter(hidden = true) CurrentUser caller, @PathVariable UUID storeId) {
+        return PayoutViews.V1.finance(payouts.summary(caller, storeId));
     }
 
     @Operation(summary = "Save the store's payout account", description = "Owner only. Any save resets the account to "

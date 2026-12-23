@@ -1,5 +1,22 @@
 # Session Log
 
+## S090 — 2026-12-23 — Close ISS-027 seller finance endpoint in payout-service
+
+**Documents read:** `docs/agent/ISSUES.md` (`ISS-027`), `docs/phases/PHASE-P13.md`, `services/payout-service` (`SellerPayoutController`, `PayoutViews`, `PayoutService`, `PayoutSecurityConfiguration`, `PayoutFlowIT`), `D:\khmer-craft-share\apps\api\src\modules\sellers\sellers.controller.ts` and `sellers.service.ts` (read-only).
+
+**Scope:** Implement `GET /api/sellers/my-stores/{storeId}/finance` (+ `/api/v1`) in `payout-service` on `feat/p13-seller-finance-iss027` from `main` (`2135f28`, CI green).
+
+**Work done:**
+- Added `PayoutViews.FinanceView<M>` and `Mapper.finance(SellerSummary)` (converting `nextPayoutDate` to UTC `Instant` matching `settings(...)`).
+- Added `GET /api/sellers/my-stores/{storeId}/finance` and `GET /api/v1/sellers/my-stores/{storeId}/finance` to `SellerPayoutController` delegating to `PayoutService.summary(caller, storeId)`.
+- Added `STORE-15` legacy + v1 assertions and cross-tenant `404` tests in `PayoutFlowIT`.
+- Re-exported `contracts/openapi/payout-service.yaml`, regenerated `platform-services/gateway/src/main/resources/gateway-routes.yml` and `docs/ops/legacy-url-parity.md`.
+- Closed `ISS-027` in `docs/agent/ISSUES.md` and updated `API_CONTRACT_STRATEGY.md` §4, `PHASE-P13.md`, `PROGRESS.md`.
+
+**Verification:** `./mvnw -B -pl services/payout-service,platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: `BUILD SUCCESS` (`payout-service` 27 unit + 20 IT, `gateway` 16 unit + 469 IT; Checkstyle 0, SpotBugs 0, JaCoCo met). `bash scripts/ci/verify-contracts.sh main HEAD`: exit 0.
+
+**State on exit:** Ready to push and squash-merge `feat/p13-seller-finance-iss027` into `main`; proceeding next to `ISS-028`.
+
 ## S089 — 2026-12-23 — P13-T7 contract suite in CI
 
 **Documents read:** `docs/phases/PHASE-P13.md` (§2.2, §5, T7), `docs/quality/TEST_STRATEGY.md` (§5), `docs/quality/QUALITY_GATES.md` (§3), `docs/architecture/API_CONTRACT_STRATEGY.md` (§6, §8), `docs/architecture/EVENT_AND_SAGA_DESIGN.md` (§13), `docs/architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md` (§5), `docs/decisions/open-questions.md` (`Q-01`), `.github/workflows/ci.yml`, `scripts/ci/verify-contracts.sh`, `scripts/ci/select-maven-projects.sh`, `EventContract.java`, `EventContractTest.java`, `PromotionFlowIT.java`.

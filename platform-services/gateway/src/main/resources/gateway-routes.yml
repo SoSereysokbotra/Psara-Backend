@@ -177,6 +177,7 @@ payout-service:
   - "/api/payouts/my-stores/{storeId}/account"
   - "/api/payouts/settings"
   - "/api/payouts/{payoutId}"
+  - "/api/sellers/my-stores/{storeId}/finance"
   - "/api/v1/payouts/admin/accounts"
   - "/api/v1/payouts/admin/accounts/{accountId}"
   - "/api/v1/payouts/admin/balances"
@@ -189,6 +190,7 @@ payout-service:
   - "/api/v1/payouts/my-stores/{storeId}/account"
   - "/api/v1/payouts/settings"
   - "/api/v1/payouts/{payoutId}"
+  - "/api/v1/sellers/my-stores/{storeId}/finance"
 pos-service:
   - "/api/sellers/my-stores/{storeId}/pos/khqr/check/{tranId}"
   - "/api/sellers/my-stores/{storeId}/pos/khqr/generate"
