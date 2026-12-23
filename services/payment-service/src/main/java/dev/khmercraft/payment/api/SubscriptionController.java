@@ -112,12 +112,20 @@ public class SubscriptionController {
         return new PlanCatalogueResponse(subscriptions.listPlans());
     }
 
-    @Operation(summary = "Start ABA PayWay checkout for a paid subscription plan")
-    @PostMapping({"/api/subscriptions/checkout", "/api/v1/subscriptions/checkout"})
+    @Operation(summary = "Start ABA PayWay checkout for a paid subscription plan", operationId = "checkout")
+    @PostMapping("/api/subscriptions/checkout")
     public SubscriptionCheckoutResult checkout(
             @Parameter(hidden = true) CurrentUser caller,
             @Valid @RequestBody SubscriptionPlanRequest request) {
         return subscriptions.checkout(caller, request.storeId(), request.plan());
+    }
+
+    @Operation(summary = "Start ABA PayWay checkout for a paid subscription plan", operationId = "subscriptionCheckoutV1")
+    @PostMapping("/api/v1/subscriptions/checkout")
+    public SubscriptionCheckoutResult checkoutV1(
+            @Parameter(hidden = true) CurrentUser caller,
+            @Valid @RequestBody SubscriptionPlanRequest request) {
+        return checkout(caller, request);
     }
 
     @Operation(summary = "Downgrade to STARTER; paid plans require checkout", operationId = "upgrade")

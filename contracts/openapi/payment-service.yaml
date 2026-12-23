@@ -78,7 +78,7 @@ paths:
       tags:
       - Subscriptions
       summary: Start ABA PayWay checkout for a paid subscription plan
-      operationId: checkout_1
+      operationId: subscriptionCheckoutV1
       requestBody:
         content:
           application/json:
