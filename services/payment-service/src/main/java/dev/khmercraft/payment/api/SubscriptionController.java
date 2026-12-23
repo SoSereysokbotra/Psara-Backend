@@ -120,12 +120,20 @@ public class SubscriptionController {
         return subscriptions.checkout(caller, request.storeId(), request.plan());
     }
 
-    @Operation(summary = "Downgrade to STARTER; paid plans require checkout")
-    @PostMapping({"/api/subscriptions/upgrade", "/api/v1/subscriptions/upgrade"})
+    @Operation(summary = "Downgrade to STARTER; paid plans require checkout", operationId = "upgrade")
+    @PostMapping("/api/subscriptions/upgrade")
     public StoreSubscriptionView upgrade(
             @Parameter(hidden = true) CurrentUser caller,
             @Valid @RequestBody SubscriptionPlanRequest request) {
         return subscriptions.upgrade(caller, request.storeId(), request.plan());
+    }
+
+    @Operation(summary = "Downgrade to STARTER; paid plans require checkout", operationId = "upgradeV1")
+    @PostMapping("/api/v1/subscriptions/upgrade")
+    public StoreSubscriptionView upgradeV1(
+            @Parameter(hidden = true) CurrentUser caller,
+            @Valid @RequestBody SubscriptionPlanRequest request) {
+        return upgrade(caller, request);
     }
 
     @Operation(summary = "Poll and settle a subscription payment")
@@ -155,8 +163,8 @@ public class SubscriptionController {
         return SubscriptionPaymentListResponse.from(subscriptions.listStorePayments(caller, storeId, page, limit));
     }
 
-    @Operation(summary = "Admin view of all subscription payments")
-    @GetMapping({"/api/admin/subscription-payments", "/api/v1/admin/subscription-payments"})
+    @Operation(summary = "Admin view of all subscription payments", operationId = "listAdminPayments")
+    @GetMapping("/api/admin/subscription-payments")
     public SubscriptionPaymentListResponse listAdminPayments(
             @Parameter(hidden = true) CurrentUser caller,
             @RequestParam(required = false) SubscriptionPaymentStatus status,
@@ -164,6 +172,16 @@ public class SubscriptionController {
             @RequestParam(defaultValue = "20") int limit) {
         validatePagination(page, limit);
         return SubscriptionPaymentListResponse.from(subscriptions.listAdminPayments(caller, status, page, limit));
+    }
+
+    @Operation(summary = "Admin view of all subscription payments", operationId = "listAdminPaymentsV1")
+    @GetMapping("/api/v1/admin/subscription-payments")
+    public SubscriptionPaymentListResponse listAdminPaymentsV1(
+            @Parameter(hidden = true) CurrentUser caller,
+            @RequestParam(required = false) SubscriptionPaymentStatus status,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int limit) {
+        return listAdminPayments(caller, status, page, limit);
     }
 
     private static void validatePagination(int page, int limit) {
