@@ -15,7 +15,7 @@ Microservices multiply integration points, so the suite is weighted toward fast 
 | Unit (domain, policies, pricing, state machines) | ~65% | < 2 min total | every save / pre-commit | JUnit 5, AssertJ, parameterised tests |
 | Slice (`@WebMvcTest`, `@DataJpaTest`) | ~20% | < 5 min | every push | MockMvc, Testcontainers Postgres |
 | Integration (full context) | ~10% | < 15 min | every PR | `@SpringBootTest`, Testcontainers (Postgres, Rabbit, Redis) |
-| Contract | ~3% | < 5 min | every PR | OpenAPI diff, Pact, AsyncAPI schema |
+| Contract | ~3% | < 5 min | every PR | OpenAPI diff, golden/internal fixtures, AsyncAPI schema |
 | End-to-end | ~2% | < 20 min | nightly + pre-release | Playwright against compose |
 
 **Coverage is per package, not global:** 80% line on `service/` and `domain/`; **100% branch** on the four correctness units (order state machine, pricing/delivery fee, commission/payout, stock reservation). Generated code, DTOs and config are excluded in JaCoCo. Chasing coverage on mappers is explicitly discouraged.
@@ -74,7 +74,7 @@ Per service, assert:
 
 Two directions, both in CI:
 
-1. **Consumer-driven** (Pact broker and exact pairs remain open under Q-01 and Q-134; CI currently uses OpenAPI diff plus shared internal fixtures under `contracts/fixtures/internal/` verified by both owner and caller).
+1. **Shared fixtures (no Pact broker — `Q-01`, `Q-134` closed S092):** internal cross-service payloads live under `contracts/fixtures/internal/` and are verified by both owner and caller; public compatibility uses OpenAPI diff plus golden fixtures.
 2. **OpenAPI diff** on every PR: a breaking change (removed path, removed/renamed field, narrowed type, new required request field, changed status) fails unless the PR carries `breaking-api` and an ADR.
 
 **AsyncAPI**: every event has a JSON Schema in `contracts/asyncapi/khmercraft-events.yaml`. Producer tests check the messages they published, consumer tests handle every documented example (`EventContract` in `platform-test`; `EventContractTest` + `ContractSuiteTest` verify all schemas and cross-service event literals in CI; how to add an event: `EVENT_AND_SAGA_DESIGN.md` §13). A malformed payload is retried, then dead-lettered.

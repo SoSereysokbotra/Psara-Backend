@@ -1,5 +1,22 @@
 # Session Log
 
+## S092 — 2026-12-23 — Close Q-01/Q-134 and write P13-T12/P13-T13 docs
+
+**Documents read:** `docs/decisions/open-questions.md` (`Q-01`, `Q-130`, `Q-134`), `docs/quality/TEST_STRATEGY.md`, `docs/quality/QUALITY_GATES.md`, `docs/architecture/API_CONTRACT_STRATEGY.md`, `docs/phases/PHASE-P13.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `scripts/ci/verify-contracts.sh`, `ContractSuiteTest.java`, `LegacyUrlParityReportTest.java`.
+
+**Scope:** Close `Q-01`/`Q-134` (no Pact broker), update `Q-130` note, fix stale parity report prose for closed `ISS-027`/`ISS-028`, and write `docs/ops/decommission-runbook.md` (`P13-T12` written half) and `docs/ops/token-bridge-removal-plan.md` (`P13-T13`) on `docs/p13-cutover-docs-and-decisions` from `main` (`170cc70`).
+
+**Work done:**
+- Marked `Q-01` and `Q-134` `ANSWERED` in `docs/decisions/open-questions.md` (OpenAPI lint/diff + golden/internal fixtures + AsyncAPI checks, no Pact broker) and updated `Q-130` note (headers stay off until owner supplies real launch dates).
+- Removed Pact `TODO(decision)` comments from `scripts/ci/verify-contracts.sh` and `ContractSuiteTest.java`.
+- Updated `LegacyUrlParityReportTest.java` summary prose for closed `ISS-027` (S090) and `ISS-028` (S091) and regenerated `docs/ops/legacy-url-parity.md`.
+- Created `docs/ops/decommission-runbook.md` (`P13-T12` written half) and `docs/ops/token-bridge-removal-plan.md` (`P13-T13`).
+- Updated `TEST_STRATEGY.md`, `QUALITY_GATES.md`, `API_CONTRACT_STRATEGY.md`, `PHASE-P13.md`, `PROGRESS.md`, and rewrote `HANDOFF.md`.
+
+**Verification:** Unit contract suite (`EventContractTest`, `ContractSuiteTest`, `GatewayRouteTableTest`, `LegacyUrlParityReportTest`), Checkstyle, `verify-contracts.sh main HEAD`, and `git diff --check` green (recorded in commit check).
+
+**State on exit:** Ready to commit, push, and squash-merge `docs/p13-cutover-docs-and-decisions` into `main`.
+
 ## S091 — 2026-12-23 — Close ISS-028 /api/v1 aliases on media-service and payment-service
 
 **Documents read:** `docs/agent/ISSUES.md` (`ISS-028`), `services/media-service` (`MediaController`, `MediaSecurityConfiguration`), `services/payment-service` (`PaymentController`, `SubscriptionController`, `PaymentSecurityConfiguration`), `platform-services/gateway` (`LegacyDeprecationIT`).

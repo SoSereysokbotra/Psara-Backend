@@ -20,9 +20,8 @@ import org.junit.jupiter.api.Test;
  * Covers golden response fixtures (well-formed JSON + §19.6 invariants), AsyncAPI cross-service event
  * registration, and OpenAPI/gateway-routes completeness.
  *
- * <p>TODO(decision): Pact consumer/provider verification (Pact broker vs OpenAPI + internal fixtures and the exact
- * consumer-provider pairs across Q-01 vs TEST_STRATEGY.md §5) remains undecided. See Q-01 and Q-134 in
- * docs/decisions/open-questions.md.
+ * <p>Contract verification uses OpenAPI diff, golden/internal JSON fixtures, and AsyncAPI validation;
+ * no Pact broker is deployed (Q-01 and Q-134 answered in docs/decisions/open-questions.md).
  */
 class ContractSuiteTest {
 

@@ -26,8 +26,7 @@ for spec in "${asyncapi_specs[@]}"; do
 done
 
 # Validate committed golden response fixtures and gateway route-table coverage (P13-T7).
-# TODO(decision): Pact consumer/provider verification (Pact broker vs OpenAPI + shared fixtures and the exact pairs
-# across Q-01 vs TEST_STRATEGY.md §5) remains undecided. See Q-01 and Q-134 in docs/decisions/open-questions.md.
+# Contract suite uses OpenAPI diff + golden/internal fixtures + AsyncAPI checks (no Pact broker; Q-01, Q-134 closed).
 node -e '
 const fs = require("node:fs");
 const path = require("node:path");

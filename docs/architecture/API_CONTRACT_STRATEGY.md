@@ -205,7 +205,7 @@ Semantic versioning applies to the platform release, not to individual endpoints
 ## 8. Contract testing
 
 - **OpenAPI diff** on every PR: breaking change fails unless labelled and ADR-backed.
-- **Pact (or equivalent consumer-driven tests):** undecided (`Q-01`, `Q-134`); no Pact broker runs in CI yet (`contracts/pact/.gitkeep`). Until the owner resolves the tool and canonical pairs (`TEST_STRATEGY.md` §5 vs `Q-01`), shared internal fixtures (`contracts/fixtures/internal/`) and OpenAPI diff + golden fixtures cover the compatibility contract in CI.
+- **Pact broker (`Q-01`, `Q-134` closed S092):** not deployed (`contracts/pact/.gitkeep` stays empty). Compatibility is enforced in CI via OpenAPI diff, shared internal fixtures (`contracts/fixtures/internal/`), golden response fixtures, and AsyncAPI validation.
 - **Route contract tests** at the gateway: every rewrite in §4 has a test asserting the target service, and `/internal/**` is rejected externally.
 - **Internal endpoints** are not in the OpenAPI export. `contracts/fixtures/internal/` holds one answer per internal endpoint. The owner is tested against it, and the caller's tests use the same file as the stand-in answer, so a change breaks one of the two builds.
 - **Golden response fixtures** for the legacy shapes in §5, compared field by field, so an accidental rename fails loudly.
