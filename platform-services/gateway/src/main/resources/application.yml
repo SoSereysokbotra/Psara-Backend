@@ -68,7 +68,7 @@ khmercraft:
         uri: ${PROMOTION_SERVICE_URI:http://localhost:8091}
       review-service:
         enabled: ${GATEWAY_REVIEW_ROUTE_ENABLED:false}
-        uri: ${REVIEW_SERVICE_URI:http://localhost:8089}
+        uri: ${REVIEW_SERVICE_URI:http://localhost:8097}
       share-service:
         enabled: ${GATEWAY_SHARE_ROUTE_ENABLED:false}
         uri: ${SHARE_SERVICE_URI:http://localhost:8095}

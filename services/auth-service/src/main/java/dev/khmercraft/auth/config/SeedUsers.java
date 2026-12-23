@@ -4,6 +4,7 @@ import dev.khmercraft.auth.domain.User;
 import dev.khmercraft.auth.domain.UserRole;
 import dev.khmercraft.auth.repo.UserRepository;
 import dev.khmercraft.common.domain.IdGenerator;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -31,14 +32,16 @@ public class SeedUsers implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(SeedUsers.class);
 
     /** Display names are not specified in §22.3; these fixture defaults are local-dev only. */
-    private record SeedAccount(String name, String email, String password, UserRole role) {
+    private record SeedAccount(UUID fixedId, String name, String email, String password, UserRole role) {
     }
 
     private static final SeedAccount[] ACCOUNTS = {
-        new SeedAccount("Platform Admin", "admin@khmercraft.dev", "Admin#12345", UserRole.ADMIN),
-        new SeedAccount("Angkor Silk Seller", "seller@khmercraft.dev", "Seller#12345", UserRole.SELLER),
-        new SeedAccount("Kampot Pottery Seller", "seller2@khmercraft.dev", "Seller#12345", UserRole.SELLER),
-        new SeedAccount("Demo Buyer", "buyer@khmercraft.dev", "Buyer#12345", UserRole.BUYER),
+        new SeedAccount(null, "Platform Admin", "admin@khmercraft.dev", "Admin#12345", UserRole.ADMIN),
+        new SeedAccount(UUID.fromString("018f0000-0000-7000-8000-000000000011"),
+                "Angkor Silk Seller", "seller@khmercraft.dev", "Seller#12345", UserRole.SELLER),
+        new SeedAccount(UUID.fromString("018f0000-0000-7000-8000-000000000012"),
+                "Kampot Pottery Seller", "seller2@khmercraft.dev", "Seller#12345", UserRole.SELLER),
+        new SeedAccount(null, "Demo Buyer", "buyer@khmercraft.dev", "Buyer#12345", UserRole.BUYER),
     };
 
     private final UserRepository users;
@@ -64,7 +67,8 @@ public class SeedUsers implements CommandLineRunner {
                 log.info("Seed user {} already present, skipping", account.email());
                 continue;
             }
-            User user = User.newAccount(idGenerator.nextId(), account.name(), account.email(),
+            UUID id = account.fixedId() != null ? account.fixedId() : idGenerator.nextId();
+            User user = User.newAccount(id, account.name(), account.email(),
                     passwordEncoder.encode(account.password()), account.role());
             user.markEmailVerified();
             users.save(user);

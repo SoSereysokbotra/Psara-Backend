@@ -33,7 +33,7 @@ public class ReviewConfiguration {
     @Bean
     RestClient orderRestClient(
             RestClient.Builder builder,
-            @Value("${khmercraft.review.order-service-uri:http://localhost:8088}") String baseUrl) {
+            @Value("${khmercraft.review.order-service-uri:http://localhost:8087}") String baseUrl) {
         return builder.baseUrl(baseUrl).requestFactory(shortTimeouts()).build();
     }
 

@@ -1,6 +1,6 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S093 · 2026-12-23 · Branch: `main` (at `5e3ade2` + S093 CI #63 record)
+> **Session:** S094 · 2026-12-23 · Branch: `main` (`fix/local-ports-and-runner` merged)
 
 ## 1. Phase state
 
@@ -37,7 +37,7 @@
 
 ## 5. Known broken / partial
 
-- Media and review services both default to port 8089.
+- Every service now has a distinct default port (`media-service` `8089`, `review-service` `8097`).
 - Staging tasks pending: `P13-T9`, `P13-T10`, `P13-T12` rehearsal drill, `P13-T14`, `P13-T15`; plus `P12-T14` backfill, G5 Mailpit evidence, support ETL, `Q-83`, POS ETL.
 - No open defects in `BUGS.md`.
 
@@ -52,5 +52,6 @@
 
 - **JDK:** `/c/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot`. Run `.\mvnw.cmd` (PowerShell) or `./mvnw` (Git Bash with `JAVA_HOME`).
 - **Docker Desktop** must be running for Testcontainers.
+- **Local stack:** run `.\mvnw.cmd -B -DskipTests package`, then `.\scripts\dev\start-local.ps1` (gateway on `:8080` or `-GatewayPort 8079`, all 16 services `:8082`–`:8097`), `.\scripts\dev\smoke-local.ps1`, and `.\scripts\dev\stop-local.ps1`.
 - **Parity report:** rerun `PARITY_REPORT_EXPORT=true ./mvnw -B -pl platform-services/gateway test -Dtest=LegacyUrlParityReportTest` after any contract or §20 change.
 - **Contracts:** `bash scripts/ci/verify-contracts.sh main HEAD` (ensure Node on PATH on Windows).

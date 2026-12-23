@@ -44,3 +44,4 @@ secrets/
 
 # ---- Local infrastructure secrets (P0-T9) ----
 deploy/compose/.env
+.local-runtime/
