@@ -57,3 +57,21 @@ Money mismatch or duplicate settlement?
 
 - Incident note with provider ids, order/payment ids, diff.
 - Add regression test for idempotency/signature path.
+
+## 9. Connecting a PayWay merchant
+
+1. Put the merchant into `deploy/compose/.env` (gitignored; on the VM: the app env file): `PAYWAY_ENABLED=true`, `PAYWAY_MERCHANT_ID`, `PAYWAY_API_KEY`. `PAYWAY_BASE_URL` defaults to the sandbox. The same switch turns on online payment in order-service and PayWay KHQR in pos-service.
+2. ABA must allow the site's domain and the callback address `https://<api host>/api/payments/aba-payway/callback`. A callback cannot reach `localhost`; locally the payment page's polling, or the expiry job, settles the payment.
+3. Restart, place an order with `ABA_PAYWAY`, scan the QR with the sandbox ABA app, and check that the order is `PAID` and `payment.succeeded.v1` was published once.
+
+A refused request is logged as `PayWay rejected … code <n>, <ABA's message>`:
+
+| Code | Meaning | What to do |
+|---:|---|---|
+| 1 (purchase), 5 (lookup) | wrong hash | wrong `PAYWAY_API_KEY`, or one that belongs to another merchant ID |
+| 6 (purchase), 102 | domain or address not allowed | ask ABA to allow it |
+| 12 | currency not allowed | the merchant must accept USD (ADR-0016) |
+| 21 | end of API lifetime | the sandbox access has ended; ask ABA to renew it |
+| 23 | payment option not enabled | ask ABA to enable KHQR |
+
+`Payment … does not expire until PayWay can be asked` means that lookups fail: orders keep their stock until PayWay answers again. Do not cancel them by hand before checking the payment in ABA's merchant portal.

@@ -97,6 +97,7 @@ P5 gate (order id/number lookup, `mark-paid`, cancel). PayWay sandbox credential
 ## 6. Exit gate (G3)
 
 - [x] `PAY-1 … PAY-10` green.
+- [ ] (S097: the adapter was compared with ABA's documentation and the live sandbox, BUG-045…BUG-048. The sandbox accepts our signature but the merchant's API access has ended, code `21`; the purchase itself waits for a renewed account. How to run it: `docs/ops/payments.md` §9.)
 - [ ] End-to-end sandbox purchase: QR → settlement → order paid → stock decremented earlier by P5 → cart clear.
 - [x] Duplicate webhook storm (5x in `PaymentFlowIT`, 2-thread concurrent settle) → one settlement, one event.
 - [ ] Killing payment-service mid-saga leaves the order pending and stock released after the timeout (chaos).

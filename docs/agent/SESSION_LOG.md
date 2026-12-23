@@ -1,5 +1,28 @@
 # Session Log
 
+## S097 — 2026-12-23 — Make the PayWay adapter fit the real ABA sandbox (P6) — Claude Code
+
+**Documents read:** `AGENTS.md`, `EXECUTION_RULES.md`, `HANDOFF.md`, `PROGRESS.md`, `PHASE-P6.md`, spec §19.7, §20.5 and §22.2, `SECURITY_ARCHITECTURE.md` §6–7, `docs/ops/payments.md`, ABA's PayWay documentation.
+
+**Scope:** The owner asked for ABA PayWay in this backend. It existed but had never met the real gateway. Compared it with ABA's documentation and the live sandbox on `fix/p6-payway-live` from `main` (`5b82e4c`), in the worktree `D:\Psara\psara-payway`, because S096's work in `D:\Psara\Psara-Backend` is uncommitted.
+
+**Work done:**
+- `BUG-045` (S1): the expiry job asks PayWay before it expires an order, a slide or a subscription payment, and settles what was paid.
+- `BUG-046`: both answer forms of ABA are read; a purchase without a QR is an error.
+- `BUG-047`: ABA's header signature on callbacks is checked; a failed lookup still answers `200`.
+- `BUG-048`: ABA's `403` refusals are logged with their code and no longer open the circuit breaker; ABA's length limits are kept.
+- Local settings: `PAYWAY_*` in `deploy/compose/.env` now reach the services, and one switch turns on payment, order and POS (it was hard-coded off).
+- Recorded `Q-136` and `Q-137`; added `docs/ops/payments.md` §9.
+
+**Verification:**
+- Baseline before any change: `./mvnw -pl services/payment-service -am verify` -> exit 0 (6 unit + 11 IT).
+- After: `./mvnw -T 3 -pl services/payment-service -am clean verify` -> exit 0; payment-service 13 unit + 15 IT, 0 failures/errors/skips; Checkstyle, SpotBugs and JaCoCo passed.
+- The Java client against `checkout-sandbox.payway.com.kh`: signature accepted (a wrong key gives code `1`), lookup works, every purchase is refused with code `21` "End of API lifetime".
+
+**Not verified:** a completed payment and a real callback. Both need a merchant whose sandbox access is active.
+
+**State on exit:** Merged to `main` with the owner's approval as separate commits, at the owner's wish. No contract, schema or event change.
+
 ## S095 — 2026-12-23 — Containerise all 17 services in Docker Compose (--profile services)
 
 **Scope:** Added shared multi-stage `deploy/docker/service.Dockerfile` and `--profile services` support in `deploy/compose/docker-compose.dev.yml` on `feat/docker-compose-services` from `main` (`a17db54`).

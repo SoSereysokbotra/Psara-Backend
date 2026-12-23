@@ -1,6 +1,6 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S095 · 2026-12-23 · Branch: `main` (`feat/docker-compose-services` merged)
+> **Session:** S097 · 2026-12-23 · Branch: `main` (`fix/p6-payway-live` merged). S096 (VM hosting) is a separate, uncommitted branch `feat/p13-vm-hosting`.
 
 ## 1. Phase state
 
@@ -10,13 +10,16 @@
   - `ISS-027` closed (`15cd89f`, S090): `GET /api/sellers/my-stores/{storeId}/finance` (+ `/api/v1`) implemented in `payout-service`.
   - `ISS-028` closed (`170cc70`, S091): additive `/api/v1` aliases on all `media-service` (4 paths) and `payment-service` (11 paths / 12 operations). Parity report now shows `0` missing business endpoints and `0` missing `/api/v1` twins (`192` match, `390` OpenAPI ops).
   - **S092:** Closed `Q-01` / `Q-134` (keep OpenAPI diff + golden/internal fixtures + AsyncAPI checks, no Pact broker); removed Pact `TODO(decision)` markers; updated `LegacyUrlParityReportTest` prose and regenerated `docs/ops/legacy-url-parity.md`; wrote `docs/ops/decommission-runbook.md` (`P13-T12` written half) and `docs/ops/token-bridge-removal-plan.md` (`P13-T13`).
+  - **S097 (P6):** PayWay adapter made to fit the real ABA sandbox, `BUG-045`…`BUG-048` fixed.
 - **Next exact action:**
+  0. PayWay: when ABA has renewed the sandbox merchant, set `PAYWAY_*` in `deploy/compose/.env` and run one real payment (`docs/ops/payments.md` §9); compare the first callback's signature with `Q-136`.
   1. Remaining P13 tasks (`P13-T9`, `P13-T10`, `P13-T12` staging execution, `P13-T14`, `P13-T15`) require staging infrastructure and owner scheduling.
   2. Manual M6 coverage run: run GitHub **Actions → CI → Run workflow** on `main` (`workflow_dispatch` runs full reactor, contracts, and reference image).
   3. Owner input still waiting: launch dates for `GATEWAY_DEPRECATED_AT` / `GATEWAY_SUNSET` (`Q-130`, headers stay off until supplied).
 
 ## 2. Verification status
 
+- S097: `./mvnw -T 3 -pl services/payment-service -am clean verify` -> exit 0; payment-service 13 unit + 15 IT; Checkstyle 0, SpotBugs 0, JaCoCo met. No live payment yet: ABA answers code `21`.
 - Verified in S092 on `docs/p13-cutover-docs-and-decisions`: unit contract suite (`EventContractTest`, `ContractSuiteTest`, `GatewayRouteTableTest`, `LegacyUrlParityReportTest`), Checkstyle on `platform-test` and `gateway`, `bash scripts/ci/verify-contracts.sh main HEAD`, and `git diff --check`.
 - Previous S091 full module builds (`170cc70`): `media-service` 4+3, `payment-service` 6+11, `gateway` 16+486 (`RouteMapIT` 358, `LegacyDeprecationIT` 15); Checkstyle 0, SpotBugs 0, JaCoCo met.
 

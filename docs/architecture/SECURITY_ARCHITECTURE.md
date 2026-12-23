@@ -120,7 +120,7 @@ Merchant is **KHQR-only**: a purchase returns a QR payload, never a redirect flo
 | Signature | `hash = Base64(HMAC-SHA512(field values in fixed order, API_KEY))`; field order is part of the protocol and is asserted by a known-vector test |
 | Amount integrity | amount is taken from the **order in the database**, never from the client |
 | `tran_id` | unique per attempt, ≤ 20 chars; unique index in the database |
-| Webhook | excluded from JWT auth, but verified (provider check + `check-transaction-2`), idempotent, always answers `200` |
+| Webhook | excluded from JWT auth, but verified (`X-PayWay-HMAC-SHA512` over the body values in the alphabetical order of their keys, Q-136, and always `check-transaction-2`), idempotent, answers `200` even when the lookup fails; only a wrong signature is `400` (PAY-5) |
 | Settlement | only from `check-transaction-2`'s `payment_status_code`; a `PENDING` lookup never cancels an order |
 | Replay | duplicate callbacks cause no second settle and no second event |
 | Logging | never log merchant credentials, full request signatures, raw card data or the API key |

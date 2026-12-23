@@ -186,7 +186,7 @@ sequenceDiagram
 | Order persist fails after reserve | `POST /internal/stock/release` keyed by `orderId` | ORD-6 |
 | Cart clear fails | log + retry; order stands | CART-8 path |
 | Payment initiation fails | order stays `PENDING` with payment `FAILED`; retry or cancel allowed | PAY-1/PAY-2 |
-| Webhook never arrives | polling settles via `check-transaction-2`; expiry job cancels unpaid orders and releases stock | PAY-3, plus the P6 expiry-job test |
+| Webhook never arrives | polling settles via `check-transaction-2`; the expiry job asks PayWay too, settles what was paid, and only then cancels unpaid orders and releases stock (BUG-045) | PAY-3, plus the P6 expiry-job test |
 | Order cancelled after payment | `payment-service` refunds; catalog releases stock; `refundStatus` becomes `PARTIAL`/`FULL` — **`orderStatus` is `CANCELLED`**, because there is no `REFUNDED` member in `OrderStatus` (§19.2) | ORD-9, PAY-4 |
 | Duplicate webhook | unique `tran_id` + `processed_events` — settles once | PAY-4, PAY-5 |
 | Saga worker killed mid-flight | recovery job reconciles reserve/persist/release by `orderId` | P5 chaos test |
@@ -214,6 +214,7 @@ check-transaction-2 (authoritative)
 Non-negotiables:
 
 - The **webhook is a trigger**, never a settlement (spec §19.7, §20.5). Settlement reads ABA's answer.
+- Nothing expires before PayWay says it is unpaid. While PayWay cannot be asked, the payment stays `PENDING` (Q-137).
 - A settlement that updates zero rows means "already settled" — not an error, and never a second event.
 - `payment-service` is the source of truth for *money collected*; `order-service` for *fulfilment*. Neither infers the other.
 - Refunds are separate records with their own provider reference, not edits of the original payment.
