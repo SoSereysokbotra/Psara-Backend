@@ -1,75 +1,55 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S087 · 2026-12-23 · Agent: Claude · Branch: none open; everything is merged to `main` (`b673519`, main CI green)
+> **Session:** S088 · 2026-12-23 · Branch: `feat/p13-legacy-url-parity-t8` (ready to squash-merge into `main` from `0e36a2c`)
 
 ## 1. Phase state
 
-- **Current phase:** P13 (gateway), started under exception `ISS-023` at the owner's request; the P12 gate (and P5–P11 gates) are still open. BUG-041, BUG-042 and BUG-043 are merged (`40f4c27`, `54283ba`, `26280ea`).
+- **Current phase:** P13 (gateway), started under exception `ISS-023` at the owner's request; the P12 gate (and P5–P11 gates) are still open.
 - **Last completed work:**
-  - P13-T1/T2 and the external half of T3, merged as `b56eec0` (main CI green): every service's contract paths behind one off-by-default switch per service (Q-127). See S083.
-  - P13-T4: request body limits, 6 MB (25 MB multipart), `413 FILE_TOO_LARGE` (Q-128), merged as `2838e80` (main CI green). See S084.
-  - P13-T5: a circuit breaker per route around a `GET`/`HEAD`-only retry (Q-129), merged as `991ba21` (main CI green). See S085.
-  - P13-T11: `Deprecation`/`Sunset` headers on legacy paths with an `/api/v1` twin, off by default (Q-130), merged as `3668ea9` (main CI green). See S086.
-  - P13-T6: aggregated docs from the committed contracts at `/v3/api-docs/<service>`, off by default (Q-131), merged as `b673519` (main CI green). See S087.
+  - P13-T1/T2/T3 external (`b56eec0`), P13-T4 (`2838e80`), P13-T5 (`991ba21`), P13-T11 (`3668ea9`), P13-T6 (`b673519` / `0e36a2c`), main CI green.
+  - **P13-T8 (S088):** Generated `docs/ops/legacy-url-parity.md` and `LegacyUrlParityReportTest` comparing all 164 Express routes in `D:\khmer-craft-share` and 199 §20.1–§20.16 targets against all 372 operations across the 16 `contracts/openapi/*.yaml` files. Logged `ISS-028`, `Q-132`, `Q-133`.
 - **Next exact action:**
-  1. P13-T8: legacy URL parity report (`docs/phases/PHASE-P13.md` §2.2, §5): every legacy route in `D:\khmer-craft-share` (read-only, do not run it) and every §20 path, each mapped to its owning service's contract path or flagged. New branch from `main`.
-  2. P13-T7: the contract suite in CI (OpenAPI diff already runs via `scripts/ci/verify-contracts.sh`; add the missing golden-fixture and AsyncAPI checks, and record the Pact decision as an open question if the spec's Q-01 is unresolved).
-  3. T9, T10, T12 and T14 need staging and the owner.
-  4. Owner decisions waiting: the deprecation and sunset dates (Q-130) and ISS-027 (the seller finance endpoint no service serves).
+  1. **P13-T7:** Contract suite in CI (`PHASE-P13.md` §2.2, §5; `scripts/ci/verify-contracts.sh`). Inspect what already runs (OpenAPI lint/diff + AsyncAPI validate) vs what is missing (golden response fixtures + internal fixtures + Pact/Q-01 handling), add the CI checks that run without staging, and log `TODO(decision)` / `open-questions.md` for unresolved Pact pairs (`Q-01`).
+  2. T9, T10, T12 and T14 need staging and the owner.
+  3. Owner decisions waiting: deprecation/sunset dates (`Q-130`), seller finance route (`ISS-027`), `/api/v1` aliases on `media-service` & `payment-service` (`ISS-028`), gateway system paths (`Q-132`), and §20 table alignment (`Q-133`).
 
 ## 2. Verification status
 
-- `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 14 unit + 467 IT (`RouteMapIT` 341, `LegacyDeprecationIT` 13, `ApiDocsIT` 3, `RequestSizeIT` 5, `ResilienceIT` 5), coverage met, Checkstyle 0, SpotBugs 0.
-- No contract change. Full reactor not run locally (CI runs it).
-- Main CI green on `54283ba` (the three bug fixes), `b56eec0` (route table), `2838e80` (size limits), `991ba21` (retries and breakers), `3668ea9` (deprecation headers) and `b673519` (aggregated docs).
+- `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 16 unit + 467 IT, JaCoCo coverage met, Checkstyle 0 violations, SpotBugs 0 bugs.
+- `bash scripts/ci/verify-contracts.sh main HEAD`: exited 0.
+- Full reactor not run locally (gateway-only + docs/contracts verification run; CI runs reactor on `main`).
 
 ## 3. Files touched
 
-- **S087 gateway:** `pom.xml` (copies the contracts into the jar), `docs/ApiDocsConfiguration` (new), `application.yml`; tests `ApiDocsIT` (new), `WebsiteRoutesDisabledIT`, `PackagedJarIT`. Docs: Q-131, `API_CONTRACT_STRATEGY.md` §6, `SECURITY_ARCHITECTURE.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
-- **S086 gateway:** `config/DeprecationProperties` (new), `filter/LegacyDeprecationFilter` (new), `config/GatewayConfiguration` (registers the properties), `application.yml`; tests `LegacyDeprecationIT`, `config/DeprecationPropertiesTest` (new), `WebsiteRoutesDisabledIT`. Docs: Q-130, `API_CONTRACT_STRATEGY.md` §9, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
-- **S085 gateway:** `pom.xml` (reactive Resilience4j breaker), `config/GatewayConfiguration` (`resilient`), `filter/GatewayErrorHandler` (open breaker is 503), `application.yml` (breaker settings); tests `ResilienceIT` (new), `GatewayTestSupport` (`drop=true`, `slow=true`). Docs: Q-129, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
-- **S084 gateway:** `filter/RequestSizeFilter` (new), `filter/GatewayErrorHandler` (a `PlatformException` keeps its code), `config/GatewayProperties` (two limits), `application.yml`; tests `RequestSizeIT` (new), `GatewayTestSupport` (body-reading upstream path). Docs: Q-128, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `SESSION_LOG.md`, this file.
-- **S083 gateway main:** `config/RouteTable` (new, reads the table), `config/ServiceRouteProperties` (new, one switch per service), `config/GatewayConfiguration` (routes from the table), `resources/gateway-routes.yml` (new, generated), `resources/application.yml` (16 switches); removed `Auth/Catalog/Store/CartRouteProperties`.
-- **gateway tests:** `config/GatewayRouteTableTest` (new), `RouteMapIT` (new), `GatewayTestSupport` (an upstream per service), `AuthRouteIT`, `WebsiteRoutesEnabledIT` (property names; catalog and store writes follow their switch).
-- **Docs:** `open-questions.md` (Q-127), `ISSUES.md` (ISS-023, ISS-027), `API_CONTRACT_STRATEGY.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `PHASE-P13.md`, `PROGRESS.md`, `TRACEABILITY.md`, `TECH_DEBT.md`, `SESSION_LOG.md`, this file.
+- `docs/ops/legacy-url-parity.md` (new): Full legacy URL & spec §20 parity report (164 legacy Express, 199 §20 union, 372 OpenAPI ops).
+- `platform-services/gateway/src/test/java/dev/khmercraft/gateway/config/LegacyUrlParityReportTest.java` (new): Generates (`PARITY_REPORT_EXPORT=true`) and verifies `docs/ops/legacy-url-parity.md` and cross-checks `D:\khmer-craft-share\apps\api\src\` when present locally.
+- `docs/agent/ISSUES.md` (`ISS-028`), `docs/decisions/open-questions.md` (`Q-132`, `Q-133`), `docs/phases/PHASE-P13.md`, `docs/agent/PROGRESS.md`, `docs/agent/SESSION_LOG.md` (S088), this file.
 
 ## 4. Open decisions (defaults applied)
 
-- **Q-127 (route table):**
-  - The gateway routes exact contract paths, unchanged, instead of the prefix rewrites of §20.15.
-  - A switch moves all of a service's paths and methods, so writes move with reads.
-  - Paths no contract declares stay on legacy, and so does `/.well-known/jwks.json` (it moves with the identity cutover, ADR-0023).
-  - When a contract changes, rerun the gateway tests with `GATEWAY_ROUTES_EXPORT=true` to regenerate `gateway-routes.yml`.
-- **Q-128 (body limits):** every non-multipart body gets the 6 MB limit, not only JSON; a body without a length is counted as it streams; the refusal is `413 FILE_TOO_LARGE`.
-- **Q-129 (retries, breakers):** only `GET`/`HEAD` with no answer are retried; a breaker counts only calls with no answer, never a service's own error; no custom fallback bodies; time limiter and bulkhead off.
-- **Q-130 (deprecation headers):** off until the owner sets both dates; only legacy paths with an `/api/v1` twin are marked (media and payment have none); RFC 9745/8594 syntax.
-- **Q-131 (aggregated docs):** the committed contracts, not the live documents; no Swagger UI bundled; off by default.
-- **ISS-027:** `GET /api/sellers/my-stores/{id}/finance` has no service, so it stays on legacy. The owner decides whether payout-service builds it.
-- Q-115 and Q-117…Q-126 are still open.
+- **Q-127…Q-131:** Route table exact-path matching, body limits (6 MB / 25 MB), GET/HEAD retries & breakers, deprecation headers (off), aggregated docs from committed contracts (off).
+- **ISS-027:** `GET /api/sellers/my-stores/{storeId}/finance` has no service, stays on legacy.
+- **ISS-028:** `media-service` (4 paths) and `payment-service` (11 paths / 12 ops) have no `/api/v1` aliases yet.
+- **Q-132:** Legacy `/`, `/health`, `/ready`, `/api-docs`, `/api-docs.json` and dev-only `simulate` routes omitted from OpenAPI; Actuator & `Q-131` docs replace health/docs, `/` falls through to legacy.
+- **Q-133:** Four P6/P7 endpoints in OpenAPI without §20 table rows stay in OpenAPI for P13-T15 reconciliation.
 
 ## 5. Known broken / partial
 
-- The finance endpoint is missing (ISS-027).
-- The media and review services both default to port 8089, so one URI must be set explicitly when both switches are on.
-- P13-T7…T10 and T12…T15 are not started. Breaker state is per gateway instance.
-- Not built: P12-T14 backfill. The G5 Mailpit evidence has not been taken. The support ETL has not been run on the production copy.
-- Still open from earlier phases: Q-83 and the P11 POS ETL.
+- Finance endpoint missing (`ISS-027`); `media-service` and `payment-service` lack `/api/v1` aliases (`ISS-028`).
+- Media and review services both default to port 8089.
+- P13-T7, T9, T10, T12–T15 not started; P12-T14 backfill, G5 Mailpit evidence, support ETL, Q-83, POS ETL still open.
 - No open defects in `BUGS.md`.
 
 ## 6. Do not touch
 
 - `.kilo/` (never `git add` it), `deploy/compose/.env`, `edl-*` containers, applied migrations, the spec, `D:\khmer-craft-share` (read-only; do not run it).
-- Do not hand-edit `gateway-routes.yml`; regenerate it.
+- Do not hand-edit `gateway-routes.yml` or `docs/ops/legacy-url-parity.md`; regenerate via test flags.
 
 **Owner working rules:** push and squash-merge each finished, verified task branch to `main` without asking; do not wait for CI (watch it in the background, report only failures); never ask the owner to run `gh auth login`; report in plain, simple language.
 
 ## 7. Environment notes
 
-- **JDK:** `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`. Run `.\mvnw.cmd` from PowerShell, or `./mvnw` from Git Bash with `JAVA_HOME` exported.
+- **JDK:** `/c/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot`. Run `.\mvnw.cmd` (PowerShell) or `./mvnw` (Git Bash with `JAVA_HOME`).
 - **Docker Desktop** must be running for Testcontainers.
-- **Ports:** auth 8082, notification 8083, catalog 8084, store 8085, cart 8086, order 8087, payment 8088, media/review 8089, payout 8090, promotion 8091, pos 8092, support 8093, analytics 8094, share 8095, admin 8096. Gateway 8080.
-- **After changing a platform module**, install it (`-pl platform/... install -DskipTests`) or build with `-am` before running a single service (MIS-020).
-- **Before merging new ITs**, run the module once with `-Dfailsafe.runOrder=reversealphabetical` (MIS-021).
-- **A `NoClassDefFoundError` naming a class without its package** means a stale class in `target/`: run with `clean`.
-- **Output filters:** don't pipe Maven through PowerShell `Select-Object -First N`; it stops the build. Write the log to a file and grep it.
-- **Contracts:** after every export, run `bash scripts/ci/verify-contracts.sh main HEAD` (MIS-019). To export, set `OPENAPI_CONTRACT_EXPORT=true` and run the service's `OpenApiContractIT`. A contract change also needs the gateway table regenerated (`GATEWAY_ROUTES_EXPORT=true`).
+- **Parity report:** rerun `PARITY_REPORT_EXPORT=true ./mvnw -B -pl platform-services/gateway test -Dtest=LegacyUrlParityReportTest` after any contract or §20 change.
+- **Contracts:** `bash scripts/ci/verify-contracts.sh main HEAD` (ensure Node on PATH on Windows).
