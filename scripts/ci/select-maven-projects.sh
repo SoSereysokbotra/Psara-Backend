@@ -3,8 +3,27 @@ set -euo pipefail
 
 base_sha="${1:-}"
 head_sha="${2:-HEAD}"
+event_name="${EVENT_NAME:-}"
 if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]]; then
   base_sha="$(git rev-parse "${head_sha}^" 2>/dev/null || git hash-object -t tree /dev/null)"
+fi
+
+if [[ "$event_name" == "workflow_dispatch" ]]; then
+  base_sha="$(git rev-parse "${head_sha}^" 2>/dev/null || git hash-object -t tree /dev/null)"
+  full=true
+  run_tests=true
+  run_contracts=true
+  build_reference_image=true
+  modules_csv=""
+  {
+    echo "base_sha=$base_sha"
+    echo "full=$full"
+    echo "modules=$modules_csv"
+    echo "run_tests=$run_tests"
+    echo "run_contracts=$run_contracts"
+    echo "build_reference_image=$build_reference_image"
+  } >> "$GITHUB_OUTPUT"
+  exit 0
 fi
 
 changed_paths="$(git diff --name-only "$base_sha" "$head_sha")"

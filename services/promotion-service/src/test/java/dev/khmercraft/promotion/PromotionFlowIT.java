@@ -3,6 +3,7 @@ package dev.khmercraft.promotion;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import dev.khmercraft.messaging.EventEnvelope;
@@ -17,6 +18,8 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
@@ -432,10 +435,11 @@ class PromotionFlowIT extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("PROMO-7, PROMO-8: only live, approved, paid-or-house slides, in order; BRAND_ADS falls back, HERO does not")
-    void activeSlides() {
+    void activeSlides() throws IOException {
         JsonNode fallback = publicGet("/api/promotions/active");
         assertThat(fallback.isArray()).isTrue();
         assertThat(fallback).as("PROMO-8").hasSize(5);
+        assertThat(fallback).isEqualTo(contractFixture("promotion/active-slides-response.json"));
         assertThat(fallback.get(0).path("id").asText()).isEqualTo("default-lv");
         assertThat(fallback.get(0).path("isDefault").asBoolean()).isTrue();
         assertThat(fallback.get(0).has("placement")).isFalse();
@@ -699,6 +703,18 @@ class PromotionFlowIT extends AbstractIntegrationTest {
         assertThat(delete(base + "/" + stale, SELLER_A, TestUserRole.SELLER).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(get("/api/sellers/my-stores/not-a-uuid/promotions", SELLER_A, TestUserRole.SELLER).getBody()
                 .at("/error/code").asText()).isEqualTo("STORE_NOT_FOUND");
+    }
+
+    private static JsonNode contractFixture(String relativePath) throws IOException {
+        Path directory = Path.of("").toAbsolutePath();
+        while (directory != null && !Files.isDirectory(directory.resolve("contracts"))) {
+            directory = directory.getParent();
+        }
+        if (directory == null) {
+            throw new IllegalStateException("Could not locate contracts/fixtures from working directory");
+        }
+        Path fixture = directory.resolve("contracts/fixtures").resolve(relativePath);
+        return new ObjectMapper().readTree(Files.readString(fixture, StandardCharsets.UTF_8));
     }
 
     // ------------------------------------------------------------- helpers

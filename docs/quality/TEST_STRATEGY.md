@@ -74,12 +74,12 @@ Per service, assert:
 
 Two directions, both in CI:
 
-1. **Consumer-driven** (Pact or the tool chosen under Q-01). Minimum pairs: `web → gateway → catalog/store/order/payment`, `order → catalog`, `order → cart`, `order → payment`, `payment → order`, `notification` consumers. Providers verify in CI.
+1. **Consumer-driven** (Pact broker and exact pairs remain open under Q-01 and Q-134; CI currently uses OpenAPI diff plus shared internal fixtures under `contracts/fixtures/internal/` verified by both owner and caller).
 2. **OpenAPI diff** on every PR: a breaking change (removed path, removed/renamed field, narrowed type, new required request field, changed status) fails unless the PR carries `breaking-api` and an ADR.
 
-**AsyncAPI**: every event has a JSON Schema in `contracts/asyncapi/khmercraft-events.yaml`. Producer tests check the messages they published, consumer tests handle every documented example (`EventContract` in `platform-test`; how to add an event: `EVENT_AND_SAGA_DESIGN.md` §13). A malformed payload is retried, then dead-lettered.
+**AsyncAPI**: every event has a JSON Schema in `contracts/asyncapi/khmercraft-events.yaml`. Producer tests check the messages they published, consumer tests handle every documented example (`EventContract` in `platform-test`; `EventContractTest` + `ContractSuiteTest` verify all schemas and cross-service event literals in CI; how to add an event: `EVENT_AND_SAGA_DESIGN.md` §13). A malformed payload is retried, then dead-lettered.
 
-**Golden fixtures**: the legacy shapes in [`../architecture/API_CONTRACT_STRATEGY.md`](../architecture/API_CONTRACT_STRATEGY.md) §5 are asserted field by field.
+**Golden fixtures**: the legacy shapes in [`../architecture/API_CONTRACT_STRATEGY.md`](../architecture/API_CONTRACT_STRATEGY.md) §5 are asserted field by field (`contracts/fixtures/{auth,catalog,store,cart,promotion,internal}/`), validated for UTF-8 JSON syntax in `scripts/ci/verify-contracts.sh`, and checked in `ContractSuiteTest` plus each service's `*ResponseContractIT`.
 
 ---
 
