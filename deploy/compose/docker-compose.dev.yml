@@ -6,10 +6,59 @@
 #   docker compose -f deploy/compose/docker-compose.dev.yml exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d khmercraft -f /docker-entrypoint-initdb.d/10-service-schemas.sql'
 #   docker compose -f deploy/compose/docker-compose.dev.yml --profile search up -d --wait   # + OpenSearch
 #
-# Services run from the IDE against this stack; they are not containerised in development.
+# Services run from the IDE/host by default (`.\scripts\dev\start-local.ps1`), or inside Docker via:
+#   docker compose -f deploy/compose/docker-compose.dev.yml --profile services up -d --build --wait
 # Every container has a health check, and every port binds to 127.0.0.1 only.
 
 name: khmercraft
+
+x-service-common-env: &service-common-env
+  SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+  JWT_ISSUER: ${JWT_ISSUER:-http://localhost:8080}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-khmercraft-api}
+  JWT_JWK_SET_URI: http://auth-service:8082/.well-known/jwks.json
+  SERVICE_TOKEN_SECRET: ${SERVICE_TOKEN_SECRET:-khmercraft-service-token-local-only-01}
+  REPORT_URL_SECRET: ${REPORT_URL_SECRET:-khmercraft-report-url-local-only-0001}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?copy deploy/compose/.env.example to deploy/compose/.env}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: 5672
+  RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:?copy deploy/compose/.env.example to deploy/compose/.env}
+  RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?copy deploy/compose/.env.example to deploy/compose/.env}
+  SMTP_HOST: mailpit
+  SMTP_PORT: 1025
+  SMTP_USERNAME: dev
+  SMTP_PASSWORD: dev
+  S3_ENDPOINT: http://minio:9000
+  S3_BUCKET: khmercraft-media
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:?copy deploy/compose/.env.example to deploy/compose/.env}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?copy deploy/compose/.env.example to deploy/compose/.env}
+  MEDIA_CDN_BASE_URL: http://localhost:9000/khmercraft-media
+  WEB_URL: ${WEB_URL:-http://localhost:3000}
+  API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:8080}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:4200}
+  PAYWAY_ENABLED: "false"
+  PAYWAY_MERCHANT_ID: dev-merchant
+  PAYWAY_API_KEY: dev-api-key
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tempo:4318/v1/traces}
+  AUTH_SERVICE_URI: http://auth-service:8082
+  NOTIFICATION_SERVICE_URI: http://notification-service:8083
+  CATALOG_SERVICE_URI: http://catalog-service:8084
+  STORE_SERVICE_URI: http://store-service:8085
+  CART_SERVICE_URI: http://cart-service:8086
+  ORDER_SERVICE_URI: http://order-service:8087
+  PAYMENT_SERVICE_URI: http://payment-service:8088
+  MEDIA_SERVICE_URI: http://media-service:8089
+  PAYOUT_SERVICE_URI: http://payout-service:8090
+  PROMOTION_SERVICE_URI: http://promotion-service:8091
+  POS_SERVICE_URI: http://pos-service:8092
+  SUPPORT_SERVICE_URI: http://support-service:8093
+  ANALYTICS_SERVICE_URI: http://analytics-service:8094
+  SHARE_SERVICE_URI: http://share-service:8095
+  ADMIN_SERVICE_URI: http://admin-service:8096
+  REVIEW_SERVICE_URI: http://review-service:8097
+  REFERENCE_SERVICE_URI: http://reference-service:8081
 
 services:
   postgres:
@@ -244,6 +293,408 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # ---- Containerised services (optional; start with --profile services) ----
+
+  # One-shot ephemeral dev RS256 signing keypair for auth-service inside Compose.
+  dev-secrets-init:
+    image: maven:3.9.11-eclipse-temurin-21
+    profiles: ["services"]
+    volumes: ["devsecrets:/run/dev-secrets"]
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -s /run/dev-secrets/jwt.pem ]; then
+          cat <<'EOF' > /tmp/DevKeyGen.java
+        import java.nio.file.*;
+        import java.security.KeyPairGenerator;
+        import java.util.Base64;
+        public class DevKeyGen {
+          public static void main(String[] args) throws Exception {
+            var kpg = KeyPairGenerator.getInstance("RSA");
+            kpg.initialize(2048);
+            byte[] pkcs8 = kpg.generateKeyPair().getPrivate().getEncoded();
+            String pem = "-----BEGIN PRIVATE KEY-----\n"
+                + Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(pkcs8)
+                + "\n-----END PRIVATE KEY-----\n";
+            Files.writeString(Path.of("/run/dev-secrets/jwt.pem"), pem);
+          }
+        }
+        EOF
+          java /tmp/DevKeyGen.java
+          chmod 644 /run/dev-secrets/jwt.pem
+        fi
+    restart: "no"
+
+  auth-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/auth-service, SERVICE_NAME: auth-service, SERVICE_PORT: 8082 }
+    image: khmercraft/auth-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8082
+      DB_AUTH_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=auth
+      DB_AUTH_USER: svc_auth
+      DB_AUTH_PASSWORD: ${DB_AUTH_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    volumes: ["devsecrets:/run/dev-secrets:ro"]
+    entrypoint: ["sh", "-c", "export JWT_SECRET=\"$(cat /run/dev-secrets/jwt.pem)\"; exec java -Xms96m -Xmx256m -XX:MaxRAMPercentage=75 -jar /app/app.jar"]
+    ports: ["127.0.0.1:8082:8082"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      dev-secrets-init: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  notification-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/notification-service, SERVICE_NAME: notification-service, SERVICE_PORT: 8083 }
+    image: khmercraft/notification-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8083
+      DB_NOTIFICATION_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=notification
+      DB_NOTIFICATION_USER: svc_notification
+      DB_NOTIFICATION_PASSWORD: ${DB_NOTIFICATION_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8083:8083"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  catalog-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/catalog-service, SERVICE_NAME: catalog-service, SERVICE_PORT: 8084 }
+    image: khmercraft/catalog-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8084
+      DB_CATALOG_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=catalog
+      DB_CATALOG_USER: svc_catalog
+      DB_CATALOG_PASSWORD: ${DB_CATALOG_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8084:8084"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  store-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/store-service, SERVICE_NAME: store-service, SERVICE_PORT: 8085 }
+    image: khmercraft/store-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8085
+      DB_STORE_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=store
+      DB_STORE_USER: svc_store
+      DB_STORE_PASSWORD: ${DB_STORE_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8085:8085"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  cart-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/cart-service, SERVICE_NAME: cart-service, SERVICE_PORT: 8086 }
+    image: khmercraft/cart-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8086
+      DB_CART_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=cart
+      DB_CART_USER: svc_cart
+      DB_CART_PASSWORD: ${DB_CART_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8086:8086"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  order-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/order-service, SERVICE_NAME: order-service, SERVICE_PORT: 8087 }
+    image: khmercraft/order-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8087
+      DB_ORDER_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=order
+      DB_ORDER_USER: svc_order
+      DB_ORDER_PASSWORD: ${DB_ORDER_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8087:8087"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  payment-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/payment-service, SERVICE_NAME: payment-service, SERVICE_PORT: 8088 }
+    image: khmercraft/payment-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8088
+      DB_PAYMENT_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=payment
+      DB_PAYMENT_USER: svc_payment
+      DB_PAYMENT_PASSWORD: ${DB_PAYMENT_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8088:8088"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  media-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/media-service, SERVICE_NAME: media-service, SERVICE_PORT: 8089 }
+    image: khmercraft/media-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8089
+      DB_MEDIA_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=media
+      DB_MEDIA_USER: svc_media
+      DB_MEDIA_PASSWORD: ${DB_MEDIA_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8089:8089"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      minio: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  payout-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/payout-service, SERVICE_NAME: payout-service, SERVICE_PORT: 8090 }
+    image: khmercraft/payout-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8090
+      DB_PAYOUT_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=payout
+      DB_PAYOUT_USER: svc_payout
+      DB_PAYOUT_PASSWORD: ${DB_PAYOUT_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8090:8090"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  promotion-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/promotion-service, SERVICE_NAME: promotion-service, SERVICE_PORT: 8091 }
+    image: khmercraft/promotion-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8091
+      DB_PROMOTION_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=promotion
+      DB_PROMOTION_USER: svc_promotion
+      DB_PROMOTION_PASSWORD: ${DB_PROMOTION_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8091:8091"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  pos-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/pos-service, SERVICE_NAME: pos-service, SERVICE_PORT: 8092 }
+    image: khmercraft/pos-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8092
+      DB_POS_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=pos
+      DB_POS_USER: svc_pos
+      DB_POS_PASSWORD: ${DB_POS_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8092:8092"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  support-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/support-service, SERVICE_NAME: support-service, SERVICE_PORT: 8093 }
+    image: khmercraft/support-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8093
+      DB_SUPPORT_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=support
+      DB_SUPPORT_USER: svc_support
+      DB_SUPPORT_PASSWORD: ${DB_SUPPORT_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8093:8093"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  analytics-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/analytics-service, SERVICE_NAME: analytics-service, SERVICE_PORT: 8094 }
+    image: khmercraft/analytics-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8094
+      DB_ANALYTICS_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=analytics
+      DB_ANALYTICS_USER: svc_analytics
+      DB_ANALYTICS_PASSWORD: ${DB_ANALYTICS_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8094:8094"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  share-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/share-service, SERVICE_NAME: share-service, SERVICE_PORT: 8095 }
+    image: khmercraft/share-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8095
+    ports: ["127.0.0.1:8095:8095"]
+    depends_on:
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  admin-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/admin-service, SERVICE_NAME: admin-service, SERVICE_PORT: 8096 }
+    image: khmercraft/admin-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8096
+      DB_ADMIN_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=admin
+      DB_ADMIN_USER: svc_admin
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8096:8096"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  review-service:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: services/review-service, SERVICE_NAME: review-service, SERVICE_PORT: 8097 }
+    image: khmercraft/review-service:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8097
+      DB_REVIEW_URL: jdbc:postgresql://postgres:5432/khmercraft?currentSchema=review
+      DB_REVIEW_USER: svc_review
+      DB_REVIEW_PASSWORD: ${DB_REVIEW_PASSWORD:?copy the updated .env.example to deploy/compose/.env}
+    ports: ["127.0.0.1:8097:8097"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  api-gateway:
+    profiles: ["services"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/service.Dockerfile
+      args: { MODULE_PATH: platform-services/gateway, SERVICE_NAME: gateway, SERVICE_PORT: 8080 }
+    image: khmercraft/api-gateway:dev
+    environment:
+      <<: *service-common-env
+      PORT: 8080
+      GATEWAY_ADMIN_ROUTE_ENABLED: "true"
+      GATEWAY_ANALYTICS_ROUTE_ENABLED: "true"
+      GATEWAY_AUTH_ROUTE_ENABLED: "true"
+      GATEWAY_CART_ROUTE_ENABLED: "true"
+      GATEWAY_CATALOG_ROUTE_ENABLED: "true"
+      GATEWAY_MEDIA_ROUTE_ENABLED: "true"
+      GATEWAY_NOTIFICATION_ROUTE_ENABLED: "true"
+      GATEWAY_ORDER_ROUTE_ENABLED: "true"
+      GATEWAY_PAYMENT_ROUTE_ENABLED: "true"
+      GATEWAY_PAYOUT_ROUTE_ENABLED: "true"
+      GATEWAY_POS_ROUTE_ENABLED: "true"
+      GATEWAY_PROMOTION_ROUTE_ENABLED: "true"
+      GATEWAY_REVIEW_ROUTE_ENABLED: "true"
+      GATEWAY_SHARE_ROUTE_ENABLED: "true"
+      GATEWAY_STORE_ROUTE_ENABLED: "true"
+      GATEWAY_SUPPORT_ROUTE_ENABLED: "true"
+      GATEWAY_API_DOCS_ENABLED: "true"
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8080}:8080"]
+    depends_on:
+      redis: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      store-service: { condition: service_healthy }
+      cart-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+      payment-service: { condition: service_healthy }
+      media-service: { condition: service_healthy }
+      payout-service: { condition: service_healthy }
+      promotion-service: { condition: service_healthy }
+      pos-service: { condition: service_healthy }
+      support-service: { condition: service_healthy }
+      analytics-service: { condition: service_healthy }
+      share-service: { condition: service_healthy }
+      admin-service: { condition: service_healthy }
+      review-service: { condition: service_healthy }
+      notification-service: { condition: service_healthy }
+    restart: unless-stopped
+
 volumes:
   pgdata:
   redisdata:
@@ -254,3 +705,4 @@ volumes:
   grafanadata:
   lokidata:
   tempodata:
+  devsecrets:
