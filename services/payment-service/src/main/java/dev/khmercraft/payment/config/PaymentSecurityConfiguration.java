@@ -22,7 +22,8 @@ public class PaymentSecurityConfiguration {
             public void authorize(
                     AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry routes) {
                 routes.requestMatchers(OPERATIONS).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/payments/aba-payway/callback").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/payments/aba-payway/callback",
+                                "/api/v1/payments/aba-payway/callback").permitAll()
                         .anyRequest().authenticated();
             }
         };

@@ -24,6 +24,8 @@ class LegacyDeprecationIT extends GatewayTestSupport {
         "/api/products/handwoven-silk-krama",
         "/api/sellers/my-stores/0199/orders",
         "/api/admin/users",
+        "/api/payments/0199",
+        "/api/media/0199",
         "/auth/login",
         "/api/auth/me"
     })
@@ -38,8 +40,8 @@ class LegacyDeprecationIT extends GatewayTestSupport {
     @ValueSource(strings = {
         "/api/v1/products",
         "/api/v1/auth/me",
-        "/api/payments/0199",
-        "/api/media/0199",
+        "/api/v1/payments/0199",
+        "/api/v1/media/0199",
         "/api/unknown",
         "/"
     })

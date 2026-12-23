@@ -107,13 +107,13 @@ public class SubscriptionController {
     }
 
     @Operation(summary = "List active subscription plans and server prices")
-    @GetMapping("/api/subscriptions/plans")
+    @GetMapping({"/api/subscriptions/plans", "/api/v1/subscriptions/plans"})
     public PlanCatalogueResponse plans() {
         return new PlanCatalogueResponse(subscriptions.listPlans());
     }
 
     @Operation(summary = "Start ABA PayWay checkout for a paid subscription plan")
-    @PostMapping("/api/subscriptions/checkout")
+    @PostMapping({"/api/subscriptions/checkout", "/api/v1/subscriptions/checkout"})
     public SubscriptionCheckoutResult checkout(
             @Parameter(hidden = true) CurrentUser caller,
             @Valid @RequestBody SubscriptionPlanRequest request) {
@@ -121,7 +121,7 @@ public class SubscriptionController {
     }
 
     @Operation(summary = "Downgrade to STARTER; paid plans require checkout")
-    @PostMapping("/api/subscriptions/upgrade")
+    @PostMapping({"/api/subscriptions/upgrade", "/api/v1/subscriptions/upgrade"})
     public StoreSubscriptionView upgrade(
             @Parameter(hidden = true) CurrentUser caller,
             @Valid @RequestBody SubscriptionPlanRequest request) {
@@ -129,7 +129,7 @@ public class SubscriptionController {
     }
 
     @Operation(summary = "Poll and settle a subscription payment")
-    @GetMapping("/api/subscriptions/payments/{paymentId}/status")
+    @GetMapping({"/api/subscriptions/payments/{paymentId}/status", "/api/v1/subscriptions/payments/{paymentId}/status"})
     public SubscriptionPaymentStatusView paymentStatus(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID paymentId) {
@@ -137,7 +137,7 @@ public class SubscriptionController {
     }
 
     @Operation(summary = "Get current subscription and read-time effectivePlan for a store")
-    @GetMapping("/api/subscriptions/{storeId}")
+    @GetMapping({"/api/subscriptions/{storeId}", "/api/v1/subscriptions/{storeId}"})
     public StoreSubscriptionView getSubscription(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID storeId) {
@@ -145,7 +145,7 @@ public class SubscriptionController {
     }
 
     @Operation(summary = "List subscription billing history for a store")
-    @GetMapping("/api/subscriptions/{storeId}/payments")
+    @GetMapping({"/api/subscriptions/{storeId}/payments", "/api/v1/subscriptions/{storeId}/payments"})
     public SubscriptionPaymentListResponse listStorePayments(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID storeId,
@@ -156,7 +156,7 @@ public class SubscriptionController {
     }
 
     @Operation(summary = "Admin view of all subscription payments")
-    @GetMapping("/api/admin/subscription-payments")
+    @GetMapping({"/api/admin/subscription-payments", "/api/v1/admin/subscription-payments"})
     public SubscriptionPaymentListResponse listAdminPayments(
             @Parameter(hidden = true) CurrentUser caller,
             @RequestParam(required = false) SubscriptionPaymentStatus status,

@@ -10,12 +10,33 @@ servers:
 security:
 - bearerAuth: []
 paths:
-  /api/subscriptions/upgrade:
+  /api/v1/subscriptions/upgrade:
     post:
       tags:
       - Subscriptions
       summary: Downgrade to STARTER; paid plans require checkout
       operationId: upgrade
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionPlanRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubscriptionView"
+      security:
+      - bearerAuth: []
+  /api/subscriptions/upgrade:
+    post:
+      tags:
+      - Subscriptions
+      summary: Downgrade to STARTER; paid plans require checkout
+      operationId: upgrade_1
       requestBody:
         content:
           application/json:
@@ -52,7 +73,28 @@ paths:
                 $ref: "#/components/schemas/SubscriptionCheckoutResult"
       security:
       - bearerAuth: []
-  /api/payments/{paymentId}/refund:
+  /api/v1/subscriptions/checkout:
+    post:
+      tags:
+      - Subscriptions
+      summary: Start ABA PayWay checkout for a paid subscription plan
+      operationId: checkout_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionPlanRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionCheckoutResult"
+      security:
+      - bearerAuth: []
+  /api/v1/payments/{paymentId}/refund:
     post:
       tags:
       - Payments
@@ -79,12 +121,60 @@ paths:
                 $ref: "#/components/schemas/RefundResponse"
       security:
       - bearerAuth: []
+  /api/payments/{paymentId}/refund:
+    post:
+      tags:
+      - Payments
+      summary: Refund a settled payment (admin only)
+      operationId: refund_1
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefundPaymentRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundResponse"
+      security:
+      - bearerAuth: []
   /api/payments/aba-payway/checkout:
     post:
       tags:
       - Payments
       summary: Generate ABA PayWay KHQR payload for an order
-      operationId: checkout_1
+      operationId: checkout_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AbaCheckoutRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutQrResult"
+      security:
+      - bearerAuth: []
+  /api/v1/payments/aba-payway/checkout:
+    post:
+      tags:
+      - Payments
+      summary: Generate ABA PayWay KHQR payload for an order
+      operationId: checkout_3
       requestBody:
         content:
           application/json:
@@ -120,28 +210,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CallbackAck"
-  /api/subscriptions/{storeId}:
-    get:
+  /api/v1/payments/aba-payway/callback:
+    post:
       tags:
-      - Subscriptions
-      summary: Get current subscription and read-time effectivePlan for a store
-      operationId: getSubscription
-      parameters:
-      - name: storeId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+      - Payments
+      summary: ABA PayWay server callback (trigger only)
+      operationId: callback_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: object
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StoreSubscriptionView"
-      security:
-      - bearerAuth: []
+                $ref: "#/components/schemas/CallbackAck"
   /api/subscriptions/{storeId}/payments:
     get:
       tags:
@@ -178,12 +266,107 @@ paths:
                 $ref: "#/components/schemas/SubscriptionPaymentListResponse"
       security:
       - bearerAuth: []
+  /api/v1/subscriptions/{storeId}/payments:
+    get:
+      tags:
+      - Subscriptions
+      summary: List subscription billing history for a store
+      operationId: listStorePayments_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPaymentListResponse"
+      security:
+      - bearerAuth: []
+  /api/subscriptions/{storeId}:
+    get:
+      tags:
+      - Subscriptions
+      summary: Get current subscription and read-time effectivePlan for a store
+      operationId: getSubscription
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubscriptionView"
+      security:
+      - bearerAuth: []
+  /api/v1/subscriptions/{storeId}:
+    get:
+      tags:
+      - Subscriptions
+      summary: Get current subscription and read-time effectivePlan for a store
+      operationId: getSubscription_1
+      parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSubscriptionView"
+      security:
+      - bearerAuth: []
   /api/subscriptions/plans:
     get:
       tags:
       - Subscriptions
       summary: List active subscription plans and server prices
       operationId: plans
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanCatalogueResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/subscriptions/plans:
+    get:
+      tags:
+      - Subscriptions
+      summary: List active subscription plans and server prices
+      operationId: plans_1
       responses:
         "200":
           description: OK
@@ -215,7 +398,29 @@ paths:
                 $ref: "#/components/schemas/SubscriptionPaymentStatusView"
       security:
       - bearerAuth: []
-  /api/payments/{paymentId}:
+  /api/v1/subscriptions/payments/{paymentId}/status:
+    get:
+      tags:
+      - Subscriptions
+      summary: Poll and settle a subscription payment
+      operationId: paymentStatus_1
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPaymentStatusView"
+      security:
+      - bearerAuth: []
+  /api/v1/payments/{paymentId}:
     get:
       tags:
       - Payments
@@ -237,7 +442,29 @@ paths:
                 $ref: "#/components/schemas/PaymentDetailResponse"
       security:
       - bearerAuth: []
-  /api/payments/aba-payway/status/{orderId}:
+  /api/payments/{paymentId}:
+    get:
+      tags:
+      - Payments
+      summary: Get a payment intent by id (owner or admin)
+      operationId: getPayment_1
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentDetailResponse"
+      security:
+      - bearerAuth: []
+  /api/v1/payments/aba-payway/status/{orderId}:
     get:
       tags:
       - Payments
@@ -259,12 +486,74 @@ paths:
                 $ref: "#/components/schemas/OrderPaymentStatusResult"
       security:
       - bearerAuth: []
-  /api/admin/subscription-payments:
+  /api/payments/aba-payway/status/{orderId}:
+    get:
+      tags:
+      - Payments
+      summary: Poll and settle ABA PayWay payment status for an order
+      operationId: status_1
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderPaymentStatusResult"
+      security:
+      - bearerAuth: []
+  /api/v1/admin/subscription-payments:
     get:
       tags:
       - Subscriptions
       summary: Admin view of all subscription payments
       operationId: listAdminPayments
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - PAID
+          - FAILED
+          - REFUNDED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionPaymentListResponse"
+      security:
+      - bearerAuth: []
+  /api/admin/subscription-payments:
+    get:
+      tags:
+      - Subscriptions
+      summary: Admin view of all subscription payments
+      operationId: listAdminPayments_1
       parameters:
       - name: status
         in: query

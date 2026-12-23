@@ -77,7 +77,7 @@ public class MediaController {
 
     @Operation(summary = "Create a presigned S3/MinIO upload URL")
     @SecurityRequirement(name = "bearerAuth")
-    @PostMapping("/api/media/presign")
+    @PostMapping({"/api/media/presign", "/api/v1/media/presign"})
     public PresignResult presign(
             @Parameter(hidden = true) CurrentUser caller,
             @Valid @RequestBody PresignRequest request) {
@@ -87,7 +87,7 @@ public class MediaController {
 
     @Operation(summary = "Validate uploaded object, strip EXIF, generate variants, and mark READY")
     @SecurityRequirement(name = "bearerAuth")
-    @PostMapping("/api/media/{id}/complete")
+    @PostMapping({"/api/media/{id}/complete", "/api/v1/media/{id}/complete"})
     public MediaEnvelope complete(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID id) {
@@ -95,14 +95,14 @@ public class MediaController {
     }
 
     @Operation(summary = "Get media metadata and variant URLs", security = {})
-    @GetMapping("/api/media/{id}")
+    @GetMapping({"/api/media/{id}", "/api/v1/media/{id}"})
     public MediaEnvelope get(@PathVariable UUID id) {
         return new MediaEnvelope(MediaResponse.from(mediaService.get(id)));
     }
 
     @Operation(summary = "Delete media asset (409 MEDIA_IN_USE if referenced)")
     @SecurityRequirement(name = "bearerAuth")
-    @DeleteMapping("/api/media/{id}")
+    @DeleteMapping({"/api/media/{id}", "/api/v1/media/{id}"})
     public ResponseEntity<Void> delete(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID id) {

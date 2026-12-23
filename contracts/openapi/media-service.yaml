@@ -33,12 +33,56 @@ paths:
                 $ref: "#/components/schemas/MediaEnvelope"
       security:
       - bearerAuth: []
-  /api/media/presign:
+  /api/v1/media/{id}/complete:
+    post:
+      tags:
+      - Media
+      summary: "Validate uploaded object, strip EXIF, generate variants, and mark\
+        \ READY"
+      operationId: complete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaEnvelope"
+      security:
+      - bearerAuth: []
+  /api/v1/media/presign:
     post:
       tags:
       - Media
       summary: Create a presigned S3/MinIO upload URL
       operationId: presign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PresignRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PresignResult"
+      security:
+      - bearerAuth: []
+  /api/media/presign:
+    post:
+      tags:
+      - Media
+      summary: Create a presigned S3/MinIO upload URL
+      operationId: presign_1
       requestBody:
         content:
           application/json:
@@ -79,6 +123,43 @@ paths:
       - Media
       summary: Delete media asset (409 MEDIA_IN_USE if referenced)
       operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /api/v1/media/{id}:
+    get:
+      tags:
+      - Media
+      summary: Get media metadata and variant URLs
+      operationId: get_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaEnvelope"
+    delete:
+      tags:
+      - Media
+      summary: Delete media asset (409 MEDIA_IN_USE if referenced)
+      operationId: delete_1
       parameters:
       - name: id
         in: path
