@@ -1,5 +1,6 @@
 package dev.khmercraft.payment.payway;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,7 +25,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException;
+import org.springframework.http.HttpRequest;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -39,6 +43,10 @@ public class PaywayClient {
     private static final DateTimeFormatter REQ_TIME =
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneOffset.UTC);
     private static final int LIFETIME_MINUTES = 30;
+    /** ABA's documented limits. The items are only a description, so a long order keeps its first lines. */
+    private static final int MAX_ITEMS = 50;
+    private static final int MAX_NAME = 100;
+    private static final int MAX_PHONE = 20;
 
     private final RestClient restClient;
     private final PaywayProperties properties;
@@ -95,13 +103,19 @@ public class PaywayClient {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record GatewayStatus(String code, String message) {
+
+        /** {@code "00"}, or {@code 0} from the KHQR API, whose codes are numbers. */
+        private boolean isSuccess() {
+            return "00".equals(code) || "0".equals(code);
+        }
     }
 
+    /** ABA documents {@code qr_string} without an image; merchants on its KHQR API get {@code qrString} and an image. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record PurchaseGatewayResponse(
             GatewayStatus status,
-            String qrImage,
-            String qrString,
+            @JsonAlias("qr_image") String qrImage,
+            @JsonAlias("qr_string") String qrString,
             String abapay_deeplink,
             String app_store,
             String play_store) {
@@ -128,12 +142,12 @@ public class PaywayClient {
         fields.put("merchant_id", properties.merchantId());
         fields.put("tran_id", request.tranId());
         fields.put("amount", amountStr);
-        fields.put("items", base64Json(request.items()));
+        fields.put("items", base64Json(request.items().stream().limit(MAX_ITEMS).toList()));
         fields.put("shipping", "");
-        fields.put("firstname", nonNull(request.firstName()));
-        fields.put("lastname", nonNull(request.lastName()));
+        fields.put("firstname", shorten(request.firstName()));
+        fields.put("lastname", shorten(request.lastName()));
         fields.put("email", nonNull(request.email()));
-        fields.put("phone", nonNull(request.phone()));
+        fields.put("phone", phoneOrEmpty(request.phone()));
         fields.put("type", "purchase");
         fields.put("payment_option", "abapay_khqr_deeplink");
         fields.put("return_url", base64(properties.callbackUrl()));
@@ -166,17 +180,19 @@ public class PaywayClient {
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .body(form)
                     .retrieve()
+                    .onStatus(HttpStatusCode::is4xxClientError, PaywayClient::readRefusalAsAnswer)
                     .body(PurchaseGatewayResponse.class));
         } catch (RestClientException | CallNotPermittedException unavailable) {
             log.warn("PayWay purchase request failed for tranId {}: {}", request.tranId(), unavailable.getMessage());
             throw new PlatformException(ErrorCode.PAYWAY_REQUEST_FAILED, "PayWay gateway request failed");
         }
-        if (response == null || response.status() == null || !"00".equals(response.status().code())) {
-            String msg = response != null && response.status() != null
-                    ? response.status().message()
-                    : "Empty PayWay response";
-            log.warn("PayWay rejected purchase for tranId {}: {}", request.tranId(), msg);
+        if (response == null || response.status() == null || !response.status().isSuccess()) {
+            log.warn("PayWay rejected purchase for tranId {}: {}", request.tranId(), reason(response == null ? null : response.status()));
             throw new PlatformException(ErrorCode.PAYWAY_REQUEST_FAILED, "PayWay rejected payment request");
+        }
+        if (response.qrString() == null || response.qrString().isBlank()) {
+            log.warn("PayWay accepted purchase for tranId {} without a QR", request.tranId());
+            throw new PlatformException(ErrorCode.PAYWAY_REQUEST_FAILED, "PayWay did not return a payment QR");
         }
         return new PurchaseResult(
                 request.tranId(),
@@ -208,6 +224,7 @@ public class PaywayClient {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
+                    .onStatus(HttpStatusCode::is4xxClientError, PaywayClient::readRefusalAsAnswer)
                     .body(CheckTransactionResponse.class));
         } catch (RestClientException | CallNotPermittedException unavailable) {
             log.warn("PayWay check-transaction-2 failed for tranId {}: {}", tranId, unavailable.getMessage());
@@ -219,8 +236,9 @@ public class PaywayClient {
         if ("6".equals(response.status().code()) || "06".equals(response.status().code())) {
             return new CheckResult(CheckOutcome.PENDING, 2, writeJson(response));
         }
-        if (!"00".equals(response.status().code()) || response.data() == null
+        if (!response.status().isSuccess() || response.data() == null
                 || response.data().payment_status_code() == null) {
+            log.warn("PayWay rejected check-transaction-2 for tranId {}: {}", tranId, reason(response.status()));
             throw new PlatformException(ErrorCode.PAYWAY_REQUEST_FAILED, "PayWay status lookup rejected");
         }
         int code = response.data().payment_status_code();
@@ -232,6 +250,18 @@ public class PaywayClient {
             default -> CheckOutcome.PENDING;
         };
         return new CheckResult(outcome, code, writeJson(response));
+    }
+
+    /**
+     * ABA refuses a request with HTTP 403 and the reason in the body, so a 4xx is read like any other answer: it is
+     * logged with ABA's code and does not count as an outage for the circuit breaker, which lookups share.
+     */
+    private static void readRefusalAsAnswer(HttpRequest request, ClientHttpResponse refusal) {
+        // Not an exception; the callers look at status.code.
+    }
+
+    private static String reason(GatewayStatus status) {
+        return status == null ? "empty PayWay response" : "code " + status.code() + ", " + status.message();
     }
 
     private <T> T call(Supplier<T> supplier) {
@@ -269,6 +299,16 @@ public class PaywayClient {
 
     private static String base64(String raw) {
         return Base64.getEncoder().encodeToString(nonNull(raw).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String shorten(String name) {
+        String value = nonNull(name);
+        return value.length() > MAX_NAME ? value.substring(0, MAX_NAME) : value;
+    }
+
+    private static String phoneOrEmpty(String phone) {
+        String value = nonNull(phone);
+        return value.length() > MAX_PHONE ? "" : value;
     }
 
     private static String nonNull(String value) {
