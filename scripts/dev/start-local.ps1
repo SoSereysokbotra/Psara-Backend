@@ -116,9 +116,12 @@ $commonEnv = @{
   'WEB_URL'                      = 'http://localhost:3000'
   'API_PUBLIC_URL'               = "http://localhost:$GatewayPort"
   'CORS_ALLOWED_ORIGINS'         = 'http://localhost:3000,http://localhost:4200'
-  'PAYWAY_ENABLED'               = 'false'
-  'PAYWAY_MERCHANT_ID'           = 'dev-merchant'
-  'PAYWAY_API_KEY'               = 'dev-api-key'
+  'PAYWAY_ENABLED'               = (Get-ComposeVar 'PAYWAY_ENABLED' 'false')
+  'PAYWAY_BASE_URL'              = (Get-ComposeVar 'PAYWAY_BASE_URL' 'https://checkout-sandbox.payway.com.kh')
+  'PAYWAY_MERCHANT_ID'           = (Get-ComposeVar 'PAYWAY_MERCHANT_ID' 'dev-merchant')
+  'PAYWAY_API_KEY'               = (Get-ComposeVar 'PAYWAY_API_KEY' 'dev-api-key')
+  'PAYWAY_CALLBACK_URL'          = (Get-ComposeVar 'PAYWAY_CALLBACK_URL' "http://localhost:$GatewayPort/api/payments/aba-payway/callback")
+  'ORDER_PAYMENT_SERVICE_ENABLED' = (Get-ComposeVar 'PAYWAY_ENABLED' 'false')
   'OTEL_EXPORTER_OTLP_ENDPOINT'  = 'http://localhost:4318/v1/traces'
 }
 
