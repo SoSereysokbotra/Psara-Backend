@@ -192,8 +192,8 @@ class LegacyUrlParityReportTest {
         md.append("| Extra OpenAPI operations (beyond legacy + §20 tables + direct `/api/v1` twins) | ").append(extras.size()).append(" |\n\n");
 
         md.append("## 2. Differences & Decisions\n\n");
-        md.append("1. **Missing business endpoint (`1` — `ISS-027`):** `GET /api/sellers/my-stores/{storeId}/finance` (§20.7, legacy `sellers.routes.ts`) ")
-                .append("is not declared by any service. Gateway leaves it on the legacy upstream (`Q-127`). Owner decides whether `payout-service` builds it.\n");
+        md.append("1. **Missing business endpoints (`0` — `ISS-027` closed S090):** `GET /api/sellers/my-stores/{storeId}/finance` (§20.7, legacy `sellers.routes.ts`) ")
+                .append("is now served by `payout-service` (`+ /api/v1` alias), verified by `PayoutFlowIT` and `RouteMapIT`.\n");
         md.append("2. **Dev-only simulation endpoints (`2` — `Q-132`):** `POST /api/subscriptions/payments/{paymentId}/simulate` ")
                 .append("(`payment-service`, `DevSubscriptionSimulateController`) and `POST /api/sellers/my-stores/{storeId}/pos/khqr/simulate/{tranId}` ")
                 .append("(`pos-service`, `DevKhqrSimulateController`, also mounted at `/api/v1/...`) are strictly behind `@Profile({\"dev\", \"local\"})`, ")
@@ -203,9 +203,9 @@ class LegacyUrlParityReportTest {
                 .append("from `app.ts` / §20.14 are not in service OpenAPI specs. Liveness/readiness live on Actuator (`/actuator/health/liveness`, ")
                 .append("`/actuator/health/readiness`); non-prod docs live at `/v3/api-docs/swagger-config` and `/v3/api-docs/<service>` (`Q-131`); ")
                 .append("`GET /` falls through to legacy.\n");
-        md.append("4. **Missing `/api/v1` aliases on `media-service` and `payment-service` (`13` legacy/§20 operations + `2` P6 extra payment operations = ")
-                .append("`15` paths — `ISS-028`, `Q-130`):** Every other service pairs its legacy paths with `/api/v1` twins (`C-1`, `A-3`). `media-service` (`4` paths) ")
-                .append("and `payment-service` (`11` paths, `12` operations) currently expose unversioned paths only.\n");
+        md.append("4. **`/api/v1` aliases on `media-service` and `payment-service` (`0` missing — `ISS-028` closed S091):** ")
+                .append("Every legacy and §20 business path now has an `/api/v1` twin (`C-1`, `A-3`). `media-service` (`4` paths) ")
+                .append("and `payment-service` (`11` paths, `12` operations) expose additive `/api/v1` aliases alongside their legacy paths.\n");
         md.append("5. **Extra OpenAPI operations (`").append(extras.size())
                 .append("` beyond legacy/§20 tables and direct `/api/v1` twins):** Listed in §4 below. Every extra route is backed by an existing phase spec ")
                 .append("(`PHASE-P6.md`, `PHASE-P7.md`), security spec (`SECURITY_ARCHITECTURE.md` §13), or open question (`Q-109`, `Q-115`, `Q-120`, `Q-121`, `Q-133`).\n\n");

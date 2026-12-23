@@ -19,10 +19,10 @@
 
 ## 2. Differences & Decisions
 
-1. **Missing business endpoint (`1` — `ISS-027`):** `GET /api/sellers/my-stores/{storeId}/finance` (§20.7, legacy `sellers.routes.ts`) is not declared by any service. Gateway leaves it on the legacy upstream (`Q-127`). Owner decides whether `payout-service` builds it.
+1. **Missing business endpoints (`0` — `ISS-027` closed S090):** `GET /api/sellers/my-stores/{storeId}/finance` (§20.7, legacy `sellers.routes.ts`) is now served by `payout-service` (`+ /api/v1` alias), verified by `PayoutFlowIT` and `RouteMapIT`.
 2. **Dev-only simulation endpoints (`2` — `Q-132`):** `POST /api/subscriptions/payments/{paymentId}/simulate` (`payment-service`, `DevSubscriptionSimulateController`) and `POST /api/sellers/my-stores/{storeId}/pos/khqr/simulate/{tranId}` (`pos-service`, `DevKhqrSimulateController`, also mounted at `/api/v1/...`) are strictly behind `@Profile({"dev", "local"})`, return `404` in `test`/`staging`/`prod`, and are intentionally excluded from `contracts/openapi/*.yaml` (asserted by `OpenApiContractIT` for `POS-12`).
 3. **Platform/system routes (`5` — `Q-132`, `Q-131`):** `GET /`, `GET /health`, `GET /ready`, `GET /api-docs`, and `GET /api-docs.json` from `app.ts` / §20.14 are not in service OpenAPI specs. Liveness/readiness live on Actuator (`/actuator/health/liveness`, `/actuator/health/readiness`); non-prod docs live at `/v3/api-docs/swagger-config` and `/v3/api-docs/<service>` (`Q-131`); `GET /` falls through to legacy.
-4. **Missing `/api/v1` aliases on `media-service` and `payment-service` (`13` legacy/§20 operations + `2` P6 extra payment operations = `15` paths — `ISS-028`, `Q-130`):** Every other service pairs its legacy paths with `/api/v1` twins (`C-1`, `A-3`). `media-service` (`4` paths) and `payment-service` (`11` paths, `12` operations) currently expose unversioned paths only.
+4. **`/api/v1` aliases on `media-service` and `payment-service` (`0` missing — `ISS-028` closed S091):** Every legacy and §20 business path now has an `/api/v1` twin (`C-1`, `A-3`). `media-service` (`4` paths) and `payment-service` (`11` paths, `12` operations) expose additive `/api/v1` aliases alongside their legacy paths.
 5. **Extra OpenAPI operations (`22` beyond legacy/§20 tables and direct `/api/v1` twins):** Listed in §4 below. Every extra route is backed by an existing phase spec (`PHASE-P6.md`, `PHASE-P7.md`), security spec (`SECURITY_ARCHITECTURE.md` §13), or open question (`Q-109`, `Q-115`, `Q-120`, `Q-121`, `Q-133`).
 
 ## 3. Full Legacy & Spec §20 Parity Table (199 operations)
