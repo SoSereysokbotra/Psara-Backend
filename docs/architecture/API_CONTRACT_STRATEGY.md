@@ -95,7 +95,7 @@ Routes match **exact contract paths**, not prefixes (P13-T1, Q-127). The gateway
 | `/api/sellers/my-stores/{id}/pos/**` | pos |
 | `/api/sellers/my-stores/{id}/promotions` | promotion |
 | `/api/sellers/my-stores/{id}/support-cases/**`, `/api/support-cases` (buyer) | support |
-| `/api/sellers/my-stores/{id}/finance` | payout (not built: stays on legacy, ISS-027) |
+| `/api/sellers/my-stores/{id}/finance` | payout (`ISS-027` closed S090) |
 | `/api/sellers/my-stores/{id}/analytics`, `/notifications` | analytics / notification |
 | `/api/sellers/apply` | store |
 | `/api/seller/dashboard` (legacy prefix) | analytics |

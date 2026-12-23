@@ -9,12 +9,12 @@
 | Legacy Express routes (`D:\khmer-craft-share`) | 164 |
 | Spec §20.1–§20.16 public operations | 199 |
 | Combined unique `(method, path)` targets | 199 |
-| Exact contract matches (`MATCH`) | 191 |
-| Missing business endpoints (`MISSING`) | 1 |
+| Exact contract matches (`MATCH`) | 192 |
+| Missing business endpoints (`MISSING`) | 0 |
 | Dev-only simulation endpoints (`DEV-ONLY`) | 2 |
 | System / docs routes (`SYSTEM`) | 5 |
 | Matched legacy/§20 routes missing `/api/v1` twin | 14 |
-| Total OpenAPI operations across 16 services | 372 |
+| Total OpenAPI operations across 16 services | 374 |
 | Extra OpenAPI operations (beyond legacy + §20 tables + direct `/api/v1` twins) | 20 |
 
 ## 2. Differences & Decisions
@@ -142,7 +142,7 @@
 | Legacy + §20 | `GET` | `/api/sellers/my-stores/:storeId/analytics` | analytics-service | **MATCH** | `/api/sellers/my-stores/{storeId}/analytics` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/sellers/my-stores/:storeId/customers` | order-service | **MATCH** | `/api/sellers/my-stores/{storeId}/customers` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/sellers/my-stores/:storeId/customers/:customerId` | order-service | **MATCH** | `/api/sellers/my-stores/{storeId}/customers/{customerId}` | YES | Matched |
-| Legacy + §20 | `GET` | `/api/sellers/my-stores/:storeId/finance` | payout-service (unbuilt) | **MISSING** | — | NO (`ISS-027`) | Not in any service contract (`ISS-027`, `Q-127`); gateway leaves on legacy |
+| Legacy + §20 | `GET` | `/api/sellers/my-stores/:storeId/finance` | payout-service | **MATCH** | `/api/sellers/my-stores/{storeId}/finance` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/sellers/my-stores/:storeId/notifications` | notification-service | **MATCH** | `/api/sellers/my-stores/{storeId}/notifications` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/sellers/my-stores/:storeId/orders` | order-service | **MATCH** | `/api/sellers/my-stores/{storeId}/orders` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/sellers/my-stores/:storeId/pos/khqr/check/:tranId` | pos-service | **MATCH** | `/api/sellers/my-stores/{storeId}/pos/khqr/check/{tranId}` | YES | Matched |

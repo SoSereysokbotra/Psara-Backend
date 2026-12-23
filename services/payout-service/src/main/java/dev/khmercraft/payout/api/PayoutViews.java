@@ -162,6 +162,17 @@ public final class PayoutViews {
     }
 
     /**
+     * Compact §20.7 seller finance view ({@code GET /api/sellers/my-stores/{storeId}/finance}).
+     */
+    public record FinanceView<M>(
+            M available,
+            M onHold,
+            M grossSales,
+            M commission,
+            @LegacyTimestamp Instant nextPayoutDate) {
+    }
+
+    /**
      * The seller summary: the §20.12 top-level figures plus the legacy screen's blocks.
      * {@code balance.pendingDelivery} is {@code null}: payout-service does not see undelivered
      * orders (Q-82).
@@ -286,6 +297,16 @@ public final class PayoutViews {
                     payout.getCancelReason(),
                     payout.getCreatedAt(),
                     record.lines() == null ? null : record.lines().stream().map(this::payoutLine).toList());
+        }
+
+        public FinanceView<M> finance(SellerSummary summary) {
+            StoreBalance balance = summary.balance();
+            return new FinanceView<>(
+                    money(balance.available()),
+                    money(balance.onHold()),
+                    money(balance.grossSales()),
+                    money(balance.commission()),
+                    summary.settings().nextPayoutDate().atStartOfDay(ZoneOffset.UTC).toInstant());
         }
 
         public SummaryView<M> summary(SellerSummary summary) {

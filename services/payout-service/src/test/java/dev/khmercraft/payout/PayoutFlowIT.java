@@ -204,6 +204,18 @@ class PayoutFlowIT extends AbstractIntegrationTest {
         assertThat(v1.at("/available/amount").asText()).isEqualTo("97.00");
         assertThat(v1.at("/available/currency").asText()).isEqualTo("USD");
         assertThat(v1.at("/lines/0/net/amount").asText()).isEqualTo("-3.00");
+
+        JsonNode finance = get("/api/sellers/my-stores/" + STORE_A + "/finance", SELLER_A, TestUserRole.SELLER).getBody();
+        assertThat(finance.path("available").decimalValue()).as("STORE-15").isEqualByComparingTo("97.00");
+        assertThat(finance.path("onHold").decimalValue()).isEqualByComparingTo("-3.00");
+        assertThat(finance.path("grossSales").decimalValue()).isEqualByComparingTo("200.00");
+        assertThat(finance.path("commission").decimalValue()).isEqualByComparingTo("6.00");
+        assertThat(finance.path("nextPayoutDate").asText()).isEqualTo("2026-12-25T00:00:00.000Z");
+
+        JsonNode financeV1 = get("/api/v1/sellers/my-stores/" + STORE_A + "/finance", SELLER_A, TestUserRole.SELLER).getBody();
+        assertThat(financeV1.at("/available/amount").asText()).isEqualTo("97.00");
+        assertThat(financeV1.at("/available/currency").asText()).isEqualTo("USD");
+        assertThat(financeV1.path("nextPayoutDate").asText()).isEqualTo("2026-12-25T00:00:00.000Z");
     }
 
     @Test
@@ -659,6 +671,12 @@ class PayoutFlowIT extends AbstractIntegrationTest {
         assertThat(get("/api/payouts/my-stores/" + STORE_B, SELLER_A, TestUserRole.SELLER).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(get("/api/payouts/my-stores/" + MISSING_STORE, SELLER_A, TestUserRole.SELLER).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/sellers/my-stores/" + STORE_B + "/finance", SELLER_A, TestUserRole.SELLER).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/sellers/my-stores/" + MISSING_STORE + "/finance", SELLER_A, TestUserRole.SELLER).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/v1/sellers/my-stores/" + STORE_B + "/finance", SELLER_A, TestUserRole.SELLER).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(count("SELECT COUNT(*) FROM payout_accounts")).isZero();
     }
