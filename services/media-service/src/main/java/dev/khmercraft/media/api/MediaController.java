@@ -75,14 +75,23 @@ public class MediaController {
     public record MediaEnvelope(MediaResponse media) {
     }
 
-    @Operation(summary = "Create a presigned S3/MinIO upload URL")
+    @Operation(summary = "Create a presigned S3/MinIO upload URL", operationId = "presign")
     @SecurityRequirement(name = "bearerAuth")
-    @PostMapping({"/api/media/presign", "/api/v1/media/presign"})
+    @PostMapping("/api/media/presign")
     public PresignResult presign(
             @Parameter(hidden = true) CurrentUser caller,
             @Valid @RequestBody PresignRequest request) {
         return mediaService.presign(
                 caller, request.filename(), request.contentType(), request.byteSize(), request.kind());
+    }
+
+    @Operation(summary = "Create a presigned S3/MinIO upload URL", operationId = "presignV1")
+    @SecurityRequirement(name = "bearerAuth")
+    @PostMapping("/api/v1/media/presign")
+    public PresignResult presignV1(
+            @Parameter(hidden = true) CurrentUser caller,
+            @Valid @RequestBody PresignRequest request) {
+        return presign(caller, request);
     }
 
     @Operation(summary = "Validate uploaded object, strip EXIF, generate variants, and mark READY")

@@ -61,7 +61,7 @@ paths:
       tags:
       - Media
       summary: Create a presigned S3/MinIO upload URL
-      operationId: presign
+      operationId: presignV1
       requestBody:
         content:
           application/json:
@@ -82,7 +82,7 @@ paths:
       tags:
       - Media
       summary: Create a presigned S3/MinIO upload URL
-      operationId: presign_1
+      operationId: presign
       requestBody:
         content:
           application/json:

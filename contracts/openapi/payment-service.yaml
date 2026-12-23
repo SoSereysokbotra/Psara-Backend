@@ -15,7 +15,7 @@ paths:
       tags:
       - Subscriptions
       summary: Downgrade to STARTER; paid plans require checkout
-      operationId: upgrade
+      operationId: upgradeV1
       requestBody:
         content:
           application/json:
@@ -36,7 +36,7 @@ paths:
       tags:
       - Subscriptions
       summary: Downgrade to STARTER; paid plans require checkout
-      operationId: upgrade_1
+      operationId: upgrade
       requestBody:
         content:
           application/json:
@@ -99,7 +99,7 @@ paths:
       tags:
       - Payments
       summary: Refund a settled payment (admin only)
-      operationId: refund
+      operationId: refundV1
       parameters:
       - name: paymentId
         in: path
@@ -126,7 +126,7 @@ paths:
       tags:
       - Payments
       summary: Refund a settled payment (admin only)
-      operationId: refund_1
+      operationId: refund
       parameters:
       - name: paymentId
         in: path
@@ -153,7 +153,7 @@ paths:
       tags:
       - Payments
       summary: Generate ABA PayWay KHQR payload for an order
-      operationId: checkout_2
+      operationId: checkout_1
       requestBody:
         content:
           application/json:
@@ -174,7 +174,7 @@ paths:
       tags:
       - Payments
       summary: Generate ABA PayWay KHQR payload for an order
-      operationId: checkout_3
+      operationId: checkoutV1
       requestBody:
         content:
           application/json:
@@ -425,7 +425,7 @@ paths:
       tags:
       - Payments
       summary: Get a payment intent by id (owner or admin)
-      operationId: getPayment
+      operationId: getPaymentV1
       parameters:
       - name: paymentId
         in: path
@@ -447,7 +447,7 @@ paths:
       tags:
       - Payments
       summary: Get a payment intent by id (owner or admin)
-      operationId: getPayment_1
+      operationId: getPayment
       parameters:
       - name: paymentId
         in: path
@@ -469,7 +469,7 @@ paths:
       tags:
       - Payments
       summary: Poll and settle ABA PayWay payment status for an order
-      operationId: status
+      operationId: statusV1
       parameters:
       - name: orderId
         in: path
@@ -491,7 +491,7 @@ paths:
       tags:
       - Payments
       summary: Poll and settle ABA PayWay payment status for an order
-      operationId: status_1
+      operationId: status
       parameters:
       - name: orderId
         in: path
@@ -513,7 +513,7 @@ paths:
       tags:
       - Subscriptions
       summary: Admin view of all subscription payments
-      operationId: listAdminPayments
+      operationId: listAdminPaymentsV1
       parameters:
       - name: status
         in: query
@@ -553,7 +553,7 @@ paths:
       tags:
       - Subscriptions
       summary: Admin view of all subscription payments
-      operationId: listAdminPayments_1
+      operationId: listAdminPayments
       parameters:
       - name: status
         in: query
