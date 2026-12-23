@@ -1,43 +1,42 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S088 · 2026-12-23 · Branch: `feat/p13-legacy-url-parity-t8` (ready to squash-merge into `main` from `0e36a2c`)
+> **Session:** S089 · 2026-12-23 · Branch: `feat/p13-contract-suite-t7` (ready to squash-merge into `main` from `d3be946`)
 
 ## 1. Phase state
 
-- **Current phase:** P13 (gateway), started under exception `ISS-023` at the owner's request; the P12 gate (and P5–P11 gates) are still open.
+- **Current phase:** P13 (gateway), started under exception `ISS-023` at the owner's request; P5–P12 gates are still open.
 - **Last completed work:**
-  - P13-T1/T2/T3 external (`b56eec0`), P13-T4 (`2838e80`), P13-T5 (`991ba21`), P13-T11 (`3668ea9`), P13-T6 (`b673519` / `0e36a2c`), main CI green.
-  - **P13-T8 (S088):** Generated `docs/ops/legacy-url-parity.md` and `LegacyUrlParityReportTest` comparing all 164 Express routes in `D:\khmer-craft-share` and 199 §20.1–§20.16 targets against all 372 operations across the 16 `contracts/openapi/*.yaml` files. Logged `ISS-028`, `Q-132`, `Q-133`.
+  - P13-T1/T2/T3 external (`b56eec0`), P13-T4 (`2838e80`), P13-T5 (`991ba21`), P13-T11 (`3668ea9`), P13-T6 (`b673519` / `0e36a2c`), P13-T8 (`d3be946`, main CI green).
+  - **P13-T7 (S089):** Expanded CI contract verification (`scripts/ci/verify-contracts.sh` + `.github/workflows/ci.yml`), added `contracts/fixtures/promotion/active-slides-response.json` (verified in `PromotionFlowIT`), added `ContractSuiteTest` (golden fixture validation + cross-service AsyncAPI literal completeness across all 20 modules + route-table OpenAPI check), wired `workflow_dispatch` full runs in `select-maven-projects.sh`, and recorded `Q-134` (`TODO(decision)` for unresolved `Q-01` Pact broker/pairs).
 - **Next exact action:**
-  1. **P13-T7:** Contract suite in CI (`PHASE-P13.md` §2.2, §5; `scripts/ci/verify-contracts.sh`). Inspect what already runs (OpenAPI lint/diff + AsyncAPI validate) vs what is missing (golden response fixtures + internal fixtures + Pact/Q-01 handling), add the CI checks that run without staging, and log `TODO(decision)` / `open-questions.md` for unresolved Pact pairs (`Q-01`).
-  2. T9, T10, T12 and T14 need staging and the owner.
-  3. Owner decisions waiting: deprecation/sunset dates (`Q-130`), seller finance route (`ISS-027`), `/api/v1` aliases on `media-service` & `payment-service` (`ISS-028`), gateway system paths (`Q-132`), and §20 table alignment (`Q-133`).
+  1. Remaining P13 tasks (`P13-T9`, `P13-T10`, `P13-T12`, `P13-T13`, `P13-T14`, `P13-T15`) require staging infrastructure and owner scheduling.
+  2. Manual M6 coverage run: run GitHub **Actions → CI → Run workflow** on `main` (`workflow_dispatch` now runs the full reactor, contracts, and reference image).
+  3. Owner decisions waiting: Pact broker/pairs (`Q-01` / `Q-134`), deprecation/sunset dates (`Q-130`), seller finance route (`ISS-027`), `/api/v1` aliases on `media-service` & `payment-service` (`ISS-028`), gateway system paths (`Q-132`), and §20 table alignment (`Q-133`).
 
 ## 2. Verification status
 
-- `./mvnw -B -pl platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS, 16 unit + 467 IT, JaCoCo coverage met, Checkstyle 0 violations, SpotBugs 0 bugs.
-- `bash scripts/ci/verify-contracts.sh main HEAD`: exited 0.
-- Full reactor not run locally (gateway-only + docs/contracts verification run; CI runs reactor on `main`).
+- `./mvnw -B -pl platform/platform-test,platform-services/gateway,services/promotion-service -am clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS (`platform-test` 18+2, `gateway` 16+467, `promotion-service` 49+14; JaCoCo met, Checkstyle 0, SpotBugs 0).
+- `./mvnw -B -ntp -pl platform/platform-test,platform-services/gateway -am test -Dtest=EventContractTest,ContractSuiteTest,GatewayRouteTableTest,LegacyUrlParityReportTest -Dsurefire.failIfNoSpecifiedTests=false`: BUILD SUCCESS (18 tests, 9.86 s).
+- `bash scripts/ci/verify-contracts.sh main HEAD`: exited 0 (16 OpenAPI specs, AsyncAPI, 38 golden JSON fixtures).
 
 ## 3. Files touched
 
-- `docs/ops/legacy-url-parity.md` (new): Full legacy URL & spec §20 parity report (164 legacy Express, 199 §20 union, 372 OpenAPI ops).
-- `platform-services/gateway/src/test/java/dev/khmercraft/gateway/config/LegacyUrlParityReportTest.java` (new): Generates (`PARITY_REPORT_EXPORT=true`) and verifies `docs/ops/legacy-url-parity.md` and cross-checks `D:\khmer-craft-share\apps\api\src\` when present locally.
-- `docs/agent/ISSUES.md` (`ISS-028`), `docs/decisions/open-questions.md` (`Q-132`, `Q-133`), `docs/phases/PHASE-P13.md`, `docs/agent/PROGRESS.md`, `docs/agent/SESSION_LOG.md` (S088), this file.
+- `contracts/fixtures/promotion/active-slides-response.json` (new): array-shaped `GET /api/promotions/active` golden fixture.
+- `services/promotion-service/src/test/java/dev/khmercraft/promotion/PromotionFlowIT.java`: asserts `/api/promotions/active` against `contracts/fixtures/promotion/active-slides-response.json`.
+- `platform/platform-test/src/test/java/dev/khmercraft/test/contract/ContractSuiteTest.java` (new): CI unit contract checks + `TODO(decision)` for `Q-01` / `Q-134`.
+- `scripts/ci/verify-contracts.sh`, `scripts/ci/select-maven-projects.sh`, `.github/workflows/ci.yml`: golden fixture checks, unit contract step in `contracts` job, `workflow_dispatch` full run.
+- `docs/decisions/open-questions.md` (`Q-134`), `docs/quality/TEST_STRATEGY.md`, `docs/quality/QUALITY_GATES.md`, `docs/architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md`, `docs/architecture/API_CONTRACT_STRATEGY.md`, `docs/phases/PHASE-P13.md`, `docs/agent/PROGRESS.md`, `docs/agent/SESSION_LOG.md` (S089), this file.
 
 ## 4. Open decisions (defaults applied)
 
-- **Q-127…Q-131:** Route table exact-path matching, body limits (6 MB / 25 MB), GET/HEAD retries & breakers, deprecation headers (off), aggregated docs from committed contracts (off).
-- **ISS-027:** `GET /api/sellers/my-stores/{storeId}/finance` has no service, stays on legacy.
-- **ISS-028:** `media-service` (4 paths) and `payment-service` (11 paths / 12 ops) have no `/api/v1` aliases yet.
-- **Q-132:** Legacy `/`, `/health`, `/ready`, `/api-docs`, `/api-docs.json` and dev-only `simulate` routes omitted from OpenAPI; Actuator & `Q-131` docs replace health/docs, `/` falls through to legacy.
-- **Q-133:** Four P6/P7 endpoints in OpenAPI without §20 table rows stay in OpenAPI for P13-T15 reconciliation.
+- **Q-01 / Q-134 (Pact):** Undecided; no Pact broker in CI. Contract checks rely on OpenAPI diff, shared internal fixtures (`contracts/fixtures/internal/`), golden fixtures, and AsyncAPI schema/literal verification.
+- **Q-127…Q-133, ISS-027, ISS-028:** Route table, body limits, retries/breakers, deprecation headers (off), aggregated docs (off), system/dev `simulate` routes (`Q-132`), §20 alignment (`Q-133`), missing seller finance (`ISS-027`), missing `/api/v1` on media/payment (`ISS-028`).
 
 ## 5. Known broken / partial
 
-- Finance endpoint missing (`ISS-027`); `media-service` and `payment-service` lack `/api/v1` aliases (`ISS-028`).
+- Finance endpoint missing (`ISS-027`); `media-service` and `payment-service` lack `/api/v1` aliases (`ISS-028`); Pact verification pending `Q-01`/`Q-134`.
 - Media and review services both default to port 8089.
-- P13-T7, T9, T10, T12–T15 not started; P12-T14 backfill, G5 Mailpit evidence, support ETL, Q-83, POS ETL still open.
+- P13-T9, T10, T12–T15 not started; P12-T14 backfill, G5 Mailpit evidence, support ETL, Q-83, POS ETL still open.
 - No open defects in `BUGS.md`.
 
 ## 6. Do not touch

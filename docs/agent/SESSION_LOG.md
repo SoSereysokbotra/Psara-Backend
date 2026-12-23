@@ -1,5 +1,25 @@
 # Session Log
 
+## S089 — 2026-12-23 — P13-T7 contract suite in CI
+
+**Documents read:** `docs/phases/PHASE-P13.md` (§2.2, §5, T7), `docs/quality/TEST_STRATEGY.md` (§5), `docs/quality/QUALITY_GATES.md` (§3), `docs/architecture/API_CONTRACT_STRATEGY.md` (§6, §8), `docs/architecture/EVENT_AND_SAGA_DESIGN.md` (§13), `docs/architecture/INFRASTRUCTURE_AND_DEPLOYMENT.md` (§5), `docs/decisions/open-questions.md` (`Q-01`), `.github/workflows/ci.yml`, `scripts/ci/verify-contracts.sh`, `scripts/ci/select-maven-projects.sh`, `EventContract.java`, `EventContractTest.java`, `PromotionFlowIT.java`.
+
+**Scope:** P13-T7 CI contract suite on `feat/p13-contract-suite-t7` from `main` (`d3be946`, CI green).
+
+**Work done:**
+- Added `contracts/fixtures/promotion/active-slides-response.json` (array-shaped `/api/promotions/active`, `PHASE-P13.md` §5) and asserted it value-for-value in `PromotionFlowIT.activeSlides()`.
+- Added `platform/platform-test/src/test/java/dev/khmercraft/test/contract/ContractSuiteTest.java` (4 unit tests: validates all 38 JSON fixtures for UTF-8 without BOM + parseability, asserts `token+accessToken` / `image:null+hasImage` / `promotions/active` array / 6 `internal/` fixtures, verifies `EventContract.typesNamedIn(...)` matches `khmercraft-events.yaml` across all 20 modules, and verifies every routed service in `gateway-routes.yml` has a committed OpenAPI spec; carries `TODO(decision)` for `Q-01` / `Q-134`).
+- Extended `scripts/ci/verify-contracts.sh` to validate all 38 `contracts/fixtures/**/*.json` golden fixtures and `gateway-routes.yml` OpenAPI coverage (with Pact `TODO(decision)`).
+- Updated `.github/workflows/ci.yml` (`contracts` job also runs the Docker-free unit contract suite `EventContractTest,ContractSuiteTest,GatewayRouteTableTest,LegacyUrlParityReportTest`) and `scripts/ci/select-maven-projects.sh` (`workflow_dispatch` triggers full reactor/contracts/reference-image).
+- Added `Q-134` in `docs/decisions/open-questions.md` (`Q-01` Pact broker/pairs undecided) and updated `TEST_STRATEGY.md`, `QUALITY_GATES.md`, `INFRASTRUCTURE_AND_DEPLOYMENT.md`, `API_CONTRACT_STRATEGY.md`, `PHASE-P13.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+**Verification:**
+- `./mvnw -B -pl platform/platform-test,platform-services/gateway,services/promotion-service -am clean verify -Dfailsafe.runOrder=reversealphabetical`: BUILD SUCCESS (`platform-test` 18 unit + 2 IT, `gateway` 16 unit + 467 IT, `promotion-service` 49 unit + 14 IT; Checkstyle 0, SpotBugs 0, JaCoCo coverage met across all modules).
+- `./mvnw -B -ntp -pl platform/platform-test,platform-services/gateway -am test -Dtest=EventContractTest,ContractSuiteTest,GatewayRouteTableTest,LegacyUrlParityReportTest -Dsurefire.failIfNoSpecifiedTests=false`: BUILD SUCCESS (12 + 6 = 18 unit tests in 9.86 s).
+- `bash scripts/ci/verify-contracts.sh main HEAD`: exited 0 (validated all 16 OpenAPI specs, AsyncAPI, and 38 golden JSON fixtures).
+
+**State on exit:** Ready to push `feat/p13-contract-suite-t7` and squash-merge into `main` per owner standing rules.
+
 ## S088 — 2026-12-23 — P13-T8 legacy URL parity report
 
 **Documents read:** `AGENTS.md`, `ENGINEERING_STANDARDS.md`, `docs/agent/PROGRESS.md`, `docs/agent/HANDOFF.md`, `docs/agent/ISSUES.md`, `docs/phases/PHASE-P13.md`, `docs/architecture/API_CONTRACT_STRATEGY.md`, `spring-boot-microservices-migration.md` §20 and §22.4, and `D:\khmer-craft-share\apps\api\src\app.ts` plus all 16 `*.routes.ts` modules (read-only).
