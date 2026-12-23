@@ -1,6 +1,6 @@
 # HANDOFF — Psara (formerly KhmerCraft; rewritten each session, AGENTS.md §7)
 
-> **Session:** S094 · 2026-12-23 · Branch: `main` (`fix/local-ports-and-runner` merged)
+> **Session:** S095 · 2026-12-23 · Branch: `main` (`feat/docker-compose-services` merged)
 
 ## 1. Phase state
 
@@ -52,6 +52,7 @@
 
 - **JDK:** `/c/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot`. Run `.\mvnw.cmd` (PowerShell) or `./mvnw` (Git Bash with `JAVA_HOME`).
 - **Docker Desktop** must be running for Testcontainers.
-- **Local stack:** run `.\mvnw.cmd -B -DskipTests package`, then `.\scripts\dev\start-local.ps1` (gateway on `:8080` or `-GatewayPort 8079`, all 16 services `:8082`–`:8097`), `.\scripts\dev\smoke-local.ps1`, and `.\scripts\dev\stop-local.ps1`.
+- **Docker Compose full stack:** `docker compose -f deploy/compose/docker-compose.dev.yml --profile services up -d --build --wait` starts all 5 infra + 16 domain services + `api-gateway` (pass `GATEWAY_PORT=8079` if `:8080` is busy).
+- **Local stack (host JVMs):** run `.\mvnw.cmd -B -DskipTests package`, then `.\scripts\dev\start-local.ps1` (gateway on `:8080` or `-GatewayPort 8079`, all 16 services `:8082`–`:8097`), `.\scripts\dev\smoke-local.ps1`, and `.\scripts\dev\stop-local.ps1`.
 - **Parity report:** rerun `PARITY_REPORT_EXPORT=true ./mvnw -B -pl platform-services/gateway test -Dtest=LegacyUrlParityReportTest` after any contract or §20 change.
 - **Contracts:** `bash scripts/ci/verify-contracts.sh main HEAD` (ensure Node on PATH on Windows).

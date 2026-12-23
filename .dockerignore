@@ -1,4 +1,6 @@
-﻿.git
+.git
+.kilo
+.local-runtime
 **/target
 **/node_modules
 **/dist
@@ -6,6 +8,8 @@
 **/.angular
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
 *.p12
 *.jks

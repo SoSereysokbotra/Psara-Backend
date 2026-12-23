@@ -1,5 +1,17 @@
 # Session Log
 
+## S095 — 2026-12-23 — Containerise all 17 services in Docker Compose (--profile services)
+
+**Scope:** Added shared multi-stage `deploy/docker/service.Dockerfile` and `--profile services` support in `deploy/compose/docker-compose.dev.yml` on `feat/docker-compose-services` from `main` (`a17db54`).
+
+**Work done:**
+- Updated `.dockerignore` to exclude `.kilo`, `.local-runtime`, `**/.env`, and `**/.env.*` from Docker build contexts.
+- Added `deploy/docker/service.Dockerfile` (single shared Maven build stage + `eclipse-temurin:21.0.8_9-jre` runtime base with non-root user `spring:spring` and `/actuator/health/readiness` healthcheck).
+- Added `dev-secrets-init` (`maven:3.9.11-eclipse-temurin-21`, generates an ephemeral dev RS256 keypair into `devsecrets` volume) plus all 16 domain services and `api-gateway` under `profiles: ["services"]` in `deploy/compose/docker-compose.dev.yml`, with `GATEWAY_PORT` defaulting to `8080`.
+- Tested end-to-end with `GATEWAY_PORT=8079 docker compose -f deploy/compose/docker-compose.dev.yml --profile services up -d --build --wait` (all 22 containers healthy) and `scripts/dev/smoke-local.ps1 -GatewayUrl http://localhost:8079`: **28 passed, 0 failed**.
+
+**State on exit:** Squash-merged to `main`.
+
 ## S094 — 2026-12-23 — Boot full local backend stack, fix port/seed defaults, and run E2E smoke test
 
 **Scope:** Local backend bring-up and E2E verification on `fix/local-ports-and-runner` from `main` (`567240e`, CI green).
