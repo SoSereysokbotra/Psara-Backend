@@ -1,5 +1,21 @@
 # Session Log
 
+## S091 — 2026-12-23 — Close ISS-028 /api/v1 aliases on media-service and payment-service
+
+**Documents read:** `docs/agent/ISSUES.md` (`ISS-028`), `services/media-service` (`MediaController`, `MediaSecurityConfiguration`), `services/payment-service` (`PaymentController`, `SubscriptionController`, `PaymentSecurityConfiguration`), `platform-services/gateway` (`LegacyDeprecationIT`).
+
+**Scope:** Add additive `/api/v1` aliases for the 4 `media-service` paths and 11 `payment-service` paths / 12 operations on `feat/p13-v1-aliases-iss028` from `main` (`15cd89f`).
+
+**Work done:**
+- Added `/api/v1` route mappings across `MediaController`, `PaymentController`, and `SubscriptionController`, and matching `permitAll()` entries in `MediaSecurityConfiguration` (`GET /api/v1/media/{id}`) and `PaymentSecurityConfiguration` (`POST /api/v1/payments/aba-payway/callback`).
+- Updated `LegacyDeprecationIT` to expect deprecation headers on `/api/payments/0199` and `/api/media/0199` (no longer unmarked now that `/api/v1` twins exist).
+- Re-exported `media-service.yaml`, `payment-service.yaml`, `gateway-routes.yml`, and `docs/ops/legacy-url-parity.md` (`192` match, `0` missing business endpoints, `0` matched routes missing `/api/v1` twin, `390` OpenAPI operations).
+- Closed `ISS-028` in `docs/agent/ISSUES.md` and updated `PROGRESS.md`.
+
+**Verification:** `./mvnw -B -pl services/media-service,services/payment-service,platform-services/gateway clean verify -Dfailsafe.runOrder=reversealphabetical`: `BUILD SUCCESS` (`media-service` 4 unit + 3 IT, `payment-service` 6 unit + 11 IT, `gateway` 16 unit + 486 IT; Checkstyle 0, SpotBugs 0, JaCoCo met). `bash scripts/ci/verify-contracts.sh main HEAD`: exit 0.
+
+**State on exit:** Ready to push and squash-merge `feat/p13-v1-aliases-iss028` into `main`; proceeding next to `Q-01`/`Q-134` + `P13-T12`/`P13-T13` docs.
+
 ## S090 — 2026-12-23 — Close ISS-027 seller finance endpoint in payout-service
 
 **Documents read:** `docs/agent/ISSUES.md` (`ISS-027`), `docs/phases/PHASE-P13.md`, `services/payout-service` (`SellerPayoutController`, `PayoutViews`, `PayoutService`, `PayoutSecurityConfiguration`, `PayoutFlowIT`), `D:\khmer-craft-share\apps\api\src\modules\sellers\sellers.controller.ts` and `sellers.service.ts` (read-only).

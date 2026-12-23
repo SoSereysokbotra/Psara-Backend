@@ -106,7 +106,7 @@ public class PaymentController {
 
     @Operation(summary = "Generate ABA PayWay KHQR payload for an order")
     @SecurityRequirement(name = "bearerAuth")
-    @PostMapping("/api/payments/aba-payway/checkout")
+    @PostMapping({"/api/payments/aba-payway/checkout", "/api/v1/payments/aba-payway/checkout"})
     public CheckoutQrResult checkout(
             @Parameter(hidden = true) CurrentUser caller,
             @Valid @RequestBody AbaCheckoutRequest request) {
@@ -115,7 +115,7 @@ public class PaymentController {
 
     @Operation(summary = "Poll and settle ABA PayWay payment status for an order")
     @SecurityRequirement(name = "bearerAuth")
-    @GetMapping("/api/payments/aba-payway/status/{orderId}")
+    @GetMapping({"/api/payments/aba-payway/status/{orderId}", "/api/v1/payments/aba-payway/status/{orderId}"})
     public OrderPaymentStatusResult status(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID orderId) {
@@ -123,7 +123,7 @@ public class PaymentController {
     }
 
     @Operation(summary = "ABA PayWay server callback (trigger only)", security = {})
-    @PostMapping("/api/payments/aba-payway/callback")
+    @PostMapping({"/api/payments/aba-payway/callback", "/api/v1/payments/aba-payway/callback"})
     public CallbackAck callback(@RequestBody(required = false) Map<String, Object> body) {
         if (body == null || body.isEmpty()) {
             return new CallbackAck(true);
@@ -138,7 +138,7 @@ public class PaymentController {
 
     @Operation(summary = "Get a payment intent by id (owner or admin)")
     @SecurityRequirement(name = "bearerAuth")
-    @GetMapping("/api/payments/{paymentId}")
+    @GetMapping({"/api/payments/{paymentId}", "/api/v1/payments/{paymentId}"})
     public PaymentDetailResponse getPayment(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID paymentId) {
@@ -147,7 +147,7 @@ public class PaymentController {
 
     @Operation(summary = "Refund a settled payment (admin only)")
     @SecurityRequirement(name = "bearerAuth")
-    @PostMapping("/api/payments/{paymentId}/refund")
+    @PostMapping({"/api/payments/{paymentId}/refund", "/api/v1/payments/{paymentId}/refund"})
     public RefundResponse refund(
             @Parameter(hidden = true) CurrentUser caller,
             @PathVariable UUID paymentId,

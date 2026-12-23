@@ -22,7 +22,7 @@ public class MediaSecurityConfiguration {
             public void authorize(
                     AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry routes) {
                 routes.requestMatchers(OPERATIONS).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/media/{id}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/media/{id}", "/api/v1/media/{id}").permitAll()
                         .anyRequest().authenticated();
             }
         };

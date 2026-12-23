@@ -13,9 +13,9 @@
 | Missing business endpoints (`MISSING`) | 0 |
 | Dev-only simulation endpoints (`DEV-ONLY`) | 2 |
 | System / docs routes (`SYSTEM`) | 5 |
-| Matched legacy/§20 routes missing `/api/v1` twin | 14 |
-| Total OpenAPI operations across 16 services | 374 |
-| Extra OpenAPI operations (beyond legacy + §20 tables + direct `/api/v1` twins) | 20 |
+| Matched legacy/§20 routes missing `/api/v1` twin | 0 |
+| Total OpenAPI operations across 16 services | 390 |
+| Extra OpenAPI operations (beyond legacy + §20 tables + direct `/api/v1` twins) | 22 |
 
 ## 2. Differences & Decisions
 
@@ -23,7 +23,7 @@
 2. **Dev-only simulation endpoints (`2` — `Q-132`):** `POST /api/subscriptions/payments/{paymentId}/simulate` (`payment-service`, `DevSubscriptionSimulateController`) and `POST /api/sellers/my-stores/{storeId}/pos/khqr/simulate/{tranId}` (`pos-service`, `DevKhqrSimulateController`, also mounted at `/api/v1/...`) are strictly behind `@Profile({"dev", "local"})`, return `404` in `test`/`staging`/`prod`, and are intentionally excluded from `contracts/openapi/*.yaml` (asserted by `OpenApiContractIT` for `POS-12`).
 3. **Platform/system routes (`5` — `Q-132`, `Q-131`):** `GET /`, `GET /health`, `GET /ready`, `GET /api-docs`, and `GET /api-docs.json` from `app.ts` / §20.14 are not in service OpenAPI specs. Liveness/readiness live on Actuator (`/actuator/health/liveness`, `/actuator/health/readiness`); non-prod docs live at `/v3/api-docs/swagger-config` and `/v3/api-docs/<service>` (`Q-131`); `GET /` falls through to legacy.
 4. **Missing `/api/v1` aliases on `media-service` and `payment-service` (`13` legacy/§20 operations + `2` P6 extra payment operations = `15` paths — `ISS-028`, `Q-130`):** Every other service pairs its legacy paths with `/api/v1` twins (`C-1`, `A-3`). `media-service` (`4` paths) and `payment-service` (`11` paths, `12` operations) currently expose unversioned paths only.
-5. **Extra OpenAPI operations (`20` beyond legacy/§20 tables and direct `/api/v1` twins):** Listed in §4 below. Every extra route is backed by an existing phase spec (`PHASE-P6.md`, `PHASE-P7.md`), security spec (`SECURITY_ARCHITECTURE.md` §13), or open question (`Q-109`, `Q-115`, `Q-120`, `Q-121`, `Q-133`).
+5. **Extra OpenAPI operations (`22` beyond legacy/§20 tables and direct `/api/v1` twins):** Listed in §4 below. Every extra route is backed by an existing phase spec (`PHASE-P6.md`, `PHASE-P7.md`), security spec (`SECURITY_ARCHITECTURE.md` §13), or open question (`Q-109`, `Q-115`, `Q-120`, `Q-121`, `Q-133`).
 
 ## 3. Full Legacy & Spec §20 Parity Table (199 operations)
 
@@ -49,7 +49,7 @@
 | Legacy + §20 | `GET` | `/api/admin/sellers` | admin-service | **MATCH** | `/api/admin/sellers` | YES | Matched |
 | §20 only | `GET` | `/api/admin/settings` | admin-service | **MATCH** | `/api/admin/settings` | YES | Matched |
 | §20 only | `PUT` | `/api/admin/settings` | admin-service | **MATCH** | `/api/admin/settings` | YES | Matched |
-| Legacy + §20 | `GET` | `/api/admin/subscription-payments` | payment-service | **MATCH** | `/api/admin/subscription-payments` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
+| Legacy + §20 | `GET` | `/api/admin/subscription-payments` | payment-service | **MATCH** | `/api/admin/subscription-payments` | YES | Matched |
 | §20 only | `GET` | `/api/admin/support-cases` | support-service | **MATCH** | `/api/admin/support-cases` | YES | Matched |
 | §20 only | `PATCH` | `/api/admin/support-cases/:id` | support-service | **MATCH** | `/api/admin/support-cases/{caseId}` | YES | Matched |
 | §20 only | `GET` | `/api/admin/users` | auth-service | **MATCH** | `/api/admin/users` | YES | Matched |
@@ -76,10 +76,10 @@
 | Legacy + §20 | `DELETE` | `/api/cart/items/:itemId` | cart-service | **MATCH** | `/api/cart/items/{itemId}` | YES | Matched |
 | Legacy + §20 | `PATCH` | `/api/cart/items/:itemId` | cart-service | **MATCH** | `/api/cart/items/{itemId}` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/categories` | catalog-service | **MATCH** | `/api/categories` | YES | Matched |
-| §20 only | `POST` | `/api/media/presign` | media-service | **MATCH** | `/api/media/presign` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| §20 only | `DELETE` | `/api/media/:id` | media-service | **MATCH** | `/api/media/{id}` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| §20 only | `GET` | `/api/media/:id` | media-service | **MATCH** | `/api/media/{id}` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| §20 only | `POST` | `/api/media/:id/complete` | media-service | **MATCH** | `/api/media/{id}/complete` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
+| §20 only | `POST` | `/api/media/presign` | media-service | **MATCH** | `/api/media/presign` | YES | Matched |
+| §20 only | `DELETE` | `/api/media/:id` | media-service | **MATCH** | `/api/media/{id}` | YES | Matched |
+| §20 only | `GET` | `/api/media/:id` | media-service | **MATCH** | `/api/media/{id}` | YES | Matched |
+| §20 only | `POST` | `/api/media/:id/complete` | media-service | **MATCH** | `/api/media/{id}/complete` | YES | Matched |
 | §20 only | `GET` | `/api/notifications` | notification-service | **MATCH** | `/api/notifications` | YES | Matched |
 | §20 only | `POST` | `/api/notifications/read-all` | notification-service | **MATCH** | `/api/notifications/read-all` | YES | §20.16 (`POST` overrides §5.10 prose `PATCH`, `NOTIF-3`, `Q-116`) |
 | §20 only | `GET` | `/api/notifications/stream` | notification-service | **MATCH** | `/api/notifications/stream` | YES | Matched |
@@ -89,9 +89,9 @@
 | Legacy + §20 | `GET` | `/api/orders/seller` | order-service | **MATCH** | `/api/orders/seller` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/orders/:id` | order-service | **MATCH** | `/api/orders/{idOrNumber}` | YES | Matched |
 | Legacy + §20 | `PATCH` | `/api/orders/:id/status` | order-service | **MATCH** | `/api/orders/{id}/status` | YES | Matched |
-| Legacy + §20 | `POST` | `/api/payments/aba-payway/callback` | payment-service | **MATCH** | `/api/payments/aba-payway/callback` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| Legacy + §20 | `POST` | `/api/payments/aba-payway/checkout` | payment-service | **MATCH** | `/api/payments/aba-payway/checkout` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| Legacy + §20 | `GET` | `/api/payments/aba-payway/status/:orderId` | payment-service | **MATCH** | `/api/payments/aba-payway/status/{orderId}` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
+| Legacy + §20 | `POST` | `/api/payments/aba-payway/callback` | payment-service | **MATCH** | `/api/payments/aba-payway/callback` | YES | Matched |
+| Legacy + §20 | `POST` | `/api/payments/aba-payway/checkout` | payment-service | **MATCH** | `/api/payments/aba-payway/checkout` | YES | Matched |
+| Legacy + §20 | `GET` | `/api/payments/aba-payway/status/:orderId` | payment-service | **MATCH** | `/api/payments/aba-payway/status/{orderId}` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/payouts/admin/accounts` | payout-service | **MATCH** | `/api/payouts/admin/accounts` | YES | Matched |
 | Legacy + §20 | `PATCH` | `/api/payouts/admin/accounts/:accountId` | payout-service | **MATCH** | `/api/payouts/admin/accounts/{accountId}` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/payouts/admin/balances` | payout-service | **MATCH** | `/api/payouts/admin/balances` | YES | Matched |
@@ -194,13 +194,13 @@
 | Legacy + §20 | `PATCH` | `/api/store-collections/my-stores/:storeId/:collectionId` | store-service | **MATCH** | `/api/store-collections/my-stores/{storeId}/{collectionId}` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/store-collections/stores/:storeId` | store-service | **MATCH** | `/api/store-collections/stores/{idOrSlug}` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/store-collections/stores/:storeId/:collectionId` | store-service | **MATCH** | `/api/store-collections/stores/{idOrSlug}/{collection}` | YES | Matched |
-| Legacy + §20 | `POST` | `/api/subscriptions/checkout` | payment-service | **MATCH** | `/api/subscriptions/checkout` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
+| Legacy + §20 | `POST` | `/api/subscriptions/checkout` | payment-service | **MATCH** | `/api/subscriptions/checkout` | YES | Matched |
 | Legacy + §20 | `POST` | `/api/subscriptions/payments/:paymentId/simulate` | payment-service | **DEV-ONLY** | — (excluded) | NO | Implemented under `@Profile({"dev", "local"})` (`404` elsewhere); omitted from OpenAPI by design (`Q-132`) |
-| Legacy + §20 | `GET` | `/api/subscriptions/payments/:paymentId/status` | payment-service | **MATCH** | `/api/subscriptions/payments/{paymentId}/status` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| §20 only | `GET` | `/api/subscriptions/plans` | payment-service | **MATCH** | `/api/subscriptions/plans` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| Legacy + §20 | `POST` | `/api/subscriptions/upgrade` | payment-service | **MATCH** | `/api/subscriptions/upgrade` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| Legacy + §20 | `GET` | `/api/subscriptions/:storeId` | payment-service | **MATCH** | `/api/subscriptions/{storeId}` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
-| Legacy + §20 | `GET` | `/api/subscriptions/:storeId/payments` | payment-service | **MATCH** | `/api/subscriptions/{storeId}/payments` | NO (`ISS-028`) | No `/api/v1` alias (`ISS-028`, `Q-130`) |
+| Legacy + §20 | `GET` | `/api/subscriptions/payments/:paymentId/status` | payment-service | **MATCH** | `/api/subscriptions/payments/{paymentId}/status` | YES | Matched |
+| §20 only | `GET` | `/api/subscriptions/plans` | payment-service | **MATCH** | `/api/subscriptions/plans` | YES | Matched |
+| Legacy + §20 | `POST` | `/api/subscriptions/upgrade` | payment-service | **MATCH** | `/api/subscriptions/upgrade` | YES | Matched |
+| Legacy + §20 | `GET` | `/api/subscriptions/:storeId` | payment-service | **MATCH** | `/api/subscriptions/{storeId}` | YES | Matched |
+| Legacy + §20 | `GET` | `/api/subscriptions/:storeId/payments` | payment-service | **MATCH** | `/api/subscriptions/{storeId}/payments` | YES | Matched |
 | §20 only | `POST` | `/api/support-cases` | support-service | **MATCH** | `/api/support-cases` | YES | Matched |
 | §20 only | `GET` | `/api/v1/users/me/wishlist` | auth-service | **MATCH** | `/api/v1/users/me/wishlist` | YES | Matched |
 | Legacy + §20 | `GET` | `/api/warehouses/my-stores/:storeId` | store-service | **MATCH** | `/api/warehouses/my-stores/{storeId}` | YES | Matched |
@@ -229,7 +229,7 @@
 | Legacy + §20 | `GET` | `/health` | gateway / actuator | **SYSTEM** | — | N/A | Replaced by Actuator `/actuator/health/liveness` (`Q-132`) |
 | Legacy + §20 | `GET` | `/ready` | gateway / actuator | **SYSTEM** | — | N/A | Replaced by Actuator `/actuator/health/readiness` (`Q-132`) |
 
-## 4. Extra OpenAPI Operations Not in Legacy or §20 Tables (20 operations)
+## 4. Extra OpenAPI Operations Not in Legacy or §20 Tables (22 operations)
 
 | Service | Method | OpenAPI Path | Explanation & Reference |
 |---|---|---|---|
@@ -251,5 +251,7 @@
 | notification-service | `PUT` | `/api/v1/notifications/preferences` | Added at owner's request in S079 (`P12-T5`, §5.10, `Q-115`) |
 | payment-service | `GET` | `/api/payments/{paymentId}` | Payment lookup by id from `PHASE-P6.md` §2 (`Q-133`; no `/api/v1` alias `ISS-028`) |
 | payment-service | `POST` | `/api/payments/{paymentId}/refund` | Admin/system refund endpoint from `PHASE-P6.md` §2 / `P6-T9` (`Q-133`; no `/api/v1` alias `ISS-028`) |
+| payment-service | `GET` | `/api/v1/payments/{paymentId}` | Documented contract extension |
+| payment-service | `POST` | `/api/v1/payments/{paymentId}/refund` | Documented contract extension |
 | support-service | `POST` | `/api/admin/support-cases/{caseId}/reply` | Admin reply action on support cases (`P12-T1`, `Q-109`, `API_CONTRACT_STRATEGY.md` §5) |
 | support-service | `POST` | `/api/v1/admin/support-cases/{caseId}/reply` | Admin reply action on support cases (`P12-T1`, `Q-109`, `API_CONTRACT_STRATEGY.md` §5) |
